@@ -1,0 +1,1093 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Torque &amp; Inertia Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital@1&display=swap">
+<style>
+/* Layout: lab-instrument shell — controls | stage + live calculations | graphs.
+   Fills the window on wide screens (Chromebook 1366×768 is the target); stacks on narrow ones. */
+:root{
+  --bg:#EBEEF4; --panel:#FFFFFF; --panel-2:#F3F5F9; --line:#D5DBE6; --line-2:#BFC8D7;
+  --ink:#151E30; --ink-2:#465169; --ink-3:#717C94;
+  --accent:#3344C2; --accent-ink:#FFFFFF; --accent-soft:#E1E5FA;
+  --stage:#F9FAFC; --grid:#E5E9F0; --grid-2:#CDD4DF; --veil:rgba(249,250,252,.72);
+  --c-force:#DE4824; --c-r:#0E7FA8; --c-torque:#8540D0; --c-omega:#0F8A58; --c-fric:#A6680F; --c-grav:#56607A; --c-tension:#0E7FA8;
+  --c-ket:#2A69D4; --c-ker:#8540D0; --c-u:#0F8A58; --c-th:#DE4824; --c-w:#B38600; --c-tot:#151E30; --c-e0:#8A93A8;
+  --c-a:#2A69D4; --c-b:#D7521C;
+  --dens-lo:#F5E6C0; --dens-hi:#30406A;
+  --warn:#B4540A; --ok:#0F8A58;
+  --shadow:0 1px 2px rgba(21,30,48,.05),0 3px 12px rgba(21,30,48,.05);
+  --f-ui:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-label:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+  --f-num:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --f-math:"IBM Plex Serif",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D121B; --panel:#151C28; --panel-2:#1A2230; --line:#283245; --line-2:#3A465E;
+    --ink:#E4E9F2; --ink-2:#A7B1C4; --ink-3:#7E8AA2;
+    --accent:#8F9DFF; --accent-ink:#0D121B; --accent-soft:#232C50;
+    --stage:#111824; --grid:#1B2433; --grid-2:#2A3549; --veil:rgba(17,24,36,.72);
+    --c-force:#FF7552; --c-r:#3DB6E0; --c-torque:#B98BFF; --c-omega:#3FCC8F; --c-fric:#E3A447; --c-grav:#9BA5BA; --c-tension:#3DB6E0;
+    --c-ket:#6EA3FF; --c-ker:#B98BFF; --c-u:#3FCC8F; --c-th:#FF7552; --c-w:#F2C53D; --c-tot:#E4E9F2; --c-e0:#7E8AA2;
+    --c-a:#6EA3FF; --c-b:#FF8A50;
+    --dens-lo:#3A4560; --dens-hi:#F1CF7A;
+    --warn:#F0A04B; --ok:#3FCC8F;
+    --shadow:none;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D121B; --panel:#151C28; --panel-2:#1A2230; --line:#283245; --line-2:#3A465E;
+  --ink:#E4E9F2; --ink-2:#A7B1C4; --ink-3:#7E8AA2;
+  --accent:#8F9DFF; --accent-ink:#0D121B; --accent-soft:#232C50;
+  --stage:#111824; --grid:#1B2433; --grid-2:#2A3549; --veil:rgba(17,24,36,.72);
+  --c-force:#FF7552; --c-r:#3DB6E0; --c-torque:#B98BFF; --c-omega:#3FCC8F; --c-fric:#E3A447; --c-grav:#9BA5BA; --c-tension:#3DB6E0;
+  --c-ket:#6EA3FF; --c-ker:#B98BFF; --c-u:#3FCC8F; --c-th:#FF7552; --c-w:#F2C53D; --c-tot:#E4E9F2; --c-e0:#7E8AA2;
+  --c-a:#6EA3FF; --c-b:#FF8A50;
+  --dens-lo:#3A4560; --dens-hi:#F1CF7A;
+  --warn:#F0A04B; --ok:#3FCC8F;
+  --shadow:none;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+html{box-sizing:border-box;height:100%}
+*,*::before,*::after{box-sizing:inherit}
+body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--f-ui);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;padding-block:10px}
+
+/* header */
+.top{display:flex;align-items:center;gap:10px 22px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{width:30px;height:30px;color:var(--ink);flex:none}
+.brand h1{margin:0;font:600 18px/1.1 var(--f-ui);letter-spacing:-.01em;text-wrap:balance}
+.brand p{margin:2px 0 0;color:var(--ink-3);font:500 11.5px/1.2 var(--f-label);letter-spacing:.07em;text-transform:uppercase}
+.tabs{display:flex;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.tabs button{border:0;background:transparent;padding:7px 14px;border-radius:7px;font-weight:500;color:var(--ink-2);cursor:pointer}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+.actions{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel);padding:6px 12px;border-radius:8px;cursor:pointer;font-weight:500;display:inline-flex;gap:6px;align-items:center;font-size:13.5px}
+.btn:hover{border-color:var(--line-2)}
+.btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.btn.sm{padding:4px 9px;font-size:12.5px;border-radius:7px}
+.btn svg{width:16px;height:16px}
+
+/* main grid */
+.main{display:grid;grid-template-columns:292px minmax(0,1fr) 360px;grid-template-areas:"controls stage graphs";gap:10px;min-height:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.controls{grid-area:controls;overflow:auto;min-height:0}
+.center{grid-area:stage;display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0;min-width:0}
+.graphs{grid-area:graphs;display:flex;flex-direction:column;gap:8px;padding:10px;min-height:0;min-width:0;position:relative}
+
+/* stage */
+.stage{position:relative;flex:1 0 auto;min-height:clamp(330px,56vh,560px);overflow:hidden;background:var(--stage)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.toast{position:absolute;left:50%;top:34px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:500;max-width:calc(100% - 28px);text-align:center;pointer-events:none}
+.playbar{display:flex;align-items:center;gap:8px 12px;padding:8px 12px;flex-wrap:wrap;flex:none}
+.ibtn{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel-2);display:grid;place-items:center;cursor:pointer;color:var(--ink-2)}
+.ibtn:hover{color:var(--ink);border-color:var(--line-2)}
+.play{width:46px;height:46px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 6px rgba(51,68,194,.25)}
+.play:hover{filter:brightness(1.07)}
+.clock{font:500 15px var(--f-num);font-variant-numeric:tabular-nums;min-width:96px}
+.status{color:var(--ink-3);font-size:13px;margin-left:auto;text-align:right;min-width:0}
+.speed button{min-width:40px}
+
+/* calculations */
+.calc{padding:10px 12px 12px;position:relative;flex:none}
+.calc-head{display:flex;align-items:baseline;gap:10px;margin:0 0 8px;flex-wrap:wrap}
+.calc-head h2,.ghead h2{margin:0;font:600 12px var(--f-label);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(222px,1fr));gap:8px}
+.tile{background:var(--panel-2);border-radius:8px;padding:8px 11px 9px;min-width:0}
+.tile h4{margin:0 0 4px;font:600 11px var(--f-label);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3)}
+.eq{font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.eq i,.note i,.ctl i,.drawer i,.ctl-note i{font-family:var(--f-math);font-style:italic;font-size:1.07em}
+.n{font-family:var(--f-num);font-size:12.5px;font-variant-numeric:tabular-nums}
+b.n{font-weight:600;color:var(--ink)}
+.note{color:var(--ink-3);font-size:12px;line-height:1.45;margin-top:1px}
+.chipok{color:var(--ok);font-weight:600}.chipbad{color:var(--warn);font-weight:600}
+sub,sup{font-size:.72em;line-height:0}
+
+/* controls */
+details.grp{border-bottom:1px solid var(--line)}
+details.grp:last-of-type{border-bottom:0}
+details.grp>summary{list-style:none;cursor:pointer;padding:10px 14px;font:600 12px var(--f-label);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);display:flex;align-items:center;justify-content:space-between;gap:8px}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary::after{content:"";width:7px;height:7px;border-right:2px solid var(--ink-3);border-bottom:2px solid var(--ink-3);transform:rotate(45deg) translateY(-2px);transition:transform .15s}
+details.grp[open]>summary::after{transform:rotate(-135deg) translateY(-1px)}
+.grp-body{padding:0 14px 13px;display:grid;grid-template-columns:minmax(0,1fr);gap:11px}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;min-width:0}
+.ctl-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ctl-head label,.ctl-label{font-size:13px;color:var(--ink);line-height:1.3}
+.num{display:inline-flex;align-items:center;gap:4px;flex:none}
+.num input{width:70px;text-align:right;padding:2px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel-2);font:500 12.5px var(--f-num);font-variant-numeric:tabular-nums}
+.num input::-webkit-inner-spin-button{opacity:.5}
+.unit{font-size:11.5px;color:var(--ink-3);min-width:38px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px;background:transparent;cursor:pointer;margin:0;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--accent) var(--p),var(--line) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);margin-top:-6px;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--accent)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--accent)}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--accent);border:2px solid var(--panel)}
+.seg{display:flex;flex-wrap:wrap;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px}
+.seg button{flex:1 1 auto;border:0;background:transparent;padding:4px 8px;border-radius:6px;font-size:12.5px;cursor:pointer;color:var(--ink-2);white-space:nowrap}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 0 0 1px var(--line-2);font-weight:500}
+select{width:100%;min-width:0;max-width:100%;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);font-size:13px}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer;line-height:1.3}
+.chk input{accent-color:var(--accent);width:15px;height:15px;margin:0;flex:none}
+.sw{width:14px;height:3px;border-radius:2px;flex:none}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px}
+.ctl-note{margin:0;font-size:12px;color:var(--ink-3);line-height:1.45}
+.profile canvas{width:100%;height:66px;display:block;border-radius:6px;background:var(--panel-2)}
+.ctl-foot{padding:10px 14px 14px;display:flex;justify-content:flex-end}
+
+/* graphs */
+.ghead{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:space-between}
+.tools{display:flex;gap:4px}
+.chip{border:1px solid var(--line);background:var(--panel-2);border-radius:999px;padding:3px 11px;font-size:12.5px;cursor:pointer;color:var(--ink-2)}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:500}
+.gbody{flex:1 1 auto;display:flex;flex-direction:column;gap:6px;min-height:0}
+.plot{flex:1 1 0;min-height:118px;position:relative}
+.plot canvas,.bars canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+.bars{flex:0 0 188px;position:relative}
+.gfoot{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.gnote{font-size:12px;color:var(--ink-3);line-height:1.45}
+.gnote i{font-family:var(--f-math)}
+
+/* prediction veil */
+.veil{position:absolute;inset:0;display:none;place-items:center;border-radius:12px;background:var(--veil);z-index:3;text-align:center;padding:16px}
+.veil p{margin:0 0 8px;font-weight:500}
+body.predict .veil{display:grid}
+body.predict .tiles,body.predict .gbody{filter:blur(6px)}
+
+/* drawer & modal */
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--panel);border-left:1px solid var(--line);box-shadow:-8px 0 30px rgba(0,0,0,.12);z-index:50;overflow:auto;
+  padding:calc(env(safe-area-inset-top,0px) + 16px) max(20px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 24px) 20px}
+.drawer-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.drawer h2{margin:0;font:600 17px var(--f-ui)}
+.drawer h3{margin:18px 0 6px;font:600 12px var(--f-label);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.drawer ol{margin:0;padding-left:20px;display:grid;gap:8px}
+.drawer li{line-height:1.5;max-width:62ch}
+.drawer p{line-height:1.5;margin:6px 0;color:var(--ink-2)}
+.drawer table{border-collapse:collapse;width:100%;font-size:13px}
+.drawer th,.drawer td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}
+.drawer th{font:600 11px var(--f-label);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3)}
+.modal{position:fixed;inset:0;background:rgba(10,14,22,.45);z-index:60;display:grid;place-items:center;padding:16px}
+.modal-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(560px,100%);display:grid;gap:10px}
+.modal-card h2{margin:0;font:600 16px var(--f-ui)}
+.modal-card textarea{width:100%;height:240px;font:12px/1.4 var(--f-num);border:1px solid var(--line);border-radius:8px;background:var(--panel-2);color:var(--ink);padding:8px;resize:vertical}
+
+/* responsive */
+@media (max-width:1179px){
+  html,body,.app{height:auto}
+  .main{grid-template-columns:286px minmax(0,1fr);grid-template-areas:"controls stage" "controls graphs"}
+  .controls{overflow:visible;align-self:start}
+  .center{overflow:visible}
+  .stage{flex:none;height:clamp(330px,50vw,480px)}
+  .plot{flex:none;height:160px}
+}
+@media (max-width:760px){
+  .main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "controls" "graphs"}
+  .stage{height:clamp(300px,82vw,440px)}
+  .actions{margin-left:0}
+  .status{margin-left:0;text-align:left;flex-basis:100%}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="15" cy="17" r="9.5" fill="none" stroke="currentColor" stroke-width="2.2"/>
+        <circle cx="15" cy="17" r="2.3" fill="currentColor"/>
+        <path d="M15 17L23 11.2" stroke="var(--c-r)" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M27.6 13.5A13 13 0 0 1 21.5 28.4" fill="none" stroke="var(--c-torque)" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M18.6 27.3L21.6 28.6L22.4 25.4" fill="none" stroke="var(--c-torque)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div><h1>Torque &amp; Inertia Lab</h1><p>Rotational dynamics simulator</p></div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Simulation">
+      <button role="tab" data-tab="torque" aria-selected="true">Torque</button>
+      <button role="tab" data-tab="pulley" aria-selected="false">Pulley &amp; Block</button>
+      <button role="tab" data-tab="roll" aria-selected="false">Rolling Race</button>
+    </nav>
+    <div class="actions">
+      <button class="btn" id="predictBtn" type="button" aria-pressed="false" title="Hide numbers and graphs so students can predict first">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Predict mode</button>
+      <button class="btn" id="guideBtn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h10.5L19 8v11.5H5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 11h7M8.5 14.5h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Investigate</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <aside class="controls panel" id="controls" aria-label="Controls"></aside>
+
+    <section class="center" aria-label="Simulation">
+      <div class="stage panel" id="stageWrap">
+        <canvas id="stage" aria-label="Simulation stage"></canvas>
+        <div class="toast" id="toast" hidden></div>
+      </div>
+      <div class="playbar panel">
+        <button class="ibtn" id="resetBtn" type="button" title="Reset to t = 0 (keeps your settings)" aria-label="Reset"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.1-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M6.6 3.2v4.4H11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="play" id="playBtn" type="button" aria-label="Play"></button>
+        <button class="ibtn" id="stepBtn" type="button" title="Step forward 1/30 s" aria-label="Step forward"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M6 6v12l8.5-6z" fill="currentColor"/><path d="M16.3 6h2.6v12h-2.6z" fill="currentColor"/></svg></button>
+        <div class="seg speed" id="speedSeg" role="group" aria-label="Playback speed">
+          <button type="button" data-s="0.1" aria-pressed="false">0.1×</button>
+          <button type="button" data-s="0.25" aria-pressed="false">¼×</button>
+          <button type="button" data-s="0.5" aria-pressed="false">½×</button>
+          <button type="button" data-s="1" aria-pressed="true">1×</button>
+          <button type="button" data-s="2" aria-pressed="false">2×</button>
+        </div>
+        <div class="clock" id="clock">t = 0.00 s</div>
+        <div class="status" id="status" aria-live="polite">Ready</div>
+      </div>
+      <section class="calc panel" aria-label="Live calculations">
+        <div class="calc-head"><h2>Live calculations</h2><span class="note" id="calcNote">Numbers update as the simulation runs. SI units throughout.</span></div>
+        <div class="tiles" id="tiles"></div>
+        <div class="veil"><div><p>Calculations are hidden so you can predict first.</p><button class="btn reveal" type="button">Reveal</button></div></div>
+      </section>
+    </section>
+
+    <section class="graphs panel" aria-label="Graphs">
+      <div class="ghead">
+        <div class="seg" id="viewSeg" role="group" aria-label="Graph view">
+          <button type="button" data-v="motion" aria-pressed="true">Motion</button>
+          <button type="button" data-v="energy" aria-pressed="false">Energy</button>
+        </div>
+        <div class="tools">
+          <button class="chip" id="slopeBtn" type="button" aria-pressed="false" title="Hover a graph to draw the tangent line">Slope</button>
+          <button class="chip" id="areaBtn" type="button" aria-pressed="false" title="Hover a graph to shade the area under it">Area</button>
+        </div>
+      </div>
+      <div class="gbody" id="gbody"></div>
+      <div class="gnote" id="gnote"></div>
+      <div class="gfoot">
+        <label class="chk"><input type="checkbox" id="ghostChk" checked> Overlay previous run</label>
+        <button class="btn sm" id="copyBtn" type="button">Copy data table</button>
+      </div>
+      <div class="veil"><div><p>Graphs are hidden so you can sketch a prediction.</p><button class="btn reveal" type="button">Reveal</button></div></div>
+    </section>
+  </main>
+</div>
+
+<aside class="drawer" id="drawer" hidden aria-label="Investigate">
+  <div class="drawer-head"><h2 id="drawerTitle">Investigate</h2><button class="btn sm" id="drawerClose" type="button">Close</button></div>
+  <div id="drawerBody"></div>
+</aside>
+
+<div class="modal" id="dataModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="dataTitle">
+    <h2 id="dataTitle">Data table</h2>
+    <p class="note">Your browser blocked automatic copying. Select all of the text below and copy it, then paste into Google Sheets, Excel, or Desmos. Columns are tab-separated.</p>
+    <textarea id="dataText" readonly></textarea>
+    <div class="btnrow" style="justify-content:flex-end"><button class="btn sm" id="dataClose" type="button">Close</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const DEG=Math.PI/180, TAU=Math.PI*2, DTS=0.02, H=0.0005, TMAX=120, PXN=7;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const sgn=x=>x>0?1:x<0?-1:0;
+const $=s=>document.querySelector(s);
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;};
+const getP=(o,p)=>p.split('.').reduce((a,k)=>a[k],o);
+const setP=(o,p,v)=>{const ks=p.split('.');const l=ks.pop();ks.reduce((a,k)=>a[k],o)[l]=v;};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const PRED=()=>document.body.classList.contains('predict');
+let uidN=0; const uid=p=>p+'-'+(++uidN);
+
+/* ---------------- formatting ---------------- */
+function fmt(x,sig=3){
+  if(x===Infinity)return'∞'; if(!isFinite(x))return'—';
+  const ax=Math.abs(x); if(ax<1e-12)return'0';
+  let s;
+  if(ax>=1e5||ax<1e-3){let e=Math.floor(Math.log10(ax));let m=(ax/Math.pow(10,e)).toFixed(sig-1);if(parseFloat(m)>=10){e+=1;m=(ax/Math.pow(10,e)).toFixed(sig-1);}s=m+'×10^'+e;}
+  else{const d=clamp(sig-1-Math.floor(Math.log10(ax)),0,6);s=ax.toFixed(d);if(parseFloat(s)===0)return'0';}
+  return(x<0?'−':'')+s;
+}
+const fmtH=(x,s=3)=>fmt(x,s).replace(/×10\^(-?\d+)/,(m,e)=>'×10<sup>'+e.replace('-','−')+'</sup>');
+function fx(x,dp){let s=x.toFixed(dp);if(parseFloat(s)===0)s=(0).toFixed(dp);return s.replace('-','−');}
+function roundSig(v,s=3){if(v===0)return 0;const p=Math.pow(10,s-1-Math.floor(Math.log10(Math.abs(v))));return Math.round(v*p)/p;}
+const V=(m,sub,sup)=>`<i>${m}</i>${sub!=null&&sub!==''?`<sub>${sub}</sub>`:''}${sup?`<sup>${sup}</sup>`:''}`;
+const nn=(x,s=3)=>`<span class="n">${fmtH(x,s)}</span>`;
+const res=(x,u,s=3)=>`<b class="n">${fmtH(x,s)}</b>&nbsp;${u}`;
+const eqL=h=>`<div class="eq">${h}</div>`;
+const note=h=>`<div class="note">${h}</div>`;
+const tile=(t,h)=>`<section class="tile"><h4>${t}</h4>${h}</section>`;
+
+/* ---------------- theme ---------------- */
+const C={};
+const TOK=['bg','panel','panel-2','line','line-2','ink','ink-2','ink-3','accent','accent-soft','stage','grid','grid-2','c-force','c-r','c-torque','c-omega','c-fric','c-grav','c-tension','c-ket','c-ker','c-u','c-th','c-w','c-tot','c-e0','c-a','c-b','dens-lo','dens-hi','warn','ok'];
+const camel=s=>s.replace(/-([a-z0-9])/g,(m,c)=>c.toUpperCase());
+const FONT={ui:'"IBM Plex Sans",system-ui,sans-serif',num:'"IBM Plex Mono",ui-monospace,monospace',math:'"IBM Plex Serif",Georgia,serif'};
+function readTheme(){const cs=getComputedStyle(document.documentElement);for(const k of TOK)C[camel(k)]=cs.getPropertyValue('--'+k).trim()||'#888888';dirty.stage=dirty.graphs=true;profiles.forEach(p=>p.draw&&requestAnimationFrame(p.draw));}
+function hexRgb(h){h=(h||'#888888').trim().replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');h=h.slice(0,6);const n=parseInt(h,16);return[(n>>16)&255,(n>>8)&255,n&255];}
+function mix(a,b,f){const A=hexRgb(a),B=hexRgb(b);return`rgb(${Math.round(A[0]+(B[0]-A[0])*f)},${Math.round(A[1]+(B[1]-A[1])*f)},${Math.round(A[2]+(B[2]-A[2])*f)})`;}
+function rgba(h,a){const[r,g,b]=hexRgb(h);return`rgba(${r},${g},${b},${a})`;}
+function densColor(rho){if(rho<=0.5)return rgba(C.densLo,0.35);const f=clamp(Math.log(rho/20)/Math.log(1000),0,1);return mix(C.densLo,C.densHi,f);}
+
+/* ---------------- physics: shapes and rotational inertia ---------------- */
+const MATERIALS=[['foam','Foam',30],['balsa','Balsa wood',160],['oak','Oak',750],['plastic','Plastic (ABS)',1050],['aluminum','Aluminum',2700],['steel','Steel',7850],['lead','Lead',11340],['gold','Gold',19300]];
+const PLANETS=[[9.8,'Earth · 9.8 m/s²'],[1.62,'Moon · 1.62 m/s²'],[3.71,'Mars · 3.71 m/s²'],[24.8,'Jupiter · 24.8 m/s²']];
+const SHAPES={bar:'bar',disk:'disk',ring:'ring',sphere:'solid sphere',shell:'hollow sphere'};
+const ROLLNAMES={disk:'solid cylinder',ring:'hollow cylinder',sphere:'solid sphere',shell:'hollow sphere'};
+function simpson(f,a,b,n=400){if(b<=a)return 0;if(n%2)n++;const h=(b-a)/n;let s=f(a)+f(b);for(let i=1;i<n;i++)s+=f(a+i*h)*(i%2?4:2);return s*h/3;}
+function rhoFn(o){if(o.densMode!=='vary'){const r=o.rho;return()=>r;}const a=o.rho0,b=o.rho1,n=o.n;return s=>a+(b-a)*Math.pow(clamp(s,0,1),n);}
+const innerR=o=>(o.shape==='ring'||o.shape==='shell')?Math.min(o.Ri,o.R*0.98):0;
+function volume(o){const Ri=innerR(o);switch(o.shape){case'bar':return o.L*o.W*o.t;case'disk':case'ring':return Math.PI*(o.R*o.R-Ri*Ri)*o.t;default:return 4/3*Math.PI*(o.R**3-Ri**3);}}
+function uniformFormula(o,Mb){const sq='<sup>2</sup>',Ri=innerR(o);switch(o.shape){
+  case'bar':return{html:`(1/12)${V('M')}(${V('L')}${sq} + ${V('W')}${sq})`,val:Mb*(o.L*o.L+o.W*o.W)/12};
+  case'disk':return{html:`½${V('M')}${V('R')}${sq}`,val:0.5*Mb*o.R*o.R};
+  case'ring':return{html:`½${V('M')}(${V('R')}${sq} + ${V('R','i')}${sq})`,val:0.5*Mb*(o.R*o.R+Ri*Ri)};
+  case'sphere':return{html:`(2/5)${V('M')}${V('R')}${sq}`,val:0.4*Mb*o.R*o.R};
+  default:return{html:`(2/5)${V('M')}(${V('R')}<sup>5</sup> − ${V('R','i')}<sup>5</sup>)/(${V('R')}<sup>3</sup> − ${V('R','i')}<sup>3</sup>)`,val:0.4*Mb*(o.R**5-Ri**5)/(o.R**3-Ri**3)};}}
+/* I is found by slicing the object into 400 thin pieces and adding r² dm (Simpson's rule). */
+function computeBody(o){
+  const rho=rhoFn(o);let Mb,Sx=0,Ic,ext,charLen;
+  if(o.shape==='bar'){const L=o.L,A=o.W*o.t;const lam=x=>rho((x+L/2)/L)*A;
+    Mb=simpson(lam,-L/2,L/2);Sx=simpson(x=>lam(x)*x,-L/2,L/2);Ic=simpson(x=>lam(x)*x*x,-L/2,L/2)+Mb*o.W*o.W/12;ext=L/2;charLen=L;}
+  else if(o.shape==='disk'||o.shape==='ring'){const R=o.R,Ri=innerR(o);const dm=r=>rho(r/R)*TAU*r*o.t;
+    Mb=simpson(dm,Ri,R);Ic=simpson(r=>dm(r)*r*r,Ri,R);ext=R;charLen=R;}
+  else{const R=o.R,Ri=innerR(o);const dm=r=>rho(r/R)*2*TAU*r*r;
+    Mb=simpson(dm,Ri,R);Ic=simpson(r=>dm(r)*r*r*2/3,Ri,R);ext=R;charLen=R;}
+  Mb=Math.max(Mb,1e-9);
+  const xcmB=Sx/Mb, IbCm=Ic-Mb*xcmB*xcmB, d=o.d||0;
+  let Iax=Ic-2*d*Sx+Mb*d*d, M=Mb, Mx=Sx;
+  const beads=[];if((o.beads||0)>=1)beads.push(o.xb);if((o.beads||0)>=2)beads.push(-o.xb);
+  for(const xb of beads){M+=o.mb;Mx+=o.mb*xb;Iax+=o.mb*(xb-d)*(xb-d);}
+  const xcm=Mx/M, D=xcm-d, Icm=Iax-M*D*D;
+  return{rho,Mb,M,Sx,xcmB,IbCm,Iax:Math.max(Iax,1e-12),Icm,xcm,D,ext,charLen,beads,uf:uniformFormula(o,Mb),V:volume(o)};
+}
+
+/* ---------------- canvas helpers ---------------- */
+function fitCanvas(cv){const dpr=Math.min(window.devicePixelRatio||1,2);const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return null;const W=Math.round(w*dpr),Hh=Math.round(h*dpr);if(cv.width!==W||cv.height!==Hh){cv.width=W;cv.height=Hh;}const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);return ctx;}
+function rr(ctx,x,y,w,h,r){r=Math.max(0,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.arcTo(x+w,y,x+w,y+r,r);ctx.lineTo(x+w,y+h-r);ctx.arcTo(x+w,y+h,x+w-r,y+h,r);ctx.lineTo(x+r,y+h);ctx.arcTo(x,y+h,x,y+h-r,r);ctx.lineTo(x,y+r);ctx.arcTo(x,y,x+r,y,r);ctx.closePath();}
+function txt(ctx,s,x,y,color,o={}){ctx.save();ctx.font=o.font||`600 12px ${FONT.ui}`;ctx.textAlign=o.align||'left';ctx.textBaseline=o.base||'middle';if(o.halo!==false){ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle=o.halo||C.stage;ctx.strokeText(s,x,y);}ctx.fillStyle=color;ctx.fillText(s,x,y);ctx.restore();}
+function mtxt(ctx,main,sub,x,y,color,o={}){
+  ctx.save();const sz=o.size||15;const fm=`italic 500 ${sz}px ${FONT.math}`,fs=`600 ${Math.round(sz*0.68)}px ${FONT.ui}`,ft=`500 ${o.tsize||12}px ${FONT.ui}`;
+  ctx.font=fm;const w1=ctx.measureText(main).width;ctx.font=fs;const w2=sub?ctx.measureText(sub).width+1.5:0;const tail=o.tail?' '+o.tail:'';ctx.font=ft;const w3=tail?ctx.measureText(tail).width:0;
+  const Wt=w1+w2+w3;const x0=o.align==='center'?x-Wt/2:o.align==='right'?x-Wt:x;
+  ctx.textBaseline='middle';ctx.textAlign='left';ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle=o.halo||C.stage;
+  const seg=(f,s,xx,yy)=>{ctx.font=f;if(o.halo!==false)ctx.strokeText(s,xx,yy);ctx.fillStyle=color;ctx.fillText(s,xx,yy);};
+  seg(fm,main,x0,y);if(sub)seg(fs,sub,x0+w1+1,y+sz*0.28);if(tail)seg(ft,tail,x0+w1+w2,y);ctx.restore();return Wt;}
+function arrow(ctx,x1,y1,x2,y2,color,w=3,head=11,dash=false,halo=false){
+  const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<1)return;const ux=dx/L,uy=dy/L;const hl=Math.min(head,L*0.6);const bx=x2-ux*hl,by=y2-uy*hl;
+  ctx.save();ctx.lineCap='round';
+  const shaft=(col,lw)=>{ctx.strokeStyle=col;ctx.lineWidth=lw;if(dash)ctx.setLineDash([6,5]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(bx,by);ctx.stroke();ctx.setLineDash([]);};
+  const tri=()=>{ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(bx-uy*hl*0.5,by+ux*hl*0.5);ctx.lineTo(bx+uy*hl*0.5,by-ux*hl*0.5);ctx.closePath();};
+  if(halo){shaft(C.stage,w+3.5);tri();ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle=C.stage;ctx.stroke();}
+  shaft(color,w);tri();ctx.fillStyle=color;ctx.fill();ctx.restore();}
+function arcArrow(ctx,cx,cy,r,a0,sweep,color,w=3){
+  if(Math.abs(sweep)<0.04)return;const a1=a0+sweep,dir=sgn(sweep);ctx.save();ctx.lineCap='round';
+  ctx.strokeStyle=C.stage;ctx.lineWidth=w+3;ctx.beginPath();ctx.arc(cx,cy,r,-a0,-a1,sweep>0);ctx.stroke();
+  ctx.strokeStyle=color;ctx.lineWidth=w;ctx.beginPath();ctx.arc(cx,cy,r,-a0,-a1,sweep>0);ctx.stroke();
+  const hx=cx+r*Math.cos(a1),hy=cy-r*Math.sin(a1);const tx=-Math.sin(a1)*dir,ty=-Math.cos(a1)*dir;const hl=10;
+  const tipx=hx+tx*hl*0.55,tipy=hy+ty*hl*0.55,bx=hx-tx*hl*0.45,by=hy-ty*hl*0.45;
+  ctx.beginPath();ctx.moveTo(tipx,tipy);ctx.lineTo(bx-ty*hl*0.48,by+tx*hl*0.48);ctx.lineTo(bx+ty*hl*0.48,by-tx*hl*0.48);ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.restore();}
+function dirSym(ctx,x,y,ccw,color){ctx.save();ctx.beginPath();ctx.arc(x,y,6.5,0,TAU);ctx.fillStyle=C.stage;ctx.fill();ctx.lineWidth=1.6;ctx.strokeStyle=color;ctx.stroke();
+  if(ccw){ctx.beginPath();ctx.arc(x,y,2,0,TAU);ctx.fillStyle=color;ctx.fill();}else{ctx.beginPath();ctx.moveTo(x-3.4,y-3.4);ctx.lineTo(x+3.4,y+3.4);ctx.moveTo(x+3.4,y-3.4);ctx.lineTo(x-3.4,y+3.4);ctx.stroke();}ctx.restore();}
+function drawAxle(ctx,x,y){ctx.save();ctx.beginPath();ctx.arc(x,y,6.5,0,TAU);ctx.fillStyle=C.panel;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=C.ink;ctx.stroke();ctx.beginPath();ctx.arc(x,y,2,0,TAU);ctx.fillStyle=C.ink;ctx.fill();ctx.restore();}
+function drawCM(ctx,x,y){ctx.save();const r=7;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fillStyle=C.panel;ctx.fill();ctx.fillStyle=C.ink;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,r,-Math.PI/2,0);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,r,Math.PI/2,Math.PI);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.lineWidth=1.5;ctx.strokeStyle=C.ink;ctx.stroke();ctx.restore();txt(ctx,'CM',x+10,y-11,C.ink2,{font:`600 10.5px ${FONT.ui}`});}
+function sphereShade(ctx,cx,cy,R){ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,TAU);ctx.clip();const g=ctx.createRadialGradient(cx-R*0.38,cy-R*0.42,R*0.04,cx,cy,R*1.05);
+  g.addColorStop(0,'rgba(255,255,255,0.45)');g.addColorStop(0.45,'rgba(255,255,255,0.04)');g.addColorStop(1,'rgba(0,0,0,0.28)');ctx.fillStyle=g;ctx.fillRect(cx-R,cy-R,2*R,2*R);ctx.restore();}
+/* body drawn in meters, y up, origin at the body's geometric center */
+function drawBody(ctx,o,rho,sc){
+  ctx.save();ctx.lineWidth=1.6/sc;ctx.strokeStyle=C.ink;
+  if(o.shape==='bar'){const L=o.L,W=o.W;const g=ctx.createLinearGradient(-L/2,0,L/2,0);for(let i=0;i<=16;i++){const s=i/16;g.addColorStop(s,densColor(rho(s)));}
+    ctx.fillStyle=g;rr(ctx,-L/2,-W/2,L,W,Math.min(W*0.3,0.015));ctx.fill();ctx.stroke();
+    ctx.strokeStyle=rgba(C.ink,0.3);ctx.lineWidth=1/sc;ctx.beginPath();const tl=Math.min(W*0.35,9/sc);for(let k=1;k*0.1<L-1e-6;k++){const x=-L/2+k*0.1;ctx.moveTo(x,W/2);ctx.lineTo(x,W/2-tl);}ctx.stroke();}
+  else{const R=o.R,Ri=innerR(o);const g=ctx.createRadialGradient(0,0,0,0,0,R);for(let i=0;i<=16;i++){const s=i/16;g.addColorStop(s,densColor(rho(s)));}
+    if(o.shape==='shell'){ctx.beginPath();ctx.arc(0,0,Ri,0,TAU);ctx.fillStyle=rgba(C.densLo,0.22);ctx.fill();}
+    ctx.beginPath();ctx.arc(0,0,R,0,TAU);if(Ri>0){ctx.moveTo(Ri,0);ctx.arc(0,0,Ri,0,TAU,true);}ctx.fillStyle=g;ctx.fill('evenodd');ctx.stroke();
+    if(Ri>0){ctx.beginPath();ctx.arc(0,0,Ri,0,TAU);if(o.shape==='shell')ctx.setLineDash([4/sc,3/sc]);ctx.stroke();ctx.setLineDash([]);}
+    ctx.strokeStyle=rgba(C.ink,0.6);ctx.lineWidth=2.2/sc;ctx.beginPath();ctx.moveTo(0,Math.max(Ri,R*0.12));ctx.lineTo(0,R*0.94);ctx.stroke();
+    ctx.beginPath();ctx.arc(0,R*0.8,Math.max(R*0.05,2.5/sc),0,TAU);ctx.fillStyle=C.ink;ctx.fill();}
+  ctx.restore();}
+function stageGrid(ctx,W,Hh,ox,oy,sc){const c=[0.01,0.02,0.05,0.1,0.2,0.25,0.5,1,2];const gs=c.find(g=>g*sc>=26)||2;const st=gs*sc;
+  ctx.save();ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();for(let x=((ox%st)+st)%st;x<W;x+=st){ctx.moveTo(Math.round(x)+.5,0);ctx.lineTo(Math.round(x)+.5,Hh);}
+  for(let y=((oy%st)+st)%st;y<Hh;y+=st){ctx.moveTo(0,Math.round(y)+.5);ctx.lineTo(W,Math.round(y)+.5);}ctx.stroke();ctx.restore();}
+function scaleBar(ctx,x,y,sc){const c=[0.01,0.02,0.05,0.1,0.2,0.25,0.5,1,2,5];const L=c.find(v=>v*sc>=56)||5;const px=L*sc;
+  ctx.save();ctx.strokeStyle=C.ink2;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y-5);ctx.lineTo(x,y);ctx.lineTo(x+px,y);ctx.lineTo(x+px,y-5);ctx.stroke();ctx.restore();
+  txt(ctx,L<1?Math.round(L*100)+' cm':L+' m',x+px/2,y-11,C.ink2,{align:'center',font:`500 11px ${FONT.num}`});}
+function densLegend(ctx,x,y,w){const g=ctx.createLinearGradient(x,0,x+w,0);for(let i=0;i<=10;i++)g.addColorStop(i/10,densColor(20*Math.pow(1000,i/10)));
+  txt(ctx,'density (kg/m³)',x,y-8,C.ink3,{font:`500 10.5px ${FONT.ui}`});
+  ctx.save();ctx.fillStyle=g;rr(ctx,x,y,w,8,3);ctx.fill();ctx.strokeStyle=C.line2;ctx.lineWidth=1;ctx.stroke();ctx.restore();
+  for(const [v,l] of [[100,'100'],[1000,'1000'],[10000,'10 000']]){const p=x+w*Math.log(v/20)/Math.log(1000);ctx.save();ctx.strokeStyle=C.ink3;ctx.beginPath();ctx.moveTo(p+.5,y+8);ctx.lineTo(p+.5,y+11);ctx.stroke();ctx.restore();txt(ctx,l,p,y+18,C.ink3,{align:'center',font:`500 9.5px ${FONT.num}`});}}
+function hatch(ctx,x0,y,w,dir){ctx.save();ctx.strokeStyle=C.line2;ctx.lineWidth=1;ctx.beginPath();for(let x=x0-12;x<x0+w;x+=9){ctx.moveTo(x,y);ctx.lineTo(x+(dir>0?9:-9)*0+9,y+dir*9);}ctx.stroke();ctx.restore();}
+function niceStep(x){if(!(x>0))return 1;const p=Math.pow(10,Math.floor(Math.log10(x)));const f=x/p;return(f<1.5?1:f<3?2:f<7?5:10)*p;}
+function niceT(t){const c=[2,4,5,6,8,10,12,15,20,25,30,40,50,60,80,100,120];return c.find(v=>v>=t-1e-9)||Math.ceil(t/20)*20;}
+
+/* ---------------- recording ---------------- */
+function newRec(cols){const r={t:[],cols};for(const c of cols)r[c]=[];return r;}
+function push(rec,t,vals){rec.t.push(t);for(const c of rec.cols)rec[c].push(vals[c]);}
+
+/* ---------------- shared control specs ---------------- */
+function densityItems(pre){
+  const g=(P,k)=>getP(P,pre+k);
+  const isBar=P=>{try{return g(P,'shape')==='bar';}catch(e){return false;}};
+  return[
+    {type:'seg',key:pre+'densMode',label:'Density',options:[['uniform','Uniform'],['vary','Non-uniform']]},
+    {type:'material',key:pre+'rho',show:P=>g(P,'densMode')==='uniform'},
+    {type:'range',key:pre+'rho',label:'Density <i>ρ</i>',min:20,max:20000,log:true,unit:'kg/m³',show:P=>g(P,'densMode')==='uniform'},
+    {type:'range',key:pre+'rho0',label:P=>isBar(P)?'<i>ρ</i><sub>0</sub> at left end':'<i>ρ</i><sub>0</sub> at center',min:0,max:20000,step:10,unit:'kg/m³',show:P=>g(P,'densMode')==='vary'},
+    {type:'range',key:pre+'rho1',label:P=>isBar(P)?'<i>ρ</i><sub>1</sub> at right end':'<i>ρ</i><sub>1</sub> at rim',min:0,max:20000,step:10,unit:'kg/m³',show:P=>g(P,'densMode')==='vary'},
+    {type:'range',key:pre+'n',label:'Exponent <i>n</i>',min:0.25,max:5,step:0.25,unit:'',show:P=>g(P,'densMode')==='vary'},
+    {type:'profile',pre,show:P=>g(P,'densMode')==='vary'}];
+}
+
+/* =====================================================================
+   TAB 1 — TORQUE ON A SINGLE OBJECT
+   ===================================================================== */
+const Torque={
+  id:'torque',title:'Torque',
+  P:{shape:'bar',L:1.0,W:0.10,t:0.04,R:0.30,Ri:0.22,densMode:'uniform',rho:2700,rho0:200,rho1:8000,n:1,
+     beads:0,mb:1.0,xb:0.40,d:0,gravity:false,g:9.8,
+     F:8,xp:0.5,phi:90,forceOn:true,tOff:2,fric:0.5,theta0:0,omega0:0,
+     sR:true,sLever:true,sComp:false,sTorque:true,sOmega:true,sCM:true,sAngle:false},
+  live:new Set(['F','xp','phi','forceOn','tOff','fric','sR','sLever','sComp','sTorque','sOmega','sCM','sAngle']),
+  cols:['theta','omega','alpha','tau','KE','U','Eth','W'],
+  tsvCols:[['t','t (s)'],['theta','θ (rad)'],['omega','ω (rad/s)'],['alpha','α (rad/s²)'],['tau','τ_net (N·m)'],['KE','KE_rot (J)'],['U','U_g (J)'],['Eth','E_thermal (J)'],['W','W_F (J)']],
+  ext(){return this.P.shape==='bar'?this.P.L/2:this.P.R;},
+  onParam(key,oldExt){const P=this.P;if(P.Ri>P.R*0.95)P.Ri=+(P.R*0.95).toFixed(3);
+    const ne=this.ext();if(oldExt&&Math.abs(ne-oldExt)>1e-12){const k=ne/oldExt;P.xp*=k;P.d*=k;P.xb*=k;}
+    P.xp=clamp(P.xp,-ne,ne);P.d=clamp(P.d,-ne,ne);P.xb=clamp(P.xb,0,ne);},
+  recompute(){const P=this.P;this.B=computeBody(P);const B=this.B;
+    let e=P.shape==='bar'?Math.hypot(P.L/2+Math.abs(P.d),P.W/2):P.R+Math.abs(P.d);for(const xb of B.beads)e=Math.max(e,Math.abs(xb-P.d)+0.03);
+    this.extent=Math.max(0.05,e);this.tauRef=Math.max(1,20*this.ext()+P.fric,P.gravity?B.M*P.g*Math.abs(B.D):0);},
+  reset(){const P=this.P;this.S={t:0,theta:P.theta0*DEG,omega:P.omega0,alpha:0,W:0,Eth:0,nextSample:DTS,done:false,msg:''};
+    const q=this.torques();this.S.q=q;this.S.alpha=q.alpha;const m=this.mech();this.E0=m.KE+m.U;this.rec=newRec(this.cols);this.sample();},
+  torques(){const P=this.P,B=this.B,S=this.S;const r=P.xp-P.d;const on=P.forceOn||S.t<P.tOff;
+    let sp=Math.sin(P.phi*DEG);if(Math.abs(sp)<1e-12)sp=0;
+    const tauF=on?Math.abs(r)*P.F*sp:0;const tauG=P.gravity?-B.M*P.g*B.D*Math.cos(S.theta):0;
+    const drive=tauF+tauG;let tf,stuck=false;
+    if(Math.abs(S.omega)<1e-9){if(Math.abs(drive)<=P.fric){tf=-drive;stuck=true;}else tf=-sgn(drive)*P.fric;}else tf=-sgn(S.omega)*P.fric;
+    const net=stuck?0:drive+tf;return{tauF,tauG,tf,net,stuck,on,alpha:net/B.Iax};},
+  step(h){const S=this.S,q=this.torques();let wn=S.omega+q.alpha*h,dth;if(S.omega!==0&&wn*S.omega<0){dth=0.5*S.omega*(-S.omega/q.alpha);wn=0;}else dth=0.5*(S.omega+wn)*h;
+    S.theta+=dth;S.omega=wn;S.alpha=q.alpha;S.W+=q.tauF*dth;S.Eth+=Math.abs(q.tf*dth);S.t+=h;S.q=q;},
+  mech(){const P=this.P,B=this.B,S=this.S;return{KE:0.5*B.Iax*S.omega*S.omega,U:P.gravity?B.M*P.g*(B.D*Math.sin(S.theta)+Math.abs(B.D)):0};},
+  sample(){const S=this.S,m=this.mech(),q=S.q||this.torques();push(this.rec,S.t,{theta:S.theta,omega:S.omega,alpha:S.alpha,tau:q.net,KE:m.KE,U:m.U,Eth:S.Eth,W:S.W});},
+  bars(){const m=this.mech(),S=this.S;return[
+    {title:'Energy in',bars:[{label:'E',sub:'start',value:this.E0,color:'cE0'},{label:'W',sub:'F',value:S.W,color:'cW'}]},
+    {title:'Energy now',bars:[{label:'KE',sub:'rot',value:m.KE,color:'cKer'},{label:'U',sub:'g',value:m.U,color:'cU'},{label:'E',sub:'th',value:S.Eth,color:'cTh'}]}];},
+  energyNote(){const m=this.mech(),S=this.S;return`Energy in (${fmt(this.E0+S.W)} J) equals energy now (${fmt(m.KE+m.U+S.Eth)} J). <i>W</i><sub>F</sub> is the work done by the applied force.`;},
+  motionPlots:[
+    {title:'Angle',series:[{col:'theta',label:'θ',color:'cR'}],unit:'rad',slopeUnit:'rad/s',areaUnit:'rad·s'},
+    {title:'Angular velocity',series:[{col:'omega',label:'ω',color:'cOmega'}],unit:'rad/s',slopeUnit:'rad/s²',areaUnit:'rad'},
+    {title:'Angular acceleration',series:[{col:'alpha',label:'α',color:'cTorque'}],unit:'rad/s²',slopeUnit:'rad/s³',areaUnit:'rad/s'}],
+  energyPlots:[{title:'Energy',series:[{col:'KE',label:'KE',color:'cKer',math:false},{col:'U',label:'U',color:'cU'},{col:'Eth',label:'E th',color:'cTh',math:false},{col:'W',label:'W F',color:'cW',math:false}],unit:'J',slopeUnit:'W',areaUnit:'J·s'}],
+  status(){const S=this.S;return S.t>0?'':'Drag the force dot or arrowhead to change it, then press ▶';},
+
+  readouts(){const P=this.P,B=this.B,S=this.S,q=this.torques(),m=this.mech();const r=Math.abs(P.xp-P.d);const sphi=Math.sin(P.phi*DEG);const out=[];let h;
+    h=P.densMode==='uniform'?eqL(`${V('M')} = ${V('ρ')}${V('V')} = (${nn(P.rho)} kg/m³)(${nn(B.V)} m³) = ${res(B.Mb,'kg')}`)
+      :eqL(`${V('M')} = ∫${V('ρ')} d${V('V')} = ${res(B.Mb,'kg')}`)+note(`density changes ${P.shape==='bar'?'along the length':'with radius'}, from ${nn(P.rho0)} to ${nn(P.rho1)} kg/m³`);
+    if(B.beads.length)h+=eqL(`+ ${B.beads.length} × ${nn(P.mb)} kg beads → ${V('M')} = ${res(B.M,'kg')}`);
+    out.push(tile('Mass',h));
+    h=eqL(`${V('I','cm')} = ${res(B.Icm,'kg·m²')}`);
+    if(!B.beads.length){h+=P.densMode==='uniform'?note(`uniform ${SHAPES[P.shape]}: ${B.uf.html} = ${nn(B.uf.val)} ✓`):note(`a uniform ${SHAPES[P.shape]} of the same mass: ${nn(B.uf.val)} kg·m²`);
+      h+=note(`${V('I','cm')} / ${V('M')}${P.shape==='bar'?V('L'):V('R')}<sup>2</sup> = ${nn(B.IbCm/(B.Mb*B.charLen*B.charLen))}`);}
+    else h+=note(`object alone ${nn(B.IbCm)} kg·m², plus the beads, about the combined CM`);
+    h+=eqL(`${V('I')} = ${V('I','cm')} + ${V('M')}${V('D')}<sup>2</sup> = ${nn(B.Icm)} + (${nn(B.M)})(${nn(Math.abs(B.D))})<sup>2</sup> = ${res(B.Iax,'kg·m²')}`);
+    h+=note(`${V('D')} = distance from the axis to the CM (parallel-axis theorem)`);
+    out.push(tile('Rotational inertia',h));
+    h=q.on?eqL(`${V('τ','F')} = ${V('r')}${V('F')} sin ${V('φ')} = (${nn(r)} m)(${nn(P.F)} N)(sin ${fx(P.phi,0)}°) = ${res(q.tauF,'N·m')}`):eqL(`${V('τ','F')} = 0 (the force is off)`);
+    if(P.gravity)h+=eqL(`${V('τ','g')} = −${V('M')}${V('g')}${V('D')} cos ${V('θ')} = ${res(q.tauG,'N·m')}`);
+    h+=eqL(`${V('τ','f')} = ${res(q.tf,'N·m')}`)+note(q.stuck?(P.fric>0||q.tauF!==0?'static friction is holding the object still':'no torque acts'):(P.fric>0?'kinetic friction opposes the spin':'frictionless axle'));
+    h+=eqL(`${V('τ','net')} = ${res(q.net,'N·m')}`);
+    out.push(tile('Torques (+ = counterclockwise)',h));
+    h=eqL(`${V('α')} = ${V('τ','net')} / ${V('I')} = ${nn(q.net)} / ${nn(B.Iax)} = ${res(q.alpha,'rad/s²')}`);
+    h+=note(`lever arm ${V('r','⊥')} = ${V('r')}|sin ${V('φ')}| = ${nn(r*Math.abs(sphi))} m`);
+    if(P.gravity&&Math.abs(B.D)>1e-6)h+=note(`small-swing period 2π√(${V('I')}/${V('M')}${V('g')}${V('D')}) = ${nn(TAU*Math.sqrt(B.Iax/(B.M*P.g*Math.abs(B.D))))} s`);
+    out.push(tile('Newton’s second law for rotation',h));
+    h=eqL(`${V('t')} = ${fx(S.t,2)} s`)+eqL(`${V('θ')} = ${nn(S.theta)} rad = ${nn(S.theta/TAU)} rev`)+eqL(`${V('ω')} = ${nn(S.omega)} rad/s = ${nn(S.omega*60/TAU)} rpm`)
+      +eqL(`${V('L')} = ${V('I')}${V('ω')} = ${res(B.Iax*S.omega,'kg·m²/s')}`)+eqL(`KE = ½${V('I')}${V('ω')}<sup>2</sup> = ${res(m.KE,'J')}`);
+    out.push(tile('Right now',h));
+    h=eqL(`in: ${V('E','start')} + ${V('W','F')} = ${nn(this.E0)} + ${nn(S.W)} = ${res(this.E0+S.W,'J')}`)+eqL(`now: KE + ${V('U','g')} + ${V('E','th')} = ${nn(m.KE)} + ${nn(m.U)} + ${nn(S.Eth)} = ${res(m.KE+m.U+S.Eth,'J')}`)
+      +note(`${V('W','F')} = ∫${V('τ','F')} d${V('θ')}; thermal energy = ∫|${V('τ','f')}| d${V('θ')}`);
+    out.push(tile('Energy accounting',h));
+    return out.join('');},
+
+  draw(ctx,W,Hh){const P=this.P,B=this.B,S=this.S,q=this.torques();
+    ctx.fillStyle=C.stage;ctx.fillRect(0,0,W,Hh);
+    const ox=W/2,oy=Hh/2;const sc=clamp((Math.min(W,Hh)/2-58)/this.extent,15,4000);
+    stageGrid(ctx,W,Hh,ox,oy,sc);
+    const th=S.theta,c=Math.cos(th),s=Math.sin(th);
+    const toS=(bx,by)=>{const x=bx-P.d;return{x:ox+(x*c-by*s)*sc,y:oy-(x*s+by*c)*sc};};
+    if(P.gravity){ctx.save();ctx.fillStyle=C.panel2;ctx.strokeStyle=C.line2;ctx.lineWidth=1.5;rr(ctx,ox-20,oy-20,40,40,6);ctx.fill();ctx.stroke();ctx.fillStyle=C.line2;
+      for(const[dx,dy]of[[-13,-13],[13,-13],[-13,13],[13,13]]){ctx.beginPath();ctx.arc(ox+dx,oy+dy,2.2,0,TAU);ctx.fill();}ctx.restore();}
+    if(P.sAngle){ctx.save();ctx.strokeStyle=C.ink3;ctx.setLineDash([4,4]);ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ox+Math.min(this.extent*sc+20,W/2-10),oy);ctx.stroke();ctx.setLineDash([]);
+      let tn=Math.atan2(Math.sin(th),Math.cos(th));ctx.strokeStyle=C.ink2;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(ox,oy,60,0,-tn,tn>0);ctx.stroke();ctx.restore();
+      mtxt(ctx,'θ','',ox+72*Math.cos(tn/2),oy-72*Math.sin(tn/2),C.ink2,{align:'center',tail:`${fmt(S.theta)} rad`});}
+    ctx.save();ctx.translate(ox,oy);ctx.scale(sc,-sc);ctx.rotate(th);ctx.translate(-P.d,0);
+    drawBody(ctx,P,B.rho,sc);
+    const rb=Math.max(0.02,0.045*this.ext(),6/sc);
+    for(const xb of B.beads){ctx.beginPath();ctx.arc(xb,0,rb,0,TAU);ctx.fillStyle=C.ink2;ctx.fill();ctx.lineWidth=1.5/sc;ctx.strokeStyle=C.ink;ctx.stroke();}
+    ctx.restore();
+    if(P.shape==='sphere'||P.shape==='shell'){const cc=toS(0,0);sphereShade(ctx,cc.x,cc.y,P.R*sc);}
+    const cm=toS(B.xcm,0);
+    if(P.gravity){const Wt=B.M*P.g;const len=Math.min(Wt*PXN,130);arrow(ctx,cm.x,cm.y,cm.x,cm.y+len,C.cGrav,3,10,false,true);mtxt(ctx,'F','g',cm.x+9,cm.y+len-5,C.cGrav,{tail:`${fmt(Wt)} N`});}
+    if(P.sCM)drawCM(ctx,cm.x,cm.y);
+    const rS=P.xp-P.d;const base=th+(rS>=0?0:Math.PI);const fa=base+P.phi*DEG;const Pp=toS(P.xp,0);const fl=P.F*PXN;const ux=Math.cos(fa),uy=-Math.sin(fa);const tip={x:Pp.x+ux*fl,y:Pp.y+uy*fl};
+    this.geom={ox,oy,sc,P:Pp,tip};const rpx=Math.abs(rS)*sc;
+    if(P.sLever&&P.F>0&&rpx>2){ctx.save();ctx.strokeStyle=rgba(C.cForce,0.5);ctx.lineWidth=1.4;ctx.setLineDash([7,6]);ctx.beginPath();ctx.moveTo(Pp.x-ux*3000,Pp.y-uy*3000);ctx.lineTo(Pp.x+ux*3000,Pp.y+uy*3000);ctx.stroke();ctx.restore();
+      const t=(ox-Pp.x)*ux+(oy-Pp.y)*uy;const Q={x:Pp.x+ux*t,y:Pp.y+uy*t};const lp=Math.hypot(Q.x-ox,Q.y-oy);
+      if(lp>3){const nx=(ox-Q.x)/lp,ny=(oy-Q.y)/lp;const sg=t>0?1:-1;const ax=-sg*ux,ay=-sg*uy;const mm=8;
+        ctx.save();ctx.strokeStyle=C.cR;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(Q.x,Q.y);ctx.stroke();
+        ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(Q.x+nx*mm,Q.y+ny*mm);ctx.lineTo(Q.x+nx*mm+ax*mm,Q.y+ny*mm+ay*mm);ctx.lineTo(Q.x+ax*mm,Q.y+ay*mm);ctx.stroke();ctx.restore();
+        mtxt(ctx,'r','⊥',(ox+Q.x)/2+ny*16,(oy+Q.y)/2-nx*16,C.cR,{align:'center',size:14});}
+      else txt(ctx,'line of action passes through the axis: τ = 0',ox,oy+26,C.cForce,{align:'center',font:`500 11.5px ${FONT.ui}`});}
+    if(P.sR&&rpx>2){arrow(ctx,ox,oy,Pp.x,Pp.y,C.cR,2.4,10,false,true);const mx=(ox+Pp.x)/2,my=(oy+Pp.y)/2;const nx=-(Pp.y-oy)/rpx,ny=(Pp.x-ox)/rpx;mtxt(ctx,'r','',mx-nx*13,my-ny*13,C.cR,{align:'center',size:15});}
+    if(P.sComp&&P.F>0&&rpx>2){const rx=(Pp.x-ox)/rpx,ry=(Pp.y-oy)/rpx;const Fx=tip.x-Pp.x,Fy=tip.y-Pp.y;const fp=Fx*rx+Fy*ry;const px=rx*fp,py=ry*fp,qx=Fx-px,qy=Fy-py;const col=rgba(C.cForce,0.8);
+      ctx.save();ctx.strokeStyle=rgba(C.cForce,0.3);ctx.setLineDash([2,3]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(Pp.x+px,Pp.y+py);ctx.lineTo(tip.x,tip.y);ctx.lineTo(Pp.x+qx,Pp.y+qy);ctx.stroke();ctx.restore();
+      arrow(ctx,Pp.x,Pp.y,Pp.x+px,Pp.y+py,col,2,8,true);arrow(ctx,Pp.x,Pp.y,Pp.x+qx,Pp.y+qy,col,2,8,true);
+      const lp1=Math.hypot(px,py),lp2=Math.hypot(qx,qy);
+      if(lp1>14)mtxt(ctx,'F','∥',Pp.x+px+px/lp1*13,Pp.y+py+py/lp1*13,C.cForce,{align:'center',size:13});
+      if(lp2>14)mtxt(ctx,'F','⊥',Pp.x+qx+qx/lp2*13,Pp.y+qy+qy/lp2*13,C.cForce,{align:'center',size:13});}
+    if(P.F>0){arrow(ctx,Pp.x,Pp.y,tip.x,tip.y,q.on?C.cForce:rgba(C.cForce,0.45),4,13,!q.on,true);mtxt(ctx,'F','',tip.x+ux*15,tip.y+uy*15,C.cForce,{align:'center',size:16,tail:q.on?'':'(off)'});}
+    ctx.save();ctx.beginPath();ctx.arc(tip.x,tip.y,9,0,TAU);ctx.strokeStyle=rgba(C.cForce,0.4);ctx.lineWidth=1.4;ctx.setLineDash([3,3]);ctx.stroke();ctx.restore();
+    ctx.save();ctx.beginPath();ctx.arc(Pp.x,Pp.y,6,0,TAU);ctx.fillStyle=C.panel;ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=C.cForce;ctx.stroke();ctx.restore();
+    drawAxle(ctx,ox,oy);
+    if(P.sTorque&&Math.abs(q.net)>1e-9){const sw=sgn(q.net)*clamp(Math.abs(q.net)/this.tauRef,0.14,1)*1.45*Math.PI;arcArrow(ctx,ox,oy,27,0.72*Math.PI,sw,C.cTorque,3);}
+    if(P.sOmega&&Math.abs(S.omega)>1e-4){const sw=sgn(S.omega)*1.55*Math.PI*(1-Math.exp(-Math.abs(S.omega)/8));arcArrow(ctx,ox,oy,43,-0.28*Math.PI,sw,C.cOmega,3);}
+    {const lx=P.gravity?W-52:W-14;let ly=18;const row=(main,sub,val,unit,v,col)=>{const w=mtxt(ctx,main,sub,lx,ly,col,{align:'right',size:14,tail:PRED()?'':`= ${v>0?'+':''}${fmt(v)} ${unit}`});if(Math.abs(v)>1e-9)dirSym(ctx,lx-w-12,ly,v>0,col);ly+=21;};
+      if(P.sTorque)row('τ','net',0,'N·m',q.net,C.cTorque);if(P.sOmega)row('ω','',0,'rad/s',S.omega,C.cOmega);
+      if(P.sTorque||P.sOmega)txt(ctx,'⊙ counterclockwise · ⊗ clockwise',lx,ly-2,C.ink3,{align:'right',font:`500 10px ${FONT.ui}`});}
+    txt(ctx,P.gravity?'SIDE VIEW · gravity pulls down the screen':'TOP VIEW · axis points out of the screen',14,17,C.ink3,{font:`600 10.5px ${FONT.ui}`,halo:false});
+    if(P.gravity){arrow(ctx,W-26,12,W-26,48,C.cGrav,2.5,9);mtxt(ctx,'g','',W-36,30,C.cGrav,{align:'right'});}
+    scaleBar(ctx,16,Hh-14,sc);densLegend(ctx,W-146,Hh-34,128);},
+
+  hit(x,y){const g=this.geom;if(!g)return null;if(Math.hypot(x-g.tip.x,y-g.tip.y)<15)return'tip';if(Math.hypot(x-g.P.x,y-g.P.y)<14)return'point';return null;},
+  drag(kind,x,y){const g=this.geom,P=this.P,th=this.S.theta,ne=this.ext();
+    if(kind==='point'){const ux=Math.cos(th),uy=-Math.sin(th);const along=((x-g.ox)*ux+(y-g.oy)*uy)/g.sc;P.xp=Math.round(clamp(P.d+along,-ne,ne)*100)/100;}
+    else{const dx=x-g.P.x,dy=y-g.P.y;P.F=Math.round(clamp(Math.hypot(dx,dy)/PXN,0,20)*10)/10;const wa=Math.atan2(-dy,dx);const base=th+(P.xp-P.d>=0?0:Math.PI);let phi=(wa-base)/DEG;phi=((phi%360)+540)%360-180;P.phi=Math.round(phi);}
+    afterLive(this);},
+
+  controls:null,
+  guide:`<p>Each prompt asks for a prediction first. Write it down, then run the simulation.</p><ol>
+    <li><b>Lever arm.</b> Keep <i>φ</i> = 90°. Move the force from the axis to the end of the bar. Predict how <i>α</i> depends on <i>r</i>, then test it. Which graph of your data would be a straight line?</li>
+    <li><b>Same torque, different force.</b> Double <i>F</i> and halve <i>r</i>. Does <i>α</i> change? Use the Torques tile to explain.</li>
+    <li><b>Angle.</b> Hold <i>r</i> and <i>F</i> fixed and change <i>φ</i>. Where is the torque largest, and when is it zero? Turn on the lever arm to see why.</li>
+    <li><b>Density.</b> Switch the bar from aluminum to steel without changing its size. Predict the new <i>α</i> from the ratio of the densities.</li>
+    <li><b>Parallel axis.</b> Slide the axis from the center to one end. Check <i>I</i> = <i>I</i><sub>cm</sub> + <i>MD</i><sup>2</sup> against the inertia tile.</li>
+    <li><b>Non-uniform rod.</b> Load the “Rod with λ = Cx” preset. Integrate to find <i>I</i> about the light end and compare with the simulation. Then move the axis to the heavy end.</li>
+    <li><b>Friction from a graph.</b> Uncheck “Force stays on.” After the force turns off, use the Slope tool on <i>ω</i>(<i>t</i>) to find <i>α</i>, then <i>τ</i><sub>f</sub> = <i>I</i>|<i>α</i>|.</li>
+    <li><b>Physical pendulum.</b> Load the preset and measure the period on the <i>θ</i>(<i>t</i>) graph. Compare with 2π√(<i>I</i>/<i>MgD</i>), then shorten <i>D</i>.</li></ol>`
+};
+Torque.controls=[
+  {title:'Presets',open:false,items:[{type:'buttons',preset:true,items:[
+    ['Rod · center axis',P=>Object.assign(P,{shape:'bar',L:1,W:0.04,t:0.02,densMode:'uniform',rho:2700,beads:0,d:0,gravity:false,F:2,xp:0.5,phi:90,forceOn:true,fric:0.2,theta0:0,omega0:0})],
+    ['Rod · end axis',P=>Object.assign(P,{shape:'bar',L:1,W:0.04,t:0.02,densMode:'uniform',rho:2700,beads:0,d:-0.5,gravity:false,F:2,xp:0.5,phi:90,forceOn:true,fric:0.2,theta0:0,omega0:0})],
+    ['Dumbbell',P=>Object.assign(P,{shape:'bar',L:1,W:0.03,t:0.02,densMode:'uniform',rho:750,beads:2,mb:2,xb:0.4,d:0,gravity:false,F:4,xp:0.5,phi:90,forceOn:true,fric:0.1,theta0:0,omega0:0})],
+    ['Rod with λ = Cx',P=>Object.assign(P,{shape:'bar',L:1,W:0.04,t:0.02,densMode:'vary',rho0:0,rho1:8000,n:1,beads:0,d:-0.5,gravity:false,F:3,xp:0.5,phi:90,forceOn:true,fric:0.1,theta0:0,omega0:0})],
+    ['Physical pendulum',P=>Object.assign(P,{shape:'bar',L:1,W:0.04,t:0.02,densMode:'uniform',rho:2700,beads:0,d:-0.45,gravity:true,g:9.8,F:0,xp:0.5,phi:90,forceOn:true,fric:0.01,theta0:-60,omega0:0})],
+    ['Wheel · push on rim',P=>Object.assign(P,{shape:'disk',R:0.3,t:0.02,densMode:'uniform',rho:2700,beads:0,d:0,gravity:false,F:8,xp:0.3,phi:90,forceOn:true,fric:0.5,theta0:0,omega0:0})]]}]},
+  {title:'Object',items:[
+    {type:'seg',key:'shape',label:'Shape',options:[['bar','Bar'],['disk','Disk'],['ring','Ring'],['sphere','Sphere'],['shell','Hollow sphere']]},
+    {type:'range',key:'L',label:'Length <i>L</i>',min:0.1,max:2,step:0.01,unit:'m',show:P=>P.shape==='bar'},
+    {type:'range',key:'W',label:'Width <i>W</i>',min:0.01,max:0.4,step:0.005,unit:'m',show:P=>P.shape==='bar'},
+    {type:'range',key:'R',label:'Radius <i>R</i>',min:0.05,max:0.6,step:0.01,unit:'m',show:P=>P.shape!=='bar'},
+    {type:'range',key:'Ri',label:'Inner radius <i>R</i><sub>i</sub>',min:0.005,max:P=>+(P.R*0.95).toFixed(3),step:0.005,unit:'m',show:P=>P.shape==='ring'||P.shape==='shell'},
+    {type:'range',key:'t',label:'Thickness <i>t</i> (into screen)',min:0.005,max:0.2,step:0.005,unit:'m',show:P=>['bar','disk','ring'].includes(P.shape)}]},
+  {title:'Density',items:densityItems('')},
+  {title:'Point masses',open:false,items:[
+    {type:'seg',key:'beads',label:'Beads fixed to the object',options:[[0,'None'],[1,'One'],[2,'Two (±x)']]},
+    {type:'range',key:'mb',label:'Mass of each bead',min:0.1,max:10,step:0.1,unit:'kg',show:P=>P.beads>0},
+    {type:'range',key:'xb',label:'Distance from center',min:0,max:()=>Torque.ext(),step:0.01,unit:'m',show:P=>P.beads>0}]},
+  {title:'Rotation axis',items:[
+    {type:'range',key:'d',label:'Axis position (from center)',min:()=>-Torque.ext(),max:()=>Torque.ext(),step:0.01,unit:'m'},
+    {type:'buttons',items:[['Center',P=>{P.d=0;}],['Left end',P=>{P.d=-Torque.ext();}],['Right end',P=>{P.d=Torque.ext();}]]},
+    {type:'seg',key:'gravity',label:'View',options:[[false,'Top view · flat'],[true,'Side view · gravity']]},
+    {type:'select',key:'g',label:'Gravity',options:PLANETS,show:P=>P.gravity}]},
+  {title:'Applied force',items:[
+    {type:'range',key:'F',label:'Force <i>F</i>',min:0,max:20,step:0.1,unit:'N'},
+    {type:'range',key:'xp',label:'Where it acts (from center)',min:()=>-Torque.ext(),max:()=>Torque.ext(),step:0.01,unit:'m'},
+    {type:'range',key:'phi',label:'Angle <i>φ</i> from <b>r</b> to <b>F</b>',min:-180,max:180,step:1,unit:'°'},
+    {type:'check',key:'forceOn',label:'Force stays on'},
+    {type:'range',key:'tOff',label:'Turn the force off at',min:0.1,max:10,step:0.1,unit:'s',show:P=>!P.forceOn},
+    {type:'note',html:'The force turns with the object, so <i>φ</i> stays fixed. Drag the dot or arrowhead on the stage to move or aim it.'}]},
+  {title:'Friction',items:[{type:'range',key:'fric',label:'Axle friction torque <i>τ</i><sub>f</sub>',min:0,max:3,step:0.01,unit:'N·m'}]},
+  {title:'Starting conditions',open:false,items:[
+    {type:'range',key:'theta0',label:'Starting angle <i>θ</i><sub>0</sub>',min:-180,max:180,step:1,unit:'°'},
+    {type:'range',key:'omega0',label:'Starting spin <i>ω</i><sub>0</sub>',min:-20,max:20,step:0.1,unit:'rad/s'}]},
+  {title:'Show on stage',items:[
+    {type:'check',key:'sR',label:'Position vector <b>r</b>',sw:'--c-r'},
+    {type:'check',key:'sLever',label:'Lever arm <i>r</i><sub>⊥</sub> and line of action',sw:'--c-r'},
+    {type:'check',key:'sComp',label:'Components <i>F</i><sub>∥</sub> and <i>F</i><sub>⊥</sub>',sw:'--c-force'},
+    {type:'check',key:'sTorque',label:'Net torque <i>τ</i><sub>net</sub>',sw:'--c-torque'},
+    {type:'check',key:'sOmega',label:'Angular velocity <i>ω</i>',sw:'--c-omega'},
+    {type:'check',key:'sCM',label:'Center of mass',sw:'--ink'},
+    {type:'check',key:'sAngle',label:'Angle <i>θ</i>',sw:'--ink-3'}]}];
+
+/* =====================================================================
+   TAB 2 — MASSIVE PULLEY AND BLOCKS
+   ===================================================================== */
+const bsz=m=>0.1+0.08*Math.cbrt(m);
+const Pulley={
+  id:'pulley',title:'Pulley & Block',
+  P:{config:'hang',shape:'disk',R:0.20,Ri:0.15,t:0.03,densMode:'uniform',rho:1050,rho0:100,rho1:4000,n:2,b:0.20,
+     m1:1.0,m2:1.5,h0:1.0,v0:0,fric:0.02,mu:0.2,g:9.8,sForces:true},
+  live:new Set(['fric','mu','sForces']),
+  cols:['s','v','a','omega','alpha','T1','T2','KEt','KEr','U','Eth','Etot'],
+  tsvCols:[['t','t (s)'],['s','s (m)'],['v','v (m/s)'],['a','a (m/s²)'],['omega','ω (rad/s)'],['alpha','α (rad/s²)'],['T1','T1 (N)'],['T2','T2 (N)'],['KEt','KE_trans (J)'],['KEr','KE_rot (J)'],['U','U_g (J)'],['Eth','E_thermal (J)'],['Etot','E_total (J)']],
+  ext(){return this.P.R;},
+  onParam(key,oldExt){const P=this.P;if(P.Ri>P.R*0.95)P.Ri=+(P.R*0.95).toFixed(3);if(key==='R'&&oldExt&&Math.abs(P.b-oldExt)<1e-9)P.b=P.R;if(P.b>P.R)P.b=P.R;},
+  liveChange(){this.k=this.mechK();},
+  recompute(){const P=this.P;this.B=computeBody(Object.assign({},P,{d:0,beads:0}));this.k=this.mechK();this.G=this.geometry();},
+  mechK(){const P=this.P,I=this.B.Iax,g=P.g;const r=P.config==='hang'?Math.min(P.b,P.R):P.R;let Fd,Mlin,tb=0;
+    if(P.config==='hang'){Fd=P.m2*g;Mlin=P.m2;}else if(P.config==='atwood'){Fd=(P.m2-P.m1)*g;Mlin=P.m1+P.m2;}else{Fd=P.m2*g;Mlin=P.m1+P.m2;tb=P.mu*P.m1*g;}
+    const ax=P.fric/r;return{r,Fd,Mlin,ax,tb,Ffmax:ax+tb,Meff:Mlin+I/(r*r),I};},
+  geometry(){const P=this.P,R=P.R,h0=P.h0,s1=bsz(P.m1),s2=bsz(P.m2);const G={s1,s2};
+    if(P.config==='hang'){const rs=Math.min(P.b,R);const yP=h0+s2+0.75;Object.assign(G,{xP:0,yP,rs,yC:yP+R+0.22,smax:h0,smin:Math.min(0,-(0.72-R))});G.x0=-R-0.4;G.x1=Math.max(R,rs+s2/2)+1.1;}
+    else if(P.config==='atwood'){const yP=2*h0+Math.max(s1,s2)+0.3+R;Object.assign(G,{xP:0,yP,yC:yP+R+0.22,smax:Math.min(h0,yP-R-0.03-h0-s1),smin:-Math.min(h0,yP-R-0.03-h0-s2)});G.x0=-R-s1/2-0.7;G.x1=R+s2/2+1.1;}
+    else{const yT=h0+s2+0.25+2*R,yP=yT+s1/2-R,xP=R+0.03,X0=h0+0.3;Object.assign(G,{yT,yP,xP,X0,xL:-(X0+s1+0.5),smax:Math.min(h0,X0-0.02),smin:Math.max(-0.45,-(yP-R-0.03-h0-s2))});G.x0=G.xL-0.1;G.x1=xP+R+s2/2+1.1;}
+    G.y0=-0.12;G.y1=(P.config==='table'?G.yT+Math.max(s1,2*R)+0.4:G.yC+0.06);return G;},
+  reset(){const P=this.P;this.S={t:0,s:0,v:P.v0,a:0,Eth:0,nextSample:DTS,done:false,msg:''};const q=this.forces();this.S.q=q;this.S.a=q.a;this.E0=this.mech().Etot;this.rec=newRec(this.cols);this.sample();},
+  forces(){const k=this.k,S=this.S,P=this.P,g=P.g;let Ff,stuck=false;
+    if(Math.abs(S.v)<1e-9){if(Math.abs(k.Fd)<=k.Ffmax){Ff=-k.Fd;stuck=true;}else Ff=-sgn(k.Fd)*k.Ffmax;}else Ff=-sgn(S.v)*k.Ffmax;
+    const a=stuck?0:(k.Fd+Ff)/k.Meff;let fAx,fTb;
+    if(stuck){const tot=k.Ffmax||1;fAx=Ff*k.ax/tot;fTb=Ff*k.tb/tot;}else{const d=sgn(Ff);fAx=d*k.ax;fTb=d*k.tb;}
+    let T1=0,T2=P.m2*(g-a);if(P.config==='atwood')T1=P.m1*(g+a);else if(P.config==='table')T1=P.m1*a-fTb;
+    return{Ff,stuck,a,T1,T2,fAx,fTb};},
+  step(h){const S=this.S,q=this.forces();let vn=S.v+q.a*h,ds;if(S.v!==0&&vn*S.v<0){ds=0.5*S.v*(-S.v/q.a);vn=0;}else ds=0.5*(S.v+vn)*h;
+    const G=this.G,P=this.P;const hit=S.s+ds>=G.smax?1:S.s+ds<=G.smin?-1:0;
+    if(hit){const d2=(hit>0?G.smax:G.smin)-S.s;vn=sgn(ds)*Math.sqrt(Math.max(0,S.v*S.v+2*q.a*d2));ds=d2;}
+    S.s+=ds;S.v=vn;S.a=q.a;S.Eth+=Math.abs(q.Ff*ds);S.t+=h;S.q=q;
+    if(hit>0){S.s=G.smax;S.done=true;S.msg=(P.config==='table'&&G.X0-0.02<P.h0?'The table block reached the pulley':(P.config==='hang'?'The block hit the floor':'Block m₂ hit the floor'))+` at t = ${fx(S.t,2)} s, moving ${fmt(Math.abs(S.v))} m/s`;
+      if(P.config==='atwood'&&G.smax<P.h0-1e-9)S.msg=`Block m₁ reached the pulley at t = ${fx(S.t,2)} s`;}
+    else if(hit<0){S.s=G.smin;S.done=true;S.msg=(P.config==='atwood'&&-G.smin>=P.h0-1e-9?'Block m₁ hit the floor':'A block reached the end of its travel')+` at t = ${fx(S.t,2)} s`;}},
+  mech(){const P=this.P,S=this.S,k=this.k,g=P.g;const KEt=0.5*k.Mlin*S.v*S.v,w=S.v/k.r,KEr=0.5*k.I*w*w;
+    const U=P.config==='atwood'?P.m2*g*(P.h0-S.s)+P.m1*g*(P.h0+S.s):P.m2*g*(P.h0-S.s);return{KEt,KEr,U,w,Etot:KEt+KEr+U+S.Eth};},
+  sample(){const S=this.S,q=S.q||this.forces(),m=this.mech(),r=this.k.r;push(this.rec,S.t,{s:S.s,v:S.v,a:S.a,omega:S.v/r,alpha:S.a/r,T1:q.T1,T2:q.T2,KEt:m.KEt,KEr:m.KEr,U:m.U,Eth:S.Eth,Etot:m.Etot});},
+  bars(){const m=this.mech(),S=this.S;return[{title:'',bars:[{label:'KE',sub:'trans',value:m.KEt,color:'cKet'},{label:'KE',sub:'rot',value:m.KEr,color:'cKer'},{label:'U',sub:'g',value:m.U,color:'cU'},{label:'E',sub:'th',value:S.Eth,color:'cTh'},{label:'E',sub:'total',value:m.Etot,color:'cTot'}]}];},
+  energyNote(){const m=this.mech();const k=m.KEt+m.KEr;return`<i>U</i><sub>g</sub> is measured from the floor${this.P.config==='table'?' (the table block’s <i>U</i><sub>g</sub> never changes, so it is left out)':''}. ${k>1e-9?`The pulley holds ${Math.round(m.KEr/k*100)}% of the kinetic energy.`:'Total energy stays constant.'}`;},
+  motionPlots:[
+    {title:'Position',series:[{col:'s',label:'s',color:'cR'}],unit:'m',slopeUnit:'m/s',areaUnit:'m·s'},
+    {title:'Velocity',series:[{col:'v',label:'v',color:'cOmega'}],unit:'m/s',slopeUnit:'m/s²',areaUnit:'m'},
+    {title:'Acceleration',series:[{col:'a',label:'a',color:'cTorque'}],unit:'m/s²',slopeUnit:'m/s³',areaUnit:'m/s'}],
+  energyPlots:[{title:'Energy',series:[{col:'KEt',label:'KE tr',color:'cKet',math:false},{col:'KEr',label:'KE rot',color:'cKer',math:false},{col:'U',label:'U',color:'cU'},{col:'Eth',label:'E th',color:'cTh',math:false},{col:'Etot',label:'total',color:'cTot',math:false}],unit:'J',slopeUnit:'W',areaUnit:'J·s'}],
+  status(){return this.S.t>0?'':'+ direction: block m₂ moves down. Press ▶ to release.';},
+
+  readouts(){const P=this.P,B=this.B,S=this.S,k=this.k,q=this.forces(),m=this.mech(),g=P.g,r=k.r;const dir=Math.abs(S.v)>1e-9?sgn(S.v):(sgn(k.Fd)||1);const fs=dir>0?'−':'+';const out=[];let h;
+    const hang=P.config==='hang',atw=P.config==='atwood';
+    h=(P.densMode==='uniform'?eqL(`${V('M','p')} = ${V('ρ')}${V('V')} = ${res(B.Mb,'kg')}`):eqL(`${V('M','p')} = ∫${V('ρ')} d${V('V')} = ${res(B.Mb,'kg')}`))+eqL(`${V('I')} = ${res(B.Iax,'kg·m²')}`);
+    h+=note(P.densMode==='uniform'?`formula ${B.uf.html} = ${nn(B.uf.val)} ✓`:`a uniform pulley of the same mass: ${nn(B.uf.val)} kg·m²`);
+    h+=note(hang&&P.b<P.R-1e-9?`string wound on a spindle of radius ${V('r')} = ${V('b')} = ${nn(r)} m (spindle mass ignored)`:`string runs over the rim: ${V('r')} = ${V('R')} = ${nn(r)} m`);
+    if(P.shape==='ring')h+=note('ring pulley: all mass in the rim (spokes are drawn but massless)');
+    out.push(tile('Pulley',h));
+    const Ie=B.Iax/(r*r);let f1,f2;
+    if(hang){f1=`${V('a')} = (${V('m')}${V('g')} ${fs} ${V('τ','f')}/${V('r')}) / (${V('m')} + ${V('I')}/${V('r')}<sup>2</sup>)`;f2=`(${nn(P.m2*g)} ${fs} ${nn(k.ax)}) / (${nn(P.m2)} + ${nn(Ie)})`;}
+    else if(atw){f1=`${V('a')} = ((${V('m','2')} − ${V('m','1')})${V('g')} ${fs} ${V('τ','f')}/${V('R')}) / (${V('m','1')} + ${V('m','2')} + ${V('I')}/${V('R')}<sup>2</sup>)`;f2=`(${nn((P.m2-P.m1)*g)} ${fs} ${nn(k.ax)}) / (${nn(P.m1+P.m2)} + ${nn(Ie)})`;}
+    else{f1=`${V('a')} = (${V('m','2')}${V('g')} ${fs} ${V('μ')}${V('m','1')}${V('g')} ${fs} ${V('τ','f')}/${V('R')}) / (${V('m','1')} + ${V('m','2')} + ${V('I')}/${V('R')}<sup>2</sup>)`;f2=`(${nn(P.m2*g)} ${fs} ${nn(k.tb)} ${fs} ${nn(k.ax)}) / (${nn(P.m1+P.m2)} + ${nn(Ie)})`;}
+    h=eqL(f1)+eqL(`= ${f2} = ${res(q.a,'m/s²')}`);
+    h+=q.stuck?note('Friction is strong enough to hold the system at rest.'):note(`${V('I')}/${V('r')}<sup>2</sup> = ${nn(Ie)} kg acts like extra mass the system must accelerate`);
+    out.push(tile(hang?'Equation of motion (+ = block moves down)':'Equation of motion (+ = m₂ moves down)',h));
+    const aML=q.stuck?0:(k.Fd-dir*k.Ffmax)/k.Mlin,aId=k.Fd/k.Mlin;
+    h=eqL(`massless pulley, same friction: ${res(aML,'m/s²')}`)+eqL(`massless and frictionless: ${res(aId,'m/s²')}`)+note(`this pulley gives ${nn(q.a)} m/s². ${hang?`Free fall would be ${nn(g)} m/s².`:''}`);
+    out.push(tile('Compare',h));
+    if(hang)h=eqL(`${V('T')} = ${V('m')}(${V('g')} − ${V('a')}) = ${res(q.T2,'N')}`)+eqL(`pulley: ${V('T')}${V('r')} − ${V('τ','f')} = ${V('I')}${V('α')}`)+note(`${V('T')} is less than ${V('m')}${V('g')} = ${nn(P.m2*g)} N whenever the block speeds up going down`);
+    else if(atw)h=eqL(`${V('T','2')} = ${V('m','2')}(${V('g')} − ${V('a')}) = ${res(q.T2,'N')}`)+eqL(`${V('T','1')} = ${V('m','1')}(${V('g')} + ${V('a')}) = ${res(q.T1,'N')}`)+eqL(`${V('T','2')} − ${V('T','1')} = ${res(q.T2-q.T1,'N')}`)+note(`pulley: (${V('T','2')} − ${V('T','1')})${V('R')} − ${V('τ','f')} = ${V('I')}${V('α')}. A pulley with mass needs unequal tensions to speed up.`);
+    else h=eqL(`${V('T','2')} = ${V('m','2')}(${V('g')} − ${V('a')}) = ${res(q.T2,'N')}`)+eqL(`${V('T','1')} = ${V('m','1')}${V('a')} + ${V('f','k')} = ${res(q.T1,'N')}`)+eqL(`${V('T','2')} − ${V('T','1')} = ${res(q.T2-q.T1,'N')}`)+note(`table friction ${V('f','k')} = ${V('μ')}${V('m','1')}${V('g')} = ${nn(k.tb)} N when sliding`);
+    out.push(tile('String tension',h));
+    h=eqL(`${V('t')} = ${fx(S.t,2)} s`)+eqL(`${V('s')} = ${nn(S.s)} m, &nbsp;${V('v')} = ${nn(S.v)} m/s`)+eqL(`${V('a')} = ${nn(S.a)} m/s²`)+eqL(`${V('ω')} = ${V('v')}/${V('r')} = ${res(m.w,'rad/s')}`)+eqL(`${V('α')} = ${V('a')}/${V('r')} = ${res(S.a/r,'rad/s²')}`);
+    out.push(tile('Right now',h));
+    h=eqL(`KE<sub>trans</sub> + KE<sub>rot</sub> + ${V('U','g')} + ${V('E','th')}`)+eqL(`= ${nn(m.KEt)} + ${nn(m.KEr)} + ${nn(m.U)} + ${nn(S.Eth)} = ${res(m.Etot,'J')}`)+note(`started with ${nn(this.E0)} J. The total stays constant until a block hits something.`);
+    out.push(tile('Energy accounting',h));
+    return out.join('');},
+
+  drawPulleyAt(ctx,cx,cy,Rpx,ang){const P=this.P,B=this.B;const s=Rpx/P.R;ctx.save();ctx.translate(cx,cy);ctx.scale(s,-s);ctx.rotate(ang);
+    drawBody(ctx,{shape:P.shape,R:P.R,Ri:P.Ri},B.rho,s);
+    if(P.shape==='ring'){ctx.strokeStyle=rgba(C.ink,0.45);ctx.lineWidth=1.4/s;ctx.beginPath();for(let i=0;i<3;i++){const a=i*TAU/3+0.5;ctx.moveTo(Math.cos(a)*P.R*0.16,Math.sin(a)*P.R*0.16);ctx.lineTo(Math.cos(a)*innerR(P),Math.sin(a)*innerR(P));}ctx.stroke();
+      ctx.beginPath();ctx.arc(0,0,P.R*0.16,0,TAU);ctx.fillStyle=C.panel2;ctx.fill();ctx.stroke();}
+    if(P.config==='hang'&&P.b<P.R-1e-6){ctx.beginPath();ctx.arc(0,0,P.b,0,TAU);ctx.fillStyle=rgba(C.ink,0.16);ctx.fill();ctx.lineWidth=2.6/s;ctx.strokeStyle=C.ink2;ctx.stroke();}
+    ctx.restore();drawAxle(ctx,cx,cy);},
+
+  draw(ctx,W,Hh){const P=this.P,G=this.G,S=this.S,k=this.k,q=this.forces();
+    ctx.fillStyle=C.stage;ctx.fillRect(0,0,W,Hh);
+    const bw=G.x1-G.x0,bh=G.y1-G.y0;const sc=Math.min((W-28)/bw,(Hh-28)/bh);const ox=(W-bw*sc)/2-G.x0*sc,oy=(Hh+bh*sc)/2+G.y0*sc;const X=x=>ox+x*sc,Y=y=>oy-y*sc;
+    const fy=Y(0);ctx.fillStyle=C.panel2;ctx.fillRect(0,fy,W,Hh-fy);ctx.strokeStyle=C.ink3;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,fy);ctx.lineTo(W,fy);ctx.stroke();hatch(ctx,0,fy,W,1);
+    const s=S.s,ang=-s/k.r,R=P.R,cfg=P.config;let m1=null,m2;
+    if(cfg==='hang')m2={cx:G.rs,by:P.h0-s,side:G.s2};
+    else if(cfg==='atwood'){m1={cx:-R,by:P.h0+s,side:G.s1};m2={cx:R,by:P.h0-s,side:G.s2};}
+    else{m1={cx:-G.X0-G.s1/2+s,by:G.yT,side:G.s1};m2={cx:G.xP+R,by:P.h0-s,side:G.s2};}
+    ctx.save();ctx.strokeStyle=C.ink3;ctx.lineWidth=3;ctx.lineCap='round';
+    if(cfg!=='table'){const yc=Y(G.yC);ctx.fillStyle=C.panel2;ctx.fillRect(0,0,W,yc);ctx.beginPath();ctx.moveTo(0,yc);ctx.lineTo(W,yc);ctx.lineWidth=1.5;ctx.stroke();hatch(ctx,0,yc-9,W,1);
+      ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(X(G.xP),Y(G.yP));ctx.lineTo(X(G.xP-0.06),yc);ctx.moveTo(X(G.xP),Y(G.yP));ctx.lineTo(X(G.xP+0.06),yc);ctx.stroke();}
+    else{const tt=Y(G.yT),tb=Y(G.yT-0.05);ctx.fillStyle=C.panel2;ctx.strokeStyle=C.ink3;ctx.lineWidth=1.5;ctx.fillRect(X(G.xL),tt,X(0)-X(G.xL),tb-tt);ctx.strokeRect(X(G.xL),tt,X(0)-X(G.xL),tb-tt);
+      ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(X(G.xL+0.06),tb);ctx.lineTo(X(G.xL+0.06),fy);ctx.moveTo(X(-0.06),tb);ctx.lineTo(X(-0.06),fy);ctx.stroke();
+      ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(X(0),Y(G.yT-0.025));ctx.lineTo(X(G.xP),Y(G.yP));ctx.stroke();}
+    ctx.restore();
+    // ruler beside the hanging block
+    {const rx=X(m2.cx+m2.side/2)+100,top=P.h0+G.s2+0.12;ctx.save();ctx.strokeStyle=C.ink3;ctx.fillStyle=C.ink3;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(rx+.5,fy);ctx.lineTo(rx+.5,Y(top));
+      for(let i=0;i*0.1<=top+1e-9;i++){const y=Math.round(Y(i*0.1))+.5;const L=i%5===0?9:5;ctx.moveTo(rx,y);ctx.lineTo(rx+L,y);}ctx.stroke();ctx.restore();
+      for(let i=5;i*0.1<=top+1e-9;i+=5)txt(ctx,fx(i*0.1,1)+' m',rx+12,Y(i*0.1),C.ink3,{font:`500 10px ${FONT.num}`,halo:false});}
+    const Rpx=R*sc;this.drawPulleyAt(ctx,X(G.xP),Y(G.yP),Rpx,ang);
+    ctx.save();ctx.strokeStyle=C.ink2;ctx.lineWidth=1.6;ctx.beginPath();
+    if(cfg==='hang'){ctx.moveTo(X(G.rs),Y(G.yP));ctx.lineTo(X(G.rs),Y(m2.by+m2.side));}
+    else if(cfg==='atwood'){ctx.moveTo(X(-R),Y(m1.by+m1.side));ctx.lineTo(X(-R),Y(G.yP));ctx.arc(X(0),Y(G.yP),Rpx,Math.PI,2*Math.PI);ctx.lineTo(X(R),Y(m2.by+m2.side));}
+    else{ctx.moveTo(X(m1.cx+m1.side/2),Y(G.yT+m1.side/2));ctx.lineTo(X(G.xP),Y(G.yP+R));ctx.arc(X(G.xP),Y(G.yP),Rpx,-Math.PI/2,0);ctx.lineTo(X(G.xP+R),Y(m2.by+m2.side));}
+    ctx.stroke();ctx.restore();
+    const blk=(b,color,name,mass,side)=>{const x=X(b.cx-b.side/2),y=Y(b.by+b.side),w=b.side*sc;ctx.save();rr(ctx,x,y,w,w,3);ctx.fillStyle=mix(C.panel,color,0.2);ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=color;ctx.stroke();ctx.restore();
+      const lbl=`${fmt(mass,2)} kg`;if(w>=38){mtxt(ctx,'m',name,x+w/2,y+w/2-6,C.ink,{align:'center',size:14,halo:false});txt(ctx,lbl,x+w/2,y+w/2+10,C.ink2,{align:'center',font:`500 10.5px ${FONT.num}`,halo:false});}
+      else if(side==='TL')mtxt(ctx,'m',name,x-6,y-10,C.ink,{align:'right',size:13,tail:lbl});else if(side==='L')mtxt(ctx,'m',name,x-8,y+w/2,C.ink,{align:'right',size:13,tail:lbl});else mtxt(ctx,'m',name,x+w+8,y+w/2,C.ink,{size:13,tail:lbl});};
+    if(m1)blk(m1,C.cA,'1',P.m1,cfg==='table'?'TL':'L');blk(m2,C.cB,cfg==='hang'?'':'2',P.m2,'R');
+    if(P.sForces){const g=P.g;const list=[P.m2*g,Math.abs(q.T2)];if(m1)list.push(P.m1*g,Math.abs(q.T1));if(cfg==='table')list.push(Math.abs(q.fTb));const k2=62/Math.max(...list,1e-6);
+      const fa=(x,y,dx,dy,F,col,main,sub,left)=>{if(Math.abs(F)<1e-6)return;const sg=F<0?-1:1;const L=Math.abs(F)*k2;const ex=x+dx*L*sg,ey=y+dy*L*sg;arrow(ctx,x,y,ex,ey,col,2.6,9,false,true);
+        if(dy!==0)mtxt(ctx,main,sub,left?ex-8:ex+8,ey+(dy*sg>0?-4:6),col,{size:13,align:left?'right':'left',tail:PRED()?'':`${fmt(Math.abs(F))} N`});else mtxt(ctx,main,sub,ex+dx*sg*6,ey-12,col,{size:13,align:dx*sg>0?'left':'right',tail:PRED()?'':`${fmt(Math.abs(F))} N`});};
+      const c2x=X(m2.cx);fa(c2x,Y(m2.by+m2.side),0,-1,q.T2,C.cTension,'T',cfg==='hang'?'':'2');fa(c2x,Y(m2.by),0,1,P.m2*g,C.cGrav,'F',cfg==='hang'?'g':'g2');
+      if(cfg==='atwood'){const c1x=X(m1.cx);fa(c1x,Y(m1.by+m1.side),0,-1,q.T1,C.cTension,'T','1',true);fa(c1x,Y(m1.by),0,1,P.m1*g,C.cGrav,'F','g1',true);}
+      if(cfg==='table'){const my=Y(m1.by+m1.side/2);fa(X(m1.cx+m1.side/2),my-4,1,0,q.T1,C.cTension,'T','1');fa(X(m1.cx),Y(m1.by+m1.side),0,-1,P.m1*g,C.cGrav,'F','N');fa(X(m1.cx)-10,Y(m1.by),0,1,P.m1*g,C.cGrav,'F','g1');fa(X(m1.cx-m1.side/2),Y(m1.by+0.25*m1.side),1,0,q.fTb,C.cFric,'f','');}}
+    const w=S.v/k.r;
+    if(Rpx>=38){if(Math.abs(w)>1e-3)arcArrow(ctx,X(G.xP),Y(G.yP),Rpx+11,0.62*Math.PI,-sgn(w)*1.3*Math.PI*(1-Math.exp(-Math.abs(w)/10)),C.cOmega,3);}
+    else{const cx=W-76,cy=74,rr_=58;ctx.save();ctx.beginPath();ctx.arc(cx,cy,rr_,0,TAU);ctx.fillStyle=C.panel;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=C.line2;ctx.stroke();ctx.clip();
+      const Rin=42;if(cfg==='hang'){const bpx=Rin*Math.min(P.b,P.R)/P.R;ctx.strokeStyle=C.ink2;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(cx+bpx,cy);ctx.lineTo(cx+bpx,cy+rr_);ctx.stroke();}
+      this.drawPulleyAt(ctx,cx,cy,Rin,ang);ctx.restore();if(Math.abs(w)>1e-3)arcArrow(ctx,cx,cy,Rin+8,0.62*Math.PI,-sgn(w)*1.3*Math.PI*(1-Math.exp(-Math.abs(w)/10)),C.cOmega,2.6);
+      txt(ctx,`pulley close-up (×${Math.round(Rin/Rpx)})`,cx,cy+rr_+12,C.ink3,{align:'center',font:`500 10.5px ${FONT.ui}`});}
+    txt(ctx,'SIDE VIEW · + direction: m₂ moves down'.replace('m₂',cfg==='hang'?'block':'m₂'),W-14,Hh-12,C.ink3,{align:'right',font:`600 10.5px ${FONT.ui}`,halo:false});
+    scaleBar(ctx,16,Hh-14,sc);},
+
+  controls:null,
+  guide:`<ol>
+    <li><b>Why the tensions differ.</b> Choose Atwood and turn on force arrows. Raise the pulley’s density and watch <i>T</i><sub>2</sub> − <i>T</i><sub>1</sub>. What would it be for a massless pulley?</li>
+    <li><b>The pulley acts like extra mass.</b> The equation tile shows <i>I</i>/<i>r</i><sup>2</sup> as an effective mass. Switch from a disk to a ring with the same outer radius and density. Which slows the block more, and why?</li>
+    <li><b>Step-pulley lab.</b> Load “BU step pulley.” Run four block masses, find <i>a</i> from the slope of <i>v</i>(<i>t</i>), and use <i>α</i> = <i>a</i>/<i>b</i>. Then find the disk’s <i>I</i> from <i>I</i> = <i>mgb</i>/<i>α</i> − <i>mb</i><sup>2</sup> and compare with ½<i>MR</i><sup>2</sup>.</li>
+    <li><b>Friction going up vs. down.</b> Load “Launch upward.” Measure <i>α</i> while the block rises and while it falls. Find <i>τ</i><sub>f</sub> = ½(<i>α</i><sub>up</sub> − <i>α</i><sub>down</sub>)(<i>I</i> + <i>mb</i><sup>2</sup>) and compare with the slider.</li>
+    <li><b>Energy.</b> Open the Energy view. As the block falls, what fraction of the lost <i>U</i><sub>g</sub> ends up as pulley KE? Predict it from <i>m</i> and <i>I</i>/<i>r</i><sup>2</sup>, then check.</li>
+    <li><b>Holding still.</b> In Table + hanging, set axle friction to 0. Find the smallest <i>μ</i> that keeps the blocks at rest and compare with <i>m</i><sub>2</sub>/<i>m</i><sub>1</sub>.</li></ol>`
+};
+Pulley.controls=[
+  {title:'Presets',open:false,items:[{type:'buttons',preset:true,items:[
+    ['BU step pulley',P=>Object.assign(P,{config:'hang',shape:'disk',R:0.0635,t:0.0127,densMode:'uniform',rho:7850,b:0.0125,m2:0.025,h0:0.8,v0:0,fric:0.0001})],
+    ['Atwood machine',P=>Object.assign(P,{config:'atwood',shape:'disk',R:0.15,t:0.03,densMode:'uniform',rho:1050,m1:1.0,m2:1.25,h0:1.0,v0:0,fric:0.01})],
+    ['Table + hanging',P=>Object.assign(P,{config:'table',shape:'disk',R:0.1,t:0.03,densMode:'uniform',rho:1050,m1:2.0,m2:1.0,h0:1.0,v0:0,mu:0.2,fric:0.01})],
+    ['Launch upward',P=>Object.assign(P,{config:'hang',shape:'disk',R:0.2,t:0.03,densMode:'uniform',rho:1050,b:0.2,m2:1.0,h0:0.6,v0:-1.4,fric:0.15})]]}]},
+  {title:'Setup',items:[{type:'seg',key:'config',label:'Arrangement',options:[['hang','Hanging block'],['atwood','Atwood'],['table','Table + hanging']]}]},
+  {title:'Pulley',items:[
+    {type:'seg',key:'shape',label:'Shape',options:[['disk','Solid disk'],['ring','Ring (rim)']]},
+    {type:'range',key:'R',label:'Radius <i>R</i>',min:0.03,max:0.5,step:0.005,unit:'m'},
+    {type:'range',key:'Ri',label:'Inner radius <i>R</i><sub>i</sub>',min:0.005,max:P=>+(P.R*0.95).toFixed(3),step:0.005,unit:'m',show:P=>P.shape==='ring'},
+    {type:'range',key:'t',label:'Thickness <i>t</i>',min:0.005,max:0.2,step:0.0005,unit:'m'},
+    {type:'range',key:'b',label:'String radius <i>b</i> (step pulley)',min:0.005,max:P=>P.R,step:0.0005,unit:'m',show:P=>P.config==='hang'}]},
+  {title:'Pulley density',items:densityItems('')},
+  {title:'Blocks',items:[
+    {type:'range',key:'m1',label:P=>P.config==='table'?'Table block <i>m</i><sub>1</sub>':'Left block <i>m</i><sub>1</sub>',min:0.01,max:10,step:0.01,unit:'kg',show:P=>P.config!=='hang'},
+    {type:'range',key:'m2',label:P=>P.config==='hang'?'Hanging block <i>m</i>':P.config==='table'?'Hanging block <i>m</i><sub>2</sub>':'Right block <i>m</i><sub>2</sub>',min:0.005,max:10,step:0.005,unit:'kg'},
+    {type:'range',key:'h0',label:P=>P.config==='hang'?'Starting height of the block':'Starting height of <i>m</i><sub>2</sub>',min:0.3,max:2,step:0.05,unit:'m'},
+    {type:'range',key:'v0',label:'Starting speed (+ = down)',min:-4,max:4,step:0.1,unit:'m/s'}]},
+  {title:'Friction',items:[
+    {type:'range',key:'fric',label:'Axle friction torque <i>τ</i><sub>f</sub>',min:0,max:0.5,step:0.0001,unit:'N·m'},
+    {type:'range',key:'mu',label:'Table friction <i>μ</i><sub>k</sub>',min:0,max:1,step:0.01,unit:'',show:P=>P.config==='table'}]},
+  {title:'Environment',items:[{type:'select',key:'g',label:'Gravity',options:PLANETS},{type:'check',key:'sForces',label:'Force arrows (free-body)',sw:'--c-tension'}]}];
+
+/* =====================================================================
+   TAB 3 — ROLLING RACE
+   ===================================================================== */
+const Roll={
+  id:'roll',title:'Rolling Race',
+  P:{angle:20,L:2.0,mu:0.6,g:9.8,sVel:true,
+     A:{shape:'disk',R:0.10,Ri:0.08,t:0.05,densMode:'uniform',rho:2700,rho0:100,rho1:8000,n:2},
+     B:{shape:'ring',R:0.10,Ri:0.09,t:0.05,densMode:'uniform',rho:2700,rho0:100,rho1:8000,n:2}},
+  live:new Set(['mu','sVel']),
+  cols:['xA','vA','wA','xB','vB','wB','UA','KEtA','KErA','EthA','UB','KEtB','KErB','EthB'],
+  tsvCols:[['t','t (s)'],['xA','x_A (m)'],['vA','v_A (m/s)'],['wA','ω_A (rad/s)'],['xB','x_B (m)'],['vB','v_B (m/s)'],['wB','ω_B (rad/s)'],['UA','U_A (J)'],['KEtA','KEtrans_A (J)'],['KErA','KErot_A (J)'],['EthA','Eth_A (J)'],['UB','U_B (J)'],['KEtB','KEtrans_B (J)'],['KErB','KErot_B (J)'],['EthB','Eth_B (J)']],
+  onParam(){for(const o of[this.P.A,this.P.B])if(o.Ri>o.R*0.95)o.Ri=+(o.R*0.95).toFixed(3);},
+  recompute(){this.O=[this.P.A,this.P.B].map(o=>{const b=computeBody(Object.assign({},o,{d:0,beads:0}));return{b,M:b.M,I:b.Iax,R:o.R,beta:b.Iax/(b.M*o.R*o.R)};});},
+  reset(){this.S={t:0,nextSample:DTS,done:false,msg:'',o:this.O.map(()=>({x:0,v:0,w:0,rot:0,Eth:0,fin:null,rolling:true,a:0,f:0}))};
+    this.S.o.forEach((st,i)=>{const d=this.dyn(i);st.a=d.a;st.f=d.f;st.rolling=d.rolling;});this.rec=newRec(this.cols);this.sample();},
+  dyn(i){const P=this.P,o=this.O[i],st=this.S.o[i];const th=P.angle*DEG,s=Math.sin(th),c=Math.cos(th),g=P.g;const fmax=P.mu*o.M*g*c;const slip=st.v-st.w*o.R;
+    if(Math.abs(slip)<1e-7){const freq=o.M*g*s*o.beta/(1+o.beta);if(freq<=fmax+1e-12){const a=g*s/(1+o.beta);return{a,al:a/o.R,f:freq,rolling:true};}return{a:g*s-fmax/o.M,al:fmax*o.R/o.I,f:fmax,rolling:false};}
+    const f=fmax*sgn(slip);return{a:g*s-f/o.M,al:f*o.R/o.I,f,rolling:false};},
+  step(h){const S=this.S,L=this.P.L;
+    this.O.forEach((o,i)=>{const st=S.o[i];if(st.fin!==null)return;const d=this.dyn(i);st.a=d.a;st.f=d.f;st.rolling=d.rolling;const slip0=st.v-st.w*o.R;
+      let v=st.v+d.a*h,w=st.w+d.al*h;if(d.rolling)w=v/o.R;else{const slip1=v-w*o.R;if(slip0!==0&&sgn(slip1)!==sgn(slip0))w=v/o.R;}
+      st.Eth+=Math.abs(d.f*(0.5*(v+st.v)-0.5*(w+st.w)*o.R))*h;st.x+=0.5*(v+st.v)*h;st.rot-=0.5*(w+st.w)*h;st.v=v;st.w=w;if(st.x>=L){st.x=L;st.fin=S.t+h;}});
+    S.t+=h;
+    if(S.o.every(st=>st.fin!==null)){S.done=true;const[a,b]=S.o;const d=Math.abs(a.fin-b.fin);S.msg=d<0.0015?`Tie: both finished in ${fx(a.fin,2)} s`:`${a.fin<b.fin?'A':'B'} wins by ${fx(d,3)} s (A ${fx(a.fin,3)} s, B ${fx(b.fin,3)} s)`;}},
+  en(i){const P=this.P,o=this.O[i],st=this.S.o[i];return{U:o.M*P.g*(P.L-st.x)*Math.sin(P.angle*DEG),KEt:0.5*o.M*st.v*st.v,KEr:0.5*o.I*st.w*st.w,Eth:st.Eth};},
+  sample(){const S=this.S,a=this.en(0),b=this.en(1);push(this.rec,S.t,{xA:S.o[0].x,vA:S.o[0].v,wA:S.o[0].w,xB:S.o[1].x,vB:S.o[1].v,wB:S.o[1].w,UA:a.U,KEtA:a.KEt,KErA:a.KEr,EthA:a.Eth,UB:b.U,KEtB:b.KEt,KErB:b.KEr,EthB:b.Eth});},
+  bars(){return[0,1].map(i=>{const e=this.en(i);return{title:'Object '+'AB'[i],bars:[{label:'U',sub:'g',value:e.U,color:'cU'},{label:'KE',sub:'tr',value:e.KEt,color:'cKet'},{label:'KE',sub:'rot',value:e.KEr,color:'cKer'},{label:'E',sub:'th',value:e.Eth,color:'cTh'}]};});},
+  energyNote(){const f=i=>{const e=this.en(i);const k=e.KEt+e.KEr;return k>1e-9?Math.round(e.KEr/k*100)+'%':'—';};return`Share of kinetic energy that is rotational: A ${f(0)}, B ${f(1)}. For rolling without slipping it equals <i>β</i>/(1 + <i>β</i>).`;},
+  motionPlots:[
+    {title:'Distance down ramp',series:[{col:'xA',label:'A',color:'cA',math:false},{col:'xB',label:'B',color:'cB',math:false}],unit:'m',slopeUnit:'m/s',areaUnit:'m·s'},
+    {title:'Speed',series:[{col:'vA',label:'A',color:'cA',math:false},{col:'vB',label:'B',color:'cB',math:false}],unit:'m/s',slopeUnit:'m/s²',areaUnit:'m'},
+    {title:'Angular velocity',series:[{col:'wA',label:'A',color:'cA',math:false},{col:'wB',label:'B',color:'cB',math:false}],unit:'rad/s',slopeUnit:'rad/s²',areaUnit:'rad'}],
+  energyPlots:[
+    {title:'Object A energy',series:[{col:'UA',label:'U',color:'cU'},{col:'KEtA',label:'KE tr',color:'cKet',math:false},{col:'KErA',label:'KE rot',color:'cKer',math:false},{col:'EthA',label:'E th',color:'cTh',math:false}],unit:'J',slopeUnit:'W',areaUnit:'J·s'},
+    {title:'Object B energy',series:[{col:'UB',label:'U',color:'cU'},{col:'KEtB',label:'KE tr',color:'cKet',math:false},{col:'KErB',label:'KE rot',color:'cKer',math:false},{col:'EthB',label:'E th',color:'cTh',math:false}],unit:'J',slopeUnit:'W',areaUnit:'J·s'}],
+  status(){return this.S.t>0?'':'Predict the winner, then press ▶';},
+  laneInfo(i){const P=this.P,o=this.O[i],th=P.angle*DEG,g=P.g;const ar=g*Math.sin(th)/(1+o.beta),muN=o.beta*Math.tan(th)/(1+o.beta),rolls=P.mu>=muN-1e-12;const a=rolls?ar:g*(Math.sin(th)-P.mu*Math.cos(th));return{ar,muN,rolls,a,tp:Math.sqrt(2*P.L/a)};},
+  readouts(){const P=this.P,S=this.S,out=[];
+    for(let i=0;i<2;i++){const o=this.O[i],ob=i?P.B:P.A,st=S.o[i],L=this.laneInfo(i);let h='';
+      h+=eqL(`${V('M')} = ${res(o.M,'kg')}, &nbsp;${V('I')} = ${res(o.I,'kg·m²')}`);
+      h+=eqL(`${V('β')} = ${V('I')}/${V('M')}${V('R')}<sup>2</sup> = ${res(o.beta,'')}`)+(ob.densMode==='uniform'?note(`uniform ${ROLLNAMES[ob.shape]}: ${o.b.uf.html}`):note('non-uniform density changes β'));
+      h+=L.rolls?eqL(`${V('a')} = ${V('g')} sin ${V('θ')} / (1 + ${V('β')}) = ${res(L.a,'m/s²')}`):eqL(`${V('a')} = ${V('g')}(sin ${V('θ')} − ${V('μ')} cos ${V('θ')}) = ${res(L.a,'m/s²')}`);
+      h+=eqL(`rolls if ${V('μ')} ≥ ${V('β')} tan ${V('θ')} / (1 + ${V('β')}) = ${nn(L.muN)} &nbsp;${L.rolls?'<span class="chipok">✓ rolls</span>':'<span class="chipbad">✗ slips</span>'}`);
+      h+=eqL(`predicted time √(2${V('L')}/${V('a')}) = ${res(L.tp,'s')}`);
+      if(st.fin!==null)h+=note(`finished in ${fx(st.fin,3)} s`);else if(S.t>0)h+=note(`${V('x')} = ${nn(st.x)} m, ${V('v')} = ${nn(st.v)} m/s ${st.rolling?'(rolling)':'(slipping)'}`);
+      out.push(tile(`Object ${'AB'[i]} · ${ROLLNAMES[ob.shape]}`,h));}
+    const a=this.laneInfo(0),b=this.laneInfo(1);let h=eqL(`predicted: A ${nn(a.tp)} s, B ${nn(b.tp)} s`);
+    h+=S.done?eqL(`<b>${S.msg}</b>`):note('Smaller β means less energy goes into spinning, so more goes into speed.');
+    h+=note(`Mass and radius cancel out of ${V('a')} = ${V('g')} sin ${V('θ')}/(1 + ${V('β')}). Only how the mass is spread out matters.`);
+    out.push(tile('The race',h));return out.join('');},
+
+  draw(ctx,W,Hh){const P=this.P,S=this.S;ctx.fillStyle=C.stage;ctx.fillRect(0,0,W,Hh);
+    const th=P.angle*DEG,c=Math.cos(th),s=Math.sin(th),Lh=P.L*c,Ht=P.L*s,Rm=Math.max(P.A.R,P.B.R);const plat=Math.max(0.25,2.4*Rm),run=Math.max(0.45,P.L*0.16);
+    const laneH=Ht+2*Rm+0.14,gap=0.1,x0=-plat-0.04,x1=Lh+run+0.04,totH=2*laneH+gap;const sc=Math.min((W-24)/(x1-x0),(Hh-44)/totH);const ox=(W-(x1-x0)*sc)/2-x0*sc,top0=(Hh-totH*sc)/2+16;
+    const X=x=>ox+x*sc;
+    for(let i=0;i<2;i++){const floor=top0+(i*(laneH+gap)+laneH)*sc;const Y=y=>floor-y*sc;const o=this.O[i],ob=i?P.B:P.A,st=S.o[i],col=i?C.cB:C.cA;
+      ctx.save();ctx.beginPath();ctx.moveTo(X(-plat),Y(Ht));ctx.lineTo(X(0),Y(Ht));ctx.lineTo(X(Lh),Y(0));ctx.lineTo(X(Lh+run),Y(0));ctx.lineTo(X(Lh+run),Y(-0.04));ctx.lineTo(X(-plat),Y(-0.04));ctx.closePath();
+      ctx.fillStyle=C.panel2;ctx.fill();ctx.strokeStyle=C.line2;ctx.lineWidth=1.2;ctx.stroke();ctx.beginPath();ctx.moveTo(X(-plat),Y(Ht));ctx.lineTo(X(0),Y(Ht));ctx.lineTo(X(Lh),Y(0));ctx.lineTo(X(Lh+run),Y(0));ctx.strokeStyle=C.ink2;ctx.lineWidth=2;ctx.stroke();
+      ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(X(0),Y(Ht));ctx.lineTo(X(0)+58,Y(Ht));ctx.strokeStyle=C.ink3;ctx.lineWidth=1.2;ctx.stroke();ctx.setLineDash([]);
+      ctx.beginPath();ctx.arc(X(0),Y(Ht),40,0,th);ctx.stroke();ctx.restore();
+      txt(ctx,`θ = ${fx(P.angle,0)}°`,X(0)+46*Math.cos(th/2)+6,Y(Ht)+46*Math.sin(th/2)+4,C.ink3,{font:`500 11px ${FONT.num}`});
+      const fh=Math.max(2*Rm*1.25,0.12);const sq=Math.max(4,Math.min(8,fh*sc/6));ctx.save();for(let k=0;k*sq<fh*sc;k++)for(let j=0;j<2;j++){ctx.fillStyle=(k+j)%2?C.ink:C.panel;ctx.fillRect(X(Lh)+j*sq-sq,Y(0)-(k+1)*sq,sq,sq);}ctx.restore();
+      const cp={x:st.x*c,y:Ht-st.x*s};const cx=X(cp.x+o.R*s),cy=Y(cp.y+o.R*c);
+      ctx.save();ctx.translate(cx,cy);ctx.scale(sc,-sc);ctx.rotate(st.rot);drawBody(ctx,ob,o.b.rho,sc);ctx.restore();
+      if(ob.shape==='sphere'||ob.shape==='shell')sphereShade(ctx,cx,cy,o.R*sc);
+      ctx.save();ctx.beginPath();ctx.arc(cx,cy,o.R*sc+2,0,TAU);ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke();ctx.restore();
+      if(P.sVel&&st.v>1e-3){const L=Math.min(st.v*24,130);arrow(ctx,cx,cy,cx+c*L,cy+s*L,col,3,10,false,true);mtxt(ctx,'v','',cx+c*L+8,cy+s*L-8,col,{size:14});}
+      if(!st.rolling&&st.v>1e-3&&st.fin===null)txt(ctx,'slipping',cx,cy-o.R*sc-12,C.warn,{align:'center',font:`600 11px ${FONT.ui}`});
+      const by=top0+i*(laneH+gap)*sc+12;ctx.save();ctx.beginPath();ctx.arc(X(-plat)+12,by,10,0,TAU);ctx.fillStyle=col;ctx.fill();ctx.restore();
+      txt(ctx,'AB'[i],X(-plat)+12,by+0.5,C.panel,{align:'center',font:`700 12px ${FONT.ui}`,halo:false});
+      txt(ctx,PRED()?ROLLNAMES[ob.shape]:`${ROLLNAMES[ob.shape]} · β = ${fmt(o.beta,3)}`,X(-plat)+28,by,C.ink2,{font:`500 11.5px ${FONT.ui}`});
+      const tt=st.fin!==null?st.fin:S.t;txt(ctx,st.fin!==null?`finished · ${fx(tt,3)} s`:`${fx(tt,3)} s`,X(Lh+run)-4,by,st.fin!==null?col:C.ink3,{align:'right',font:`600 12.5px ${FONT.num}`});}
+    txt(ctx,'SIDE VIEW · both objects start from rest at the same time',14,14,C.ink3,{font:`600 10.5px ${FONT.ui}`,halo:false});
+    scaleBar(ctx,16,Hh-10,sc);},
+  controls:null,
+  guide:`<ol>
+    <li><b>Predict the race.</b> Disk vs. hoop with the same mass and radius. Which wins? Write your reason before you press play.</li>
+    <li><b>Does mass matter?</b> Load “Heavy vs. light disk.” The masses and radii are very different. Explain the result with <i>a</i> = <i>g</i> sin <i>θ</i>/(1 + <i>β</i>).</li>
+    <li><b>Energy split.</b> In the Energy view, compare KE<sub>rot</sub>/KE<sub>total</sub> for each object. Show that it equals <i>β</i>/(1 + <i>β</i>).</li>
+    <li><b>Engineer a winner.</b> Using non-uniform density, make a solid cylinder that beats a uniform solid sphere. What density profile does it need, and why?</li>
+    <li><b>Slipping.</b> Load “Too slippery.” Find the <i>μ</i> where each object begins to roll without slipping and compare with <i>μ</i> = <i>β</i> tan <i>θ</i>/(1 + <i>β</i>).</li>
+    <li><b>Where did the energy go?</b> When an object slips, mechanical energy drops. Find the thermal bar. Why does rolling without slipping create no heat?</li></ol>`
+};
+function objItems(pre){return[
+  {type:'seg',key:pre+'.shape',label:'Shape',options:[['disk','Solid cylinder'],['ring','Hollow cylinder'],['sphere','Solid sphere'],['shell','Hollow sphere']]},
+  {type:'range',key:pre+'.R',label:'Radius <i>R</i>',min:0.02,max:0.4,step:0.005,unit:'m'},
+  {type:'range',key:pre+'.Ri',label:'Inner radius <i>R</i><sub>i</sub>',min:0.005,max:P=>+(P[pre].R*0.95).toFixed(3),step:0.005,unit:'m',show:P=>['ring','shell'].includes(P[pre].shape)},
+  {type:'range',key:pre+'.t',label:'Length (into screen)',min:0.01,max:0.3,step:0.005,unit:'m',show:P=>['disk','ring'].includes(P[pre].shape)},
+  ...densityItems(pre+'.')];}
+Roll.controls=[
+  {title:'Presets',items:[{type:'buttons',preset:true,items:[
+    ['Disk vs. hoop',P=>{Object.assign(P.A,{shape:'disk',R:0.1,t:0.05,densMode:'uniform',rho:2700});Object.assign(P.B,{shape:'ring',R:0.1,Ri:0.095,t:0.05,densMode:'uniform',rho:2700});Object.assign(P,{angle:20,mu:0.6});}],
+    ['Solid vs. hollow sphere',P=>{Object.assign(P.A,{shape:'sphere',R:0.1,densMode:'uniform',rho:2700});Object.assign(P.B,{shape:'shell',R:0.1,Ri:0.09,densMode:'uniform',rho:2700});Object.assign(P,{angle:20,mu:0.6});}],
+    ['Heavy vs. light disk',P=>{Object.assign(P.A,{shape:'disk',R:0.2,t:0.1,densMode:'uniform',rho:7850});Object.assign(P.B,{shape:'disk',R:0.04,t:0.02,densMode:'uniform',rho:160});Object.assign(P,{angle:20,mu:0.6});}],
+    ['Too slippery',P=>{Object.assign(P.A,{shape:'sphere',R:0.1,densMode:'uniform',rho:2700});Object.assign(P.B,{shape:'ring',R:0.1,Ri:0.09,t:0.05,densMode:'uniform',rho:2700});Object.assign(P,{angle:45,mu:0.15});}]]}]},
+  {title:'Ramp',items:[
+    {type:'range',key:'angle',label:'Ramp angle <i>θ</i>',min:2,max:60,step:1,unit:'°'},
+    {type:'range',key:'L',label:'Ramp length <i>L</i>',min:0.5,max:4,step:0.1,unit:'m'},
+    {type:'range',key:'mu',label:'Friction coefficient <i>μ</i>',min:0,max:1,step:0.01,unit:''},
+    {type:'note',html:'<i>μ</i> is used for both static and kinetic friction.'},
+    {type:'select',key:'g',label:'Gravity',options:PLANETS}]},
+  {title:'Object A',items:objItems('A')},
+  {title:'Object B',items:objItems('B')},
+  {title:'Show on stage',items:[{type:'check',key:'sVel',label:'Velocity arrows'}]}];
+
+/* =====================================================================
+   GRAPHS
+   ===================================================================== */
+const GP={view:'motion',slope:false,area:false,plots:[],barsCv:null};
+class Plot{
+  constructor(cfg){this.cfg=cfg;this.wrap=el('div','plot');this.cv=el('canvas');this.cv.setAttribute('role','img');this.cv.setAttribute('aria-label',cfg.title+' graph');this.wrap.append(this.cv);this.hx=null;
+    const mv=e=>{const r=this.cv.getBoundingClientRect();this.hx=e.clientX-r.left;dirty.graphs=true;};
+    this.cv.addEventListener('pointermove',mv);this.cv.addEventListener('pointerdown',mv);this.cv.addEventListener('pointerleave',()=>{this.hx=null;dirty.graphs=true;});}
+  draw(rec,ghost){const cv=this.cv,ctx=fitCanvas(cv);if(!ctx)return;const W=cv.clientWidth,Ht=cv.clientHeight,cfg=this.cfg;ctx.clearRect(0,0,W,Ht);
+    const m={l:46,r:8,t:22,b:19};const pw=W-m.l-m.r,ph=Ht-m.t-m.b;if(pw<30||ph<24)return;
+    const n=rec.t.length,tEnd=n?rec.t[n-1]:0,gn=ghost?ghost.t.length:0,gEnd=gn?ghost.t[gn-1]:0;const tmax=niceT(Math.max(2,tEnd,gEnd));
+    let lo=Infinity,hi=-Infinity;for(const s of cfg.series)for(const src of[rec,ghost]){if(!src||!src[s.col])continue;const a=src[s.col];for(let i=0;i<a.length;i++){const v=a[i];if(v<lo)lo=v;if(v>hi)hi=v;}}
+    if(!isFinite(lo)){lo=0;hi=1;}lo=Math.min(lo,0);hi=Math.max(hi,0);if(hi-lo<1e-9){hi=1;lo=0;}
+    const span=hi-lo;if(hi>0)hi+=span*0.08;if(lo<0)lo-=span*0.08;const step=niceStep((hi-lo)/4);lo=Math.floor(lo/step+1e-9)*step;hi=Math.ceil(hi/step-1e-9)*step;if(hi-lo<step)hi=lo+step;
+    const X=t=>m.l+t/tmax*pw,Y=v=>m.t+(hi-v)/(hi-lo)*ph;
+    ctx.fillStyle=C.panel;ctx.fillRect(m.l,m.t,pw,ph);ctx.lineWidth=1;ctx.strokeStyle=C.grid;ctx.beginPath();
+    const dp=Math.max(0,-Math.floor(Math.log10(step)+1e-9));ctx.font=`500 10px ${FONT.num}`;ctx.fillStyle=C.ink3;ctx.textAlign='right';ctx.textBaseline='middle';
+    for(let k=0;lo+k*step<=hi+step*0.01;k++){const v=lo+k*step;const y=Math.round(Y(v))+.5;ctx.moveTo(m.l,y);ctx.lineTo(m.l+pw,y);ctx.fillText(fx(v,dp),m.l-5,y);}
+    const ts=niceStep(tmax/5),tdp=Math.max(0,-Math.floor(Math.log10(ts)+1e-9));ctx.textAlign='center';ctx.textBaseline='top';
+    for(let k=0;k*ts<=tmax+1e-9;k++){const t=k*ts;const x=Math.round(X(t))+.5;ctx.moveTo(x,m.t);ctx.lineTo(x,m.t+ph);if(k>0)ctx.fillText(fx(t,tdp),x,m.t+ph+4);}ctx.stroke();
+    ctx.textAlign='right';ctx.font=`500 10px ${FONT.ui}`;ctx.fillText('t (s)',m.l-5,m.t+ph+4);
+    if(lo<0&&hi>0){ctx.strokeStyle=C.line2;ctx.lineWidth=1.2;ctx.beginPath();const y=Math.round(Y(0))+.5;ctx.moveTo(m.l,y);ctx.lineTo(m.l+pw,y);ctx.stroke();}
+    ctx.strokeStyle=C.line;ctx.lineWidth=1;ctx.strokeRect(m.l+.5,m.t+.5,pw-1,ph-1);
+    ctx.save();ctx.beginPath();ctx.rect(m.l,m.t,pw,ph);ctx.clip();
+    const line=(src,col,color,dash,w)=>{const a=src[col],tt=src.t;if(!a||a.length<2)return;const N=a.length,st=Math.max(1,Math.floor(N/(pw*1.5)));ctx.beginPath();ctx.moveTo(X(tt[0]),Y(a[0]));for(let i=st;i<N;i+=st)ctx.lineTo(X(tt[i]),Y(a[i]));ctx.lineTo(X(tt[N-1]),Y(a[N-1]));ctx.strokeStyle=color;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.lineJoin='round';ctx.stroke();ctx.setLineDash([]);};
+    if(ghost)for(const s of cfg.series)line(ghost,s.col,rgba(C[s.color],0.42),[5,4],1.6);
+    let hiI=null;if(this.hx!=null&&n>1){const t=clamp((this.hx-m.l)/pw*tmax,0,tEnd);hiI=clamp(Math.round(t/DTS),0,n-1);}
+    if(hiI!=null&&GP.area)for(const s of cfg.series){const a=rec[s.col];ctx.beginPath();ctx.moveTo(X(0),Y(0));for(let i=0;i<=hiI;i++)ctx.lineTo(X(rec.t[i]),Y(a[i]));ctx.lineTo(X(rec.t[hiI]),Y(0));ctx.closePath();ctx.fillStyle=rgba(C[s.color],0.18);ctx.fill();}
+    for(const s of cfg.series)line(rec,s.col,C[s.color],null,2);
+    if(n)for(const s of cfg.series){ctx.beginPath();ctx.arc(X(rec.t[n-1]),Y(rec[s.col][n-1]),3,0,TAU);ctx.fillStyle=C[s.color];ctx.fill();}
+    let info=null;
+    if(hiI!=null){const th=rec.t[hiI],x=X(th);ctx.strokeStyle=C.ink3;ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(x,m.t);ctx.lineTo(x,m.t+ph);ctx.stroke();ctx.setLineDash([]);info=[[`t = ${fx(th,2)} s`,C.ink2]];
+      for(const s of cfg.series){const a=rec[s.col],y=a[hiI];
+        if(GP.slope){const k=3,i0=Math.max(0,hiI-k),i1=Math.min(n-1,hiI+k);if(i1>i0){const sl=(a[i1]-a[i0])/(rec.t[i1]-rec.t[i0]);const dt=tmax*0.14;ctx.strokeStyle=C.ink;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(X(th-dt),Y(y-sl*dt));ctx.lineTo(X(th+dt),Y(y+sl*dt));ctx.stroke();s._sl=sl;}else s._sl=null;}
+        ctx.beginPath();ctx.arc(x,Y(y),4,0,TAU);ctx.fillStyle=C[s.color];ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=C.panel;ctx.stroke();
+        info.push([`${s.label} = ${fmt(y,3)} ${cfg.unit}`,C[s.color]]);
+        if(GP.slope&&s._sl!=null)info.push([`   slope = ${fmt(s._sl,3)} ${cfg.slopeUnit}`,C[s.color]]);
+        if(GP.area){let ar=0;for(let i=1;i<=hiI;i++)ar+=(a[i]+a[i-1])/2*(rec.t[i]-rec.t[i-1]);info.push([`   area = ${fmt(ar,3)} ${cfg.areaUnit}`,C[s.color]]);}}}
+    ctx.restore();
+    ctx.textBaseline='middle';ctx.textAlign='left';let hx=m.l;const hy=10;ctx.font=`600 11.5px ${FONT.ui}`;ctx.fillStyle=C.ink2;ctx.fillText(cfg.title,hx,hy);hx+=ctx.measureText(cfg.title).width+9;
+    for(const s of cfg.series){ctx.strokeStyle=C[s.color];ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx+11,hy);ctx.stroke();hx+=14;ctx.font=s.math===false?`600 11px ${FONT.ui}`:`italic 500 13px ${FONT.math}`;ctx.fillStyle=C[s.color];ctx.fillText(s.label,hx,hy);hx+=ctx.measureText(s.label).width+7;}
+    ctx.font=`500 10.5px ${FONT.ui}`;ctx.fillStyle=C.ink3;ctx.fillText(`(${cfg.unit})`,hx,hy);hx+=ctx.measureText(`(${cfg.unit})`).width;
+    if(n&&cfg.series.length<=2){ctx.font=`500 10.5px ${FONT.num}`;const t=cfg.series.map(s=>fmt(rec[s.col][n-1],3)).join(' · ');if(hx+ctx.measureText(t).width+12<W-m.r){ctx.textAlign='right';ctx.fillStyle=C.ink2;ctx.fillText(t,W-m.r,hy);}}
+    if(info){ctx.font=`500 11px ${FONT.ui}`;const w=Math.max(...info.map(l=>ctx.measureText(l[0]).width))+14,h=info.length*14+8;let bx=this.hx+12;if(bx+w>W-m.r)bx=this.hx-12-w;bx=Math.max(m.l+2,bx);const by=m.t+4;
+      ctx.fillStyle=rgba(C.panel,0.94);ctx.strokeStyle=C.line2;ctx.lineWidth=1;rr(ctx,bx,by,w,h,6);ctx.fill();ctx.stroke();ctx.textAlign='left';info.forEach((l,i)=>{ctx.fillStyle=l[1];ctx.fillText(l[0],bx+7,by+11+i*14);});}
+    if(n<=1){ctx.textAlign='center';ctx.font=`500 12px ${FONT.ui}`;ctx.fillStyle=C.ink3;ctx.fillText('Press ▶ to record',m.l+pw/2,m.t+ph/2);}}
+}
+function drawBars(cv,groups,st){const ctx=fitCanvas(cv);if(!ctx)return;const W=cv.clientWidth,Ht=cv.clientHeight;ctx.clearRect(0,0,W,Ht);
+  const bars=groups.flatMap(g=>g.bars),vals=bars.map(b=>b.value);st.max=Math.max(st.max,...vals,0);st.min=Math.min(st.min,...vals,0);let vmax=st.max,vmin=st.min;if(vmax-vmin<1e-9)vmax=vmin+1;
+  const m={l:6,r:6,t:groups.some(g=>g.title)?36:20,b:30},pw=W-m.l-m.r,ph=Ht-m.t-m.b;const gapU=0.7,units=bars.length+gapU*(groups.length-1),slot=pw/units,bw=Math.min(44,slot*0.62);
+  const Y=v=>m.t+(vmax-v)/(vmax-vmin)*ph,y0=Y(0);let x=m.l;
+  ctx.fillStyle=C.panel2;rr(ctx,0,0,W,Ht,8);ctx.fill();
+  groups.forEach((g,gi)=>{const gx0=x;for(const b of g.bars){const cx=x+slot/2,y=Y(b.value),col=C[b.color];const top=Math.min(y,y0),h=Math.max(1,Math.abs(y-y0));ctx.fillStyle=col;rr(ctx,cx-bw/2,top,bw,h,3);ctx.fill();
+      ctx.font=`500 10px ${FONT.num}`;ctx.fillStyle=C.ink2;ctx.textAlign='center';ctx.textBaseline=b.value>=0?'bottom':'top';ctx.fillText(fmt(b.value,3)+' J',cx,b.value>=0?top-2:top+h+2);
+      mtxt(ctx,b.label==='KE'?'KE':b.label,b.sub,cx,Ht-m.b+13,col,{align:'center',size:b.label==='KE'?12:14,halo:false});x+=slot;}
+    if(g.title){ctx.font=`600 10px ${FONT.ui}`;ctx.fillStyle=C.ink3;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(g.title.toUpperCase(),(gx0+x)/2,11);}
+    if(gi<groups.length-1){const sx=x+slot*gapU/2;ctx.strokeStyle=C.line;ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(sx,m.t-4);ctx.lineTo(sx,Ht-6);ctx.stroke();ctx.setLineDash([]);}
+    x+=slot*gapU;});
+  ctx.strokeStyle=C.line2;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(m.l,Math.round(y0)+.5);ctx.lineTo(W-m.r,Math.round(y0)+.5);ctx.stroke();
+}
+
+/* =====================================================================
+   CONTROLS BUILDER
+   ===================================================================== */
+const profiles=[];
+function makeCtl(tab,it){let node;const lab=()=>typeof it.label==='function'?it.label(tab.P):(it.label||'');const vis=()=>!it.show||it.show(tab.P);
+  switch(it.type){
+  case'range':{node=el('div','ctl');const id=uid('c');node.innerHTML=`<div class="ctl-head"><label for="${id}"></label><span class="num"><input type="number" step="any" inputmode="decimal"><span class="unit">${it.unit||''}</span></span></div><input type="range" id="${id}">`;
+    const lb=node.querySelector('label'),num=node.querySelector('input[type=number]'),rng=node.querySelector('input[type=range]');
+    const lo=()=>typeof it.min==='function'?it.min(tab.P):it.min,hi=()=>typeof it.max==='function'?it.max(tab.P):it.max;
+    const dp=it.log?0:(String(it.step).split('.')[1]||'').length;const show=v=>it.log?String(roundSig(v,3)):(+v).toFixed(dp);
+    const toR=v=>it.log?1000*Math.log(Math.max(v,lo())/lo())/Math.log(hi()/lo()):v;const fromR=r=>it.log?roundSig(lo()*Math.pow(hi()/lo(),r/1000),3):+r;
+    if(it.log){rng.min=0;rng.max=1000;rng.step=1;}else rng.step=it.step;
+    const paint=()=>{const a=+rng.min,b=+rng.max;rng.style.setProperty('--p',(b>a?(rng.value-a)/(b-a)*100:0)+'%');};
+    rng.addEventListener('input',()=>{const v=fromR(+rng.value);num.value=show(v);paint();setParam(tab,it.key,v);});
+    num.addEventListener('change',()=>{let v=parseFloat(String(num.value).replace('−','-'));if(!isFinite(v)){it.refresh();return;}setParam(tab,it.key,clamp(v,lo(),hi()));});
+    it.refresh=()=>{node.hidden=!vis();lb.innerHTML=lab();num.setAttribute('aria-label',lb.textContent);if(!it.log){rng.min=lo();rng.max=hi();}const v=getP(tab.P,it.key);rng.value=toR(v);paint();if(document.activeElement!==num)num.value=show(v);};break;}
+  case'seg':{node=el('div','ctl');const lb=el('div','ctl-label'),sg=el('div','seg');sg.setAttribute('role','group');node.append(lb,sg);
+    const btns=it.options.map(([v,t])=>{const b=el('button',null,t);b.type='button';b.addEventListener('click',()=>setParam(tab,it.key,v));sg.append(b);return[v,b];});
+    it.refresh=()=>{node.hidden=!vis();lb.innerHTML=lab();sg.setAttribute('aria-label',lb.textContent);const cur=getP(tab.P,it.key);for(const[v,b]of btns)b.setAttribute('aria-pressed',String(v===cur));};break;}
+  case'select':{node=el('div','ctl');const id=uid('c');node.innerHTML=`<label class="ctl-label" for="${id}"></label><select id="${id}"></select>`;const lb=node.querySelector('label'),sel=node.querySelector('select');
+    for(const[v,t]of it.options){const o=el('option',null,t);o.value=String(v);sel.append(o);}
+    sel.addEventListener('change',()=>{const o=it.options.find(([v])=>String(v)===sel.value);setParam(tab,it.key,o?o[0]:sel.value);});
+    it.refresh=()=>{node.hidden=!vis();lb.innerHTML=lab();sel.value=String(getP(tab.P,it.key));};break;}
+  case'material':{node=el('div','ctl');const id=uid('c');node.innerHTML=`<label class="ctl-label" for="${id}">Material</label><select id="${id}"></select>`;const sel=node.querySelector('select');
+    for(const[k,nm,r]of MATERIALS){const o=el('option',null,`${nm} · ${r} kg/m³`);o.value=k;sel.append(o);}const oc=el('option',null,'Custom density');oc.value='custom';sel.append(oc);
+    sel.addEventListener('change',()=>{const mm=MATERIALS.find(mm=>mm[0]===sel.value);if(mm)setParam(tab,it.key,mm[2]);});
+    it.refresh=()=>{node.hidden=!vis();const r=getP(tab.P,it.key);const mm=MATERIALS.find(mm=>Math.abs(mm[2]-r)<0.5);sel.value=mm?mm[0]:'custom';};break;}
+  case'check':{node=el('label','chk');node.innerHTML=`<input type="checkbox">${it.sw?`<span class="sw" style="background:var(${it.sw})"></span>`:''}<span class="cl"></span>`;const cb=node.querySelector('input'),sp=node.querySelector('.cl');
+    cb.addEventListener('change',()=>setParam(tab,it.key,cb.checked));it.refresh=()=>{node.hidden=!vis();sp.innerHTML=lab();cb.checked=!!getP(tab.P,it.key);};break;}
+  case'buttons':{node=el('div','btnrow');for(const[t,fn]of it.items){const b=el('button','btn sm',t);b.type='button';b.addEventListener('click',()=>{fn(tab.P);tab.onParam&&tab.onParam('*',null);tab.recompute();resetRun(tab,it.preset);tab.refresh();refreshReadouts(true);if(it.preset)toast(`Loaded: ${t}`);});node.append(b);}it.refresh=()=>{node.hidden=!vis();};break;}
+  case'note':{node=el('p','ctl-note',it.html);it.refresh=()=>{node.hidden=!vis();};break;}
+  case'profile':{node=el('div','ctl profile');const cv=el('canvas'),ft=el('div','ctl-note');node.append(cv,ft);const pre=it.pre;const obj=()=>pre?getP(tab.P,pre.slice(0,-1)):tab.P;
+    it.draw=()=>{if(node.hidden||node.closest('[hidden]'))return;const ctx=fitCanvas(cv);if(!ctx)return;const W=cv.clientWidth,Ht=cv.clientHeight,o=obj(),rho=rhoFn(o),mx=Math.max(o.rho0,o.rho1,1);ctx.clearRect(0,0,W,Ht);
+      const l=6,r=6,t=6,b=17,pw=W-l-r,ph=Ht-t-b;const g=ctx.createLinearGradient(l,0,l+pw,0);for(let i=0;i<=10;i++)g.addColorStop(i/10,densColor(rho(i/10)));
+      ctx.beginPath();ctx.moveTo(l,t+ph);for(let i=0;i<=80;i++){const s=i/80;ctx.lineTo(l+s*pw,t+ph-rho(s)/mx*ph);}ctx.lineTo(l+pw,t+ph);ctx.closePath();ctx.fillStyle=g;ctx.fill();
+      ctx.beginPath();for(let i=0;i<=80;i++){const s=i/80,x=l+s*pw,y=t+ph-rho(s)/mx*ph;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.strokeStyle=C.ink;ctx.lineWidth=1.5;ctx.stroke();
+      const bar=o.shape==='bar';ctx.font=`500 10px ${FONT.ui}`;ctx.fillStyle=C.ink3;ctx.textBaseline='alphabetic';ctx.textAlign='left';ctx.fillText(bar?'left end · s = 0':'center · s = 0',l,Ht-4);ctx.textAlign='right';ctx.fillText(bar?'right end · s = 1':'rim · s = 1',l+pw,Ht-4);};
+    it.refresh=()=>{node.hidden=!vis();const o=obj();ft.innerHTML=`<i>ρ</i>(<i>s</i>) = <i>ρ</i><sub>0</sub> + (<i>ρ</i><sub>1</sub> − <i>ρ</i><sub>0</sub>) <i>s</i><sup><i>n</i></sup>, where <i>s</i> = ${o.shape==='bar'?'<i>x</i>/<i>L</i>':'<i>r</i>/<i>R</i>'}`;requestAnimationFrame(it.draw);};profiles.push(it);break;}
+  }
+  tab.items.push(it);return node;}
+function buildControls(tab){const root=el('div');tab.items=[];
+  for(const g of tab.controls){const det=el('details','grp');det.open=g.open!==false;det.append(el('summary',null,`<span>${g.title}</span>`));const body=el('div','grp-body');det.append(body);for(const it of g.items){const n=makeCtl(tab,it);if(n)body.append(n);}root.append(det);
+    det.addEventListener('toggle',()=>{if(det.open)profiles.forEach(p=>requestAnimationFrame(p.draw));});}
+  const foot=el('div','ctl-foot');const rb=el('button','btn sm','Restore defaults');rb.type='button';rb.addEventListener('click',()=>{tab.P=clone(tab.defaults);tab.onParam&&tab.onParam('*',null);tab.recompute();resetRun(tab,true);tab.refresh();refreshReadouts(true);toast('Defaults restored');});foot.append(rb);root.append(foot);
+  tab.refresh=()=>{for(const it of tab.items)it.refresh&&it.refresh();};return root;}
+function setParam(tab,key,v){const oldExt=tab.ext?tab.ext():null;setP(tab.P,key,v);const root=key.split('.').pop();tab.onParam&&tab.onParam(key,oldExt);
+  if(tab.live.has(root)){tab.liveChange&&tab.liveChange(key);}else{tab.recompute();resetRun(tab);}
+  tab.refresh();dirty.stage=dirty.graphs=true;refreshReadouts(true);}
+function afterLive(tab){tab.liveChange&&tab.liveChange();tab.refresh();dirty.stage=dirty.graphs=true;refreshReadouts(true);}
+
+/* =====================================================================
+   APP
+   ===================================================================== */
+const tabs={torque:Torque,pulley:Pulley,roll:Roll};let active='torque';const T=()=>tabs[active];
+let running=false,speed=1,acc=0,last=0,lastRead=0,lastHtml='',dragKind=null;
+const dirty={stage:true,graphs:true};
+const stageCv=$('#stage'),stageWrap=$('#stageWrap'),controlsEl=$('#controls'),tilesEl=$('#tiles'),gbody=$('#gbody'),gnote=$('#gnote'),statusEl=$('#status'),clockEl=$('#clock'),playBtn=$('#playBtn'),ghostChk=$('#ghostChk');
+const ICON_PLAY='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
+const ICON_PAUSE='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" fill="currentColor"/></svg>';
+function setRunning(v){running=v;playBtn.innerHTML=v?ICON_PAUSE:ICON_PLAY;playBtn.setAttribute('aria-label',v?'Pause':'Play');last=0;updateStatus();}
+function updateStatus(){const t=T(),S=t.S;statusEl.textContent=running?'Running':S.done?S.msg:(S.t>0?'Paused':t.status());}
+function resetRun(tab=T(),clearGhost){if(clearGhost)tab.ghost=null;else if(ghostChk.checked&&tab.rec&&tab.rec.t.length>5)tab.ghost=tab.rec;tab.reset();tab.barScale={max:0,min:0};acc=0;if(tab===T()){setRunning(false);dirty.stage=dirty.graphs=true;refreshReadouts(true);}}
+function advance(tab,simDt){acc+=simDt;let n=0;while(acc>=H&&n<400000){tab.step(H);acc-=H;n++;const S=tab.S;
+    if(S.t>=S.nextSample-1e-9){tab.sample();S.nextSample+=DTS;}
+    if(S.done){tab.sample();acc=0;setRunning(false);refreshReadouts(true);toast(S.msg);break;}
+    if(S.t>=TMAX){S.done=true;S.msg='Stopped at the 120 s recording limit';acc=0;setRunning(false);refreshReadouts(true);break;}}}
+function refreshReadouts(){const t=T();const h=t.readouts();if(h!==lastHtml){tilesEl.innerHTML=h;lastHtml=h;}
+  gnote.innerHTML=GP.view==='energy'&&t.energyNote?t.energyNote():'Hover or tap a graph to read values. <b>Slope</b> draws the tangent line; <b>Area</b> shades under the curve from <i>t</i> = 0.';updateStatus();}
+function buildGraphs(){gbody.innerHTML='';GP.plots=[];GP.barsCv=null;const t=T();
+  if(GP.view==='energy'){const d=el('div','bars');const cv=el('canvas');cv.setAttribute('role','img');cv.setAttribute('aria-label','Energy bar chart');d.append(cv);gbody.append(d);GP.barsCv=cv;}
+  for(const cfg of(GP.view==='energy'?t.energyPlots:t.motionPlots)){const p=new Plot(cfg);gbody.append(p.wrap);GP.plots.push(p);}dirty.graphs=true;}
+function drawGraphs(){const t=T();const gh=ghostChk.checked?t.ghost:null;for(const p of GP.plots)p.draw(t.rec,gh);if(GP.barsCv)drawBars(GP.barsCv,t.bars(),t.barScale);}
+function drawStage(){const ctx=fitCanvas(stageCv);if(!ctx)return;T().draw(ctx,stageCv.clientWidth,stageCv.clientHeight);}
+function frame(ts){const dt=last?Math.min(0.05,(ts-last)/1000):0;last=ts;const t=T();
+  if(running){advance(t,dt*speed);dirty.stage=dirty.graphs=true;if(ts-lastRead>120){refreshReadouts();lastRead=ts;}}
+  if(dirty.stage){drawStage();dirty.stage=false;}if(dirty.graphs){drawGraphs();dirty.graphs=false;}
+  clockEl.textContent=`t = ${t.S.t.toFixed(2)} s`;requestAnimationFrame(frame);}
+let toastTimer=null;function toast(m){if(!m)return;const e=$('#toast');e.textContent=m;e.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{e.hidden=true;},3200);}
+
+function switchTab(id){if(id===active)return;setRunning(false);active=id;for(const t of Object.values(tabs))t.panel.hidden=t.id!==id;
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===id)));lastHtml='';buildGraphs();T().refresh();refreshReadouts();fillDrawer();dirty.stage=dirty.graphs=true;}
+const ANALOGY=`<h3>Linear ↔ rotational</h3><table><thead><tr><th>Linear</th><th>Rotational</th></tr></thead><tbody>
+  <tr><td>position <i>x</i></td><td>angle <i>θ</i></td></tr><tr><td>velocity <i>v</i></td><td>angular velocity <i>ω</i> (<i>v</i> = <i>ωr</i>)</td></tr>
+  <tr><td>acceleration <i>a</i></td><td>angular acceleration <i>α</i> (<i>a</i><sub>t</sub> = <i>αr</i>)</td></tr><tr><td>mass <i>m</i></td><td>rotational inertia <i>I</i> = ∫<i>r</i><sup>2</sup> d<i>m</i></td></tr>
+  <tr><td>force <i>F</i></td><td>torque <i>τ</i> = <i>rF</i> sin <i>φ</i></td></tr><tr><td><i>F</i><sub>net</sub> = <i>ma</i></td><td><i>τ</i><sub>net</sub> = <i>Iα</i></td></tr>
+  <tr><td>KE = ½<i>mv</i><sup>2</sup></td><td>KE = ½<i>Iω</i><sup>2</sup></td></tr><tr><td><i>p</i> = <i>mv</i></td><td><i>L</i> = <i>Iω</i></td></tr><tr><td><i>W</i> = ∫<i>F</i> d<i>x</i></td><td><i>W</i> = ∫<i>τ</i> d<i>θ</i></td></tr></tbody></table>
+  <h3>How the simulation works</h3><p>Rotational inertia is computed by slicing the object into 400 thin pieces and adding up <i>r</i><sup>2</sup> d<i>m</i> (Simpson’s rule), so non-uniform density is exact to several digits. Motion is stepped every 0.5 ms and recorded every 0.02 s. Friction has a constant size while sliding; static friction holds the system still when the driving force or torque is smaller than its maximum.</p>
+  <p>Keyboard: Space plays or pauses.</p>`;
+function fillDrawer(){$('#drawerTitle').textContent=`Investigate · ${T().title}`;$('#drawerBody').innerHTML=T().guide+ANALOGY;}
+
+// init tabs
+for(const t of Object.values(tabs)){t.defaults=clone(t.P);t.ghost=null;t.barScale={max:0,min:0};t.recompute();t.reset();t.panel=buildControls(t);t.panel.hidden=t.id!==active;controlsEl.append(t.panel);}
+readTheme();for(const t of Object.values(tabs))t.refresh();
+setRunning(false);buildGraphs();refreshReadouts();fillDrawer();
+
+// events
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+playBtn.addEventListener('click',()=>{const t=T();if(running){setRunning(false);refreshReadouts();return;}if(t.S.done)resetRun(t);setRunning(true);});
+$('#resetBtn').addEventListener('click',()=>resetRun());
+$('#stepBtn').addEventListener('click',()=>{const t=T();if(running)setRunning(false);if(t.S.done)return;advance(t,1/30);dirty.stage=dirty.graphs=true;refreshReadouts();});
+$('#speedSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;speed=+b.dataset.s;document.querySelectorAll('#speedSeg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
+$('#viewSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;GP.view=b.dataset.v;document.querySelectorAll('#viewSeg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));buildGraphs();refreshReadouts();});
+const toggleTool=(btn,k)=>btn.addEventListener('click',()=>{GP[k]=!GP[k];btn.setAttribute('aria-pressed',String(GP[k]));dirty.graphs=true;});
+toggleTool($('#slopeBtn'),'slope');toggleTool($('#areaBtn'),'area');
+ghostChk.addEventListener('change',()=>{dirty.graphs=true;});
+$('#predictBtn').addEventListener('click',()=>{const on=document.body.classList.toggle('predict');$('#predictBtn').setAttribute('aria-pressed',String(on));dirty.stage=true;});
+document.querySelectorAll('.reveal').forEach(b=>b.addEventListener('click',()=>{document.body.classList.remove('predict');$('#predictBtn').setAttribute('aria-pressed','false');dirty.stage=true;}));
+const drawer=$('#drawer');$('#guideBtn').addEventListener('click',()=>{drawer.hidden=!drawer.hidden;if(!drawer.hidden)$('#drawerClose').focus();});$('#drawerClose').addEventListener('click',()=>{drawer.hidden=true;$('#guideBtn').focus();});
+const modal=$('#dataModal');$('#dataClose').addEventListener('click',()=>{modal.hidden=true;});
+function tsv(t){const cols=t.tsvCols;const rows=[cols.map(c=>c[1]).join('\t')];const r=t.rec;for(let i=0;i<r.t.length;i++)rows.push(cols.map(([k])=>{const v=k==='t'?r.t[i]:r[k][i];return Number(v.toPrecision(6));}).join('\t'));return rows;}
+$('#copyBtn').addEventListener('click',()=>{const rows=tsv(T());const text=rows.join('\n');const open=()=>{$('#dataText').value=text;modal.hidden=false;const ta=$('#dataText');ta.focus();ta.select();};
+  if(T().rec.t.length<2){toast('Run the simulation first; there is no data yet');return;}
+  try{navigator.clipboard.writeText(text).then(()=>toast(`Copied ${rows.length-1} rows. Paste into Sheets, Excel, or Desmos.`),open);}catch(e){open();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!modal.hidden)modal.hidden=true;else if(!drawer.hidden)drawer.hidden=true;}
+  if(e.code==='Space'&&!e.target.closest('input,select,textarea,button,summary')){e.preventDefault();playBtn.click();}});
+// stage dragging
+const spos=e=>{const r=stageCv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};};
+stageCv.addEventListener('pointerdown',e=>{const t=T();if(!t.hit)return;const p=spos(e);const k=t.hit(p.x,p.y);if(k){dragKind=k;stageCv.setPointerCapture(e.pointerId);e.preventDefault();}});
+stageCv.addEventListener('pointermove',e=>{const t=T(),p=spos(e);if(dragKind){t.drag(dragKind,p.x,p.y);}else stageCv.style.cursor=t.hit&&t.hit(p.x,p.y)?'grab':'default';});
+const endDrag=()=>{dragKind=null;};stageCv.addEventListener('pointerup',endDrag);stageCv.addEventListener('pointercancel',endDrag);
+stageCv.addEventListener('touchstart',e=>{const t=T();if(!t.hit||!e.touches[0])return;const p=spos(e.touches[0]);if(t.hit(p.x,p.y))e.preventDefault();},{passive:false});
+// resize & theme
+new ResizeObserver(()=>{dirty.stage=dirty.graphs=true;}).observe(stageWrap);new ResizeObserver(()=>{dirty.graphs=true;}).observe(gbody);
+const mq=matchMedia('(prefers-color-scheme: dark)');if(mq.addEventListener)mq.addEventListener('change',readTheme);
+new MutationObserver(readTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{dirty.stage=dirty.graphs=true;profiles.forEach(p=>requestAnimationFrame(p.draw));});
+window.addEventListener('resize',()=>profiles.forEach(p=>requestAnimationFrame(p.draw)));
+window.__lab={tabs,T,setParam};
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
