@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Power Line Lab</title>
+<style>
+:root{--navy:#1F2A44;--amber:#E8A317;--amberd:#B07A0B;--blue:#2E86AB;--red:#C8553D;--green:#4C9A6A;--card:#EEF1F8;--line:#D3DAE6;--body:#3B4252;--gray:#5F6673;--bg:#FFFFFF}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--body);font-family:Calibri,Carlito,"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;font-size:14px;line-height:1.3}
+header{display:flex;align-items:center;gap:12px;background:var(--navy);color:#fff;padding:8px 14px}
+header h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.2px}
+header .sub{color:#CADCFC;font-size:13px}
+header .sp{flex:1}
+button{font:inherit;cursor:pointer}
+.hbtn{background:transparent;color:#fff;border:1px solid #8E9BB8;border-radius:6px;padding:4px 10px;font-size:13px}
+.hbtn:hover{background:#2C3A5C}
+.tabs{display:flex;gap:6px;background:var(--navy);padding:0 14px}
+.tabs button{border:none;background:#2C3A5C;color:#CADCFC;font-weight:700;font-size:15px;padding:8px 16px;border-radius:9px 9px 0 0}
+.tabs button .n{display:inline-block;width:20px;height:20px;line-height:20px;border-radius:50%;background:#49597E;color:#fff;font-size:13px;text-align:center;margin-right:7px}
+.tabs button.on{background:#fff;color:var(--navy)}
+.tabs button.on .n{background:var(--amber)}
+.app{display:grid;grid-template-columns:268px minmax(0,1fr);grid-template-areas:"ctl tiles" "ctl scene" "ctl graph";gap:10px;padding:10px;max-width:1240px;margin:0 auto}
+.app[hidden]{display:none}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.ctl{grid-area:ctl;background:var(--card);border:none;padding:10px 12px}
+.tiles{grid-area:tiles;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.scene{grid-area:scene}.graph{grid-area:graph}
+.tile{background:var(--card);border-radius:10px;padding:7px 10px;min-width:0}
+.tile .k{font-size:12px;color:var(--gray);font-weight:700;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .v{font-size:23px;font-weight:700;color:var(--navy);white-space:nowrap}
+.tile .v small{font-size:15px;font-weight:700;color:var(--gray);margin-left:2px}
+.tile .s{font-size:12px;color:var(--gray);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.hi .v{color:var(--blue)}
+.tile.bad .v{color:var(--red)}
+h2{font-size:13px;margin:12px 0 6px;color:var(--amberd);text-transform:uppercase;letter-spacing:.6px}
+h2:first-child{margin-top:2px}
+h3{font-size:15px;margin:0 0 6px;color:var(--navy)}
+.row{margin:0 0 10px}
+.lab{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-weight:700;color:var(--navy);margin-bottom:3px}
+.lab .val{font-weight:700;color:var(--blue);white-space:nowrap}
+.note{font-size:12px;color:var(--gray);margin-top:2px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:none;background:#fff;padding:6px 4px;color:var(--navy);font-weight:700;line-height:1.15}
+.seg button small{display:block;font-weight:400;font-size:11.5px;color:var(--gray)}
+.seg button.on{background:var(--navy);color:#fff}
+.seg button.on small{color:#CADCFC}
+.seg3{grid-template-columns:1fr 1fr 1fr}
+.sl{display:flex;align-items:center;gap:4px}
+.sl input[type=range]{flex:1;min-width:0}
+.nb{width:26px;height:26px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--navy);font-weight:700;padding:0;line-height:1;flex:none}
+.nb:hover{background:#E1E7F2}
+input[type=range]{accent-color:var(--navy);height:22px}
+.dim{opacity:.38;pointer-events:none}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.sbtn{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:6px;padding:4px 9px;font-weight:700;font-size:13px}
+.sbtn:hover{background:#E1E7F2}
+.big{width:100%;padding:8px 6px;font-size:14px;border:2px solid var(--navy);background:#fff;color:var(--navy);border-radius:8px;font-weight:700}
+.big.on{background:var(--amber);border-color:var(--amberd);color:#fff}
+.ghead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ghead .opts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;align-items:start}
+canvas{display:block;width:100%}
+.cv-scene{height:300px}.cv-graph{height:220px}.cv-bar{height:96px}.cv-scope{height:220px}
+.foot{grid-column:1/-1;font-size:12px;color:var(--gray);padding:0 2px}
+.pause{float:right;margin-top:-2px}
+@media (max-width:1060px){.app{grid-template-columns:238px minmax(0,1fr)}.tile .v{font-size:20px}}
+@media (max-width:880px){.app{grid-template-columns:1fr;grid-template-areas:"tiles" "ctl" "scene" "graph"}.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.two{grid-template-columns:1fr}.cv-scene{height:280px}.tabs button{font-size:13.5px;padding:7px 9px}}
+@media (max-width:480px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}header .sub{display:none}.tabs button .n{display:none}}
+</style>
+</head>
+<body>
+<header><h1>Power Line Lab</h1><span class="sub">NST1030 · Transformers, power lines, wireless charging</span><span class="sp"></span><button class="hbtn" id="reset" title="Put this tab back to its starting settings">Reset</button></header>
+<nav class="tabs" role="tablist" aria-label="Parts of the lab">
+  <button id="tab-1" role="tab" class="on"><span class="n">1</span>Transformer</button>
+  <button id="tab-2" role="tab"><span class="n">2</span>Power line</button>
+  <button id="tab-3" role="tab"><span class="n">3</span>Wireless charger</button>
+</nav>
+
+<!-- ================================================================ TAB 1 -->
+<div class="app" id="app-1">
+  <aside class="card ctl" aria-label="Transformer controls">
+    <h2>Source (primary side)</h2>
+    <div class="row"><div class="seg" role="group" aria-label="Source"><button id="a-ac" class="on">AC<small>120 V, wall outlet</small></button><button id="a-dc">DC<small>120 V, battery</small></button></div></div>
+    <div class="row" id="a-swrow"><button class="big" id="a-sw">Switch is CLOSED: click to open</button><div class="note">DC only. Watch the bulb and the graph at the moment you flip it.</div></div>
+    <h2>Coils</h2>
+    <div class="row">
+      <div class="lab"><span>Primary turns</span><span class="val" id="a-np-v"></span></div>
+      <div class="sl"><button class="nb" id="a-np-m" aria-label="Fewer primary turns">&#9664;</button><input type="range" id="a-np" min="0" step="1" aria-label="Primary turns"><button class="nb" id="a-np-p" aria-label="More primary turns">&#9654;</button></div>
+    </div>
+    <div class="row">
+      <div class="lab"><span>Secondary turns</span><span class="val" id="a-ns-v"></span></div>
+      <div class="sl"><button class="nb" id="a-ns-m" aria-label="Fewer secondary turns">&#9664;</button><input type="range" id="a-ns" min="0" step="1" aria-label="Secondary turns"><button class="nb" id="a-ns-p" aria-label="More secondary turns">&#9654;</button></div>
+    </div>
+    <h2>Load (secondary side)</h2>
+    <div class="row">
+      <div class="lab"><span>Load resistance</span><span class="val" id="a-r-v"></span></div>
+      <div class="sl"><button class="nb" id="a-r-m" aria-label="Smaller load resistance">&#9664;</button><input type="range" id="a-r" min="0" step="1" aria-label="Load resistance"><button class="nb" id="a-r-p" aria-label="Larger load resistance">&#9654;</button></div>
+      <div class="note">The bulb on the secondary side. Smaller resistance draws more current.</div>
+    </div>
+  </aside>
+  <div class="tiles" aria-live="polite">
+    <div class="tile"><div class="k">Turns ratio</div><div class="v" id="a1"></div><div class="s" id="a1s"></div></div>
+    <div class="tile hi"><div class="k">Secondary voltage</div><div class="v" id="a2"></div><div class="s" id="a2s"></div></div>
+    <div class="tile hi"><div class="k">Secondary current</div><div class="v" id="a3"></div><div class="s">through the load</div></div>
+    <div class="tile"><div class="k">Primary current</div><div class="v" id="a4"></div><div class="s" id="a4s"></div></div>
+    <div class="tile"><div class="k">Power out</div><div class="v" id="a5"></div><div class="s" id="a5s"></div></div>
+  </div>
+  <section class="card scene"><h3>Two coils on one iron core <button class="sbtn pause" id="pause-1">Pause</button></h3><canvas class="cv-scene" id="cv-a" aria-label="Animation of a transformer"></canvas></section>
+  <section class="card graph"><h3 id="a-scope-t">Voltage on each coil over time</h3><canvas class="cv-scope" id="cv-a2" aria-label="Voltage versus time for the primary and secondary coils"></canvas></section>
+  <div class="foot">Ideal transformer: the iron core carries all of the primary's magnetism through the secondary, and no power is lost, so power in = power out. Real transformers lose 1 to 3%.</div>
+</div>
+
+<!-- ================================================================ TAB 2 -->
+<div class="app" id="app-2" hidden>
+  <aside class="card ctl" aria-label="Power line controls">
+    <h2>System</h2>
+    <div class="row"><div class="seg" role="group" aria-label="System"><button id="b-ac" class="on">AC<small>with transformers</small></button><button id="b-ed">Edison DC<small>no transformers</small></button></div></div>
+    <div class="row" id="b-v-row">
+      <div class="lab"><span>Line voltage</span><span class="val" id="b-v-v"></span></div>
+      <div class="sl"><button class="nb" id="b-v-m" aria-label="Lower line voltage">&#9664;</button><input type="range" id="b-v" min="0" step="1" aria-label="Line voltage"><button class="nb" id="b-v-p" aria-label="Higher line voltage">&#9654;</button></div>
+      <div class="note" id="b-v-n"></div>
+    </div>
+    <h2>The job</h2>
+    <div class="row">
+      <div class="lab"><span>Power sent</span><span class="val" id="b-p-v"></span></div>
+      <div class="sl"><button class="nb" id="b-p-m" aria-label="Less power sent">&#9664;</button><input type="range" id="b-p" min="0" step="1" aria-label="Power sent"><button class="nb" id="b-p-p" aria-label="More power sent">&#9654;</button></div>
+    </div>
+    <div class="row">
+      <div class="lab"><span>Distance</span><span class="val" id="b-d-v"></span></div>
+      <div class="sl"><button class="nb" id="b-d-m" aria-label="Shorter distance">&#9664;</button><input type="range" id="b-d" min="0" step="1" aria-label="Distance"><button class="nb" id="b-d-p" aria-label="Longer distance">&#9654;</button></div>
+    </div>
+    <h2>The wire</h2>
+    <div class="row">
+      <div class="lab"><span>Copper in the wires</span><span class="val" id="b-c-v"></span></div>
+      <div class="sl"><button class="nb" id="b-c-m" aria-label="Thinner wires">&#9664;</button><input type="range" id="b-c" min="0" step="1" aria-label="Copper in the wires"><button class="nb" id="b-c-p" aria-label="Thicker wires">&#9654;</button></div>
+      <div class="note">Standard wire has 0.1 &#937; for every mile. Thicker wire has less resistance and costs more: 10&times; the copper, one tenth of the resistance.</div>
+    </div>
+  </aside>
+  <div class="tiles" aria-live="polite">
+    <div class="tile"><div class="k">Line current</div><div class="v" id="b1"></div><div class="s">power &divide; line voltage</div></div>
+    <div class="tile"><div class="k">Line resistance</div><div class="v" id="b2"></div><div class="s" id="b2s"></div></div>
+    <div class="tile bad"><div class="k">Lost in the wires</div><div class="v" id="b3"></div><div class="s" id="b3s"></div></div>
+    <div class="tile hi"><div class="k">Delivered</div><div class="v" id="b4"></div><div class="s">reaches the town</div></div>
+    <div class="tile"><div class="k">Homes powered</div><div class="v" id="b5"></div><div class="s">at 1 kW each</div></div>
+  </div>
+  <section class="card scene"><h3>From the power plant to the town <button class="sbtn pause" id="pause-2">Pause</button></h3><canvas class="cv-scene" id="cv-b" aria-label="Animation of a power line from a plant to a town"></canvas></section>
+  <section class="card graph">
+    <div class="two">
+      <div><h3>Where the power goes</h3><canvas class="cv-bar" id="cv-b3" aria-label="Bar showing power delivered and power lost"></canvas></div>
+      <div><div class="ghead"><h3>Percent lost at each line voltage</h3><div class="opts"><button class="sbtn" id="b-pin">Pin this curve</button><button class="sbtn" id="b-unpin">Clear pins</button></div></div><canvas class="cv-graph" id="cv-b2" aria-label="Graph of percent lost versus line voltage"></canvas></div>
+    </div>
+  </section>
+  <div class="foot">Model: the plant sends a set amount of power into the line. Line current = power &divide; line voltage. Power lost in the wires = current &times; current &times; resistance (I&sup2;R). Standard wire: 0.1 &#937; per mile. One home uses about 1 kW on average.</div>
+</div>
+
+<!-- ================================================================ TAB 3 -->
+<div class="app" id="app-3" hidden>
+  <aside class="card ctl" aria-label="Wireless charger controls">
+    <h2>Current in the pad's coil</h2>
+    <div class="row"><div class="seg seg3" role="group" aria-label="Pad current"><button id="c-dc">DC<small>steady</small></button><button id="c-60">AC<small>60 Hz</small></button><button id="c-140" class="on">AC<small>140,000 Hz</small></button></div>
+      <div class="note" id="c-src-n"></div></div>
+    <h2>Where the phone sits</h2>
+    <div class="row">
+      <div class="lab"><span>Gap above the pad</span><span class="val" id="c-g-v"></span></div>
+      <div class="sl"><button class="nb" id="c-g-m" aria-label="Smaller gap">&#9664;</button><input type="range" id="c-g" min="2" max="40" step="1" aria-label="Gap above the pad"><button class="nb" id="c-g-p" aria-label="Larger gap">&#9654;</button></div>
+      <div class="note">2 mm is a phone lying flat on the pad. A thick case adds a few millimeters.</div>
+    </div>
+    <div class="row">
+      <div class="lab"><span>Off-center</span><span class="val" id="c-o-v"></span></div>
+      <div class="sl"><button class="nb" id="c-o-m" aria-label="Closer to center">&#9664;</button><input type="range" id="c-o" min="0" max="30" step="1" aria-label="How far off-center"><button class="nb" id="c-o-p" aria-label="Farther off-center">&#9654;</button></div>
+    </div>
+  </aside>
+  <div class="tiles" aria-live="polite">
+    <div class="tile"><div class="k">Field linked</div><div class="v" id="c1"></div><div class="s">of the pad's magnetism</div></div>
+    <div class="tile hi"><div class="k">Phone receives</div><div class="v" id="c2"></div><div class="s">pad draws 10 W</div></div>
+    <div class="tile bad"><div class="k">Lost as heat</div><div class="v" id="c3"></div><div class="s">pad and phone warm up</div></div>
+    <div class="tile"><div class="k">Efficiency</div><div class="v" id="c4"></div><div class="s">received &divide; drawn</div></div>
+    <div class="tile"><div class="k">Full charge</div><div class="v" id="c5"></div><div class="s" id="c5s"></div></div>
+  </div>
+  <section class="card scene"><h3>A transformer with an air gap <button class="sbtn pause" id="pause-3">Pause</button></h3><canvas class="cv-scene" id="cv-c" aria-label="Side view of a phone above a wireless charging pad"></canvas></section>
+  <section class="card graph">
+    <div class="two">
+      <div><h3>Where the power goes</h3><canvas class="cv-bar" id="cv-c3" aria-label="Bar showing power received and power lost"></canvas></div>
+      <div><div class="ghead"><h3>Power received at each gap</h3><div class="opts"><button class="sbtn" id="c-pin">Pin this curve</button><button class="sbtn" id="c-unpin">Clear pins</button></div></div><canvas class="cv-graph" id="cv-c2" aria-label="Graph of power received versus gap"></canvas></div>
+    </div>
+  </section>
+  <div class="foot">Model of a typical 10 W charging pad and a phone with a 15 Wh battery. The phone starts charging when it receives at least 2.5 W. Real pads run between about 100,000 and 200,000 Hz.</div>
+</div>
+
+<script>
+/* Power Line Lab model (Lecture 12). Shared by the simulation, the worksheet key and the deck so every number agrees.
+   Works in the browser (global GRID) and in Node (module.exports). */
+(function (root) {
+  "use strict";
+
+  // ---------------------------------------------------------------- slider steps
+  var TURNS = []; for (var t = 10; t <= 500; t += 10) TURNS.push(t);
+  var LOADS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];                         // ohms
+  var VOLTS = [2400, 5000, 10000, 20000, 50000, 100000, 200000, 345000, 500000, 765000]; // line volts (AC system)
+  var MILES = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 300];
+  var POWERS = [1e4, 1e5, 1e6, 1e7, 1e8, 1e9];                                    // watts sent
+  var COPPER = [1, 2, 4, 10, 25, 100];                                            // how many times the standard amount of copper
+
+  // ---------------------------------------------------------------- 1. transformer (ideal, iron core)
+  // s = { src: "ac" | "dc", Vp, Np, Ns, R }
+  function transformer(s) {
+    var ratio = s.Ns / s.Np, ac = s.src === "ac";
+    var Vs = ac ? s.Vp * ratio : 0;
+    var Is = Vs / s.R;
+    var Ps = Vs * Is;
+    var Ip = ac ? Is * ratio : 0;        // ideal: power in = power out, so Ip × Vp = Is × Vs
+    return { ratio: ratio, Vs: Vs, Is: Is, Ps: Ps, Ip: Ip, Pp: s.Vp * Ip,
+      kind: ratio > 1 ? "step-up" : ratio < 1 ? "step-down" : "no change" };
+  }
+
+  // ---------------------------------------------------------------- 2. power line
+  // s = { system: "edison" | "ac", V (line volts, AC system only), miles, P (watts sent), copper }
+  var OHM_PER_MILE = 0.1, EDISON_V = 120, GEN_V = 20000, HOME_W = 1000;
+  function line(s) {
+    var V = s.system === "edison" ? EDISON_V : s.V;
+    var R = OHM_PER_MILE * s.miles / s.copper;
+    var I = s.P / V;                     // current needed to send P at line voltage V
+    var ok = I * R < V;                  // otherwise the wires alone would use more than everything sent
+    var loss = ok ? I * I * R : s.P;
+    var delivered = s.P - loss;
+    return { V: V, R: R, I: I, ok: ok, loss: loss, delivered: delivered, lossPct: 100 * loss / s.P,
+      Vend: ok ? V - I * R : 0, homes: delivered / HOME_W, townTurns: V / EDISON_V, plantTurns: V / GEN_V };
+  }
+  // percent lost as a function of line voltage (for the graph)
+  function lossPctAt(V, s) {
+    var R = OHM_PER_MILE * s.miles / s.copper;
+    return Math.min(100, 100 * s.P * R / (V * V));
+  }
+
+  // ---------------------------------------------------------------- 3. wireless charger
+  // s = { src: "dc" | "ac60" | "ac140k", gap (mm), offset (mm) }
+  var W = { k0: 0.85, zc: 10, dc: 12, Q: 12, elec: 0.9, Pin: 10, f0: 140000, need: 2.5, battWh: 15 };
+  function freq(src) { return src === "dc" ? 0 : src === "ac60" ? 60 : W.f0; }
+  function coupling(gap, offset) {
+    return W.k0 * Math.pow(1 + Math.pow(gap / W.zc, 2), -1.5) * Math.exp(-Math.pow(offset / W.dc, 2));
+  }
+  function wireless(s) {
+    var f = freq(s.src), k = coupling(s.gap, s.offset);
+    var U = k * W.Q * f / W.f0;          // how strongly the two coils are tied together at this frequency
+    var link = U > 0 ? U * U / Math.pow(1 + Math.sqrt(1 + U * U), 2) : 0;
+    var eff = link * W.elec, Pout = W.Pin * eff;
+    var charging = Pout >= W.need;
+    return { f: f, k: k, eff: eff, Pin: W.Pin, Pout: Pout, lost: W.Pin - Pout, charging: charging,
+      hours: charging ? W.battWh / Pout : Infinity };
+  }
+
+  var api = { TURNS: TURNS, LOADS: LOADS, VOLTS: VOLTS, MILES: MILES, POWERS: POWERS, COPPER: COPPER,
+    OHM_PER_MILE: OHM_PER_MILE, EDISON_V: EDISON_V, GEN_V: GEN_V, HOME_W: HOME_W, W: W,
+    transformer: transformer, line: line, lossPctAt: lossPctAt, wireless: wireless, coupling: coupling, freq: freq };
+  if (typeof module !== "undefined" && module.exports) module.exports = api; else root.GRID = api;
+})(typeof window !== "undefined" ? window : this);
+
+(function () {
+  "use strict";
+  const C = { navy: "#1F2A44", amber: "#E8A317", amberd: "#B07A0B", blue: "#2E86AB", red: "#C8553D", green: "#4C9A6A", card: "#EEF1F8", line: "#D3DAE6", gray: "#5F6673", body: "#3B4252", copper: "#B8733A", copperd: "#8A5326", iron: "#9AA3B2" };
+  const $ = id => document.getElementById(id);
+  const G = GRID;
+  const DEF = {
+    a: { src: "ac", closed: true, np: G.TURNS.indexOf(100), ns: G.TURNS.indexOf(100), r: G.LOADS.indexOf(100) },
+    b: { system: "ac", v: G.VOLTS.indexOf(10000), p: G.POWERS.indexOf(1e6), d: G.MILES.indexOf(100), c: 0 },
+    c: { src: "ac140k", gap: 2, offset: 0 },
+  };
+  const copy = o => JSON.parse(JSON.stringify(o));
+  let S = copy(DEF), tab = 1, paused = false;
+  let RA = null, RB = null, RC = null;
+  const pinsB = [], pinsC = [];
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  // ---------- formatting
+  const comma = n => n.toLocaleString("en-US");
+  function sig(v, n) { if (v === 0) return "0"; const p = Math.pow(10, n - 1 - Math.floor(Math.log10(Math.abs(v)))); const r = Math.round(v * p) / p; return r >= 1000 ? comma(Math.round(r)) : String(+r.toPrecision(n)); }
+  function fV(v) { return v >= 1000 ? [comma(Math.round(v)), "V"] : [sig(v, 3), "V"]; }
+  function fI(v) { if (v === 0) return ["0", "A"]; if (v < 0.001) return [sig(v * 1e6, 3), "µA"]; if (v < 1) return [sig(v * 1000, 3), "mA"]; return [sig(v, 3), "A"]; }
+  function fP(v) { if (v === 0) return ["0", "W"]; if (v < 0.001) return [sig(v * 1e6, 3), "µW"]; if (v < 1) return [sig(v * 1000, 3), "mW"]; if (v < 1000) return [sig(v, 3), "W"]; if (v < 1e6) return [sig(v / 1000, 3), "kW"]; return [sig(v / 1e6, 3), "MW"]; }
+  const html = ([n, u]) => n + "<small>" + u + "</small>";
+  const txt = ([n, u]) => n + " " + u;
+  function fR(v) { return v < 0.01 ? [sig(v * 1000, 3), "mΩ"] : [sig(v, 3), "Ω"]; }
+  function fPct(p) { return p >= 99.95 ? "100" : p >= 10 ? p.toFixed(1) : p >= 1 ? p.toFixed(2) : p >= 0.1 ? p.toFixed(2) : p.toFixed(3); }
+  function fPsent(w) { return w >= 1e6 ? comma(w / 1e6) + " MW" : comma(w / 1e3) + " kW"; }
+
+  // ---------- canvas helpers
+  function fit(cv) {
+    const b = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(20, Math.round(b.width)), h = Math.max(20, Math.round(b.height));
+    if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+    const x = cv.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); return { x, w, h };
+  }
+  function font(x, px, bold) { x.font = (bold ? "700 " : "400 ") + px + "px Calibri, Carlito, 'Segoe UI', system-ui, sans-serif"; }
+  function rr(x, X, Y, W, H, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + W, Y, X + W, Y + H, r); x.arcTo(X + W, Y + H, X, Y + H, r); x.arcTo(X, Y + H, X, Y, r); x.arcTo(X, Y, X + W, Y, r); x.closePath(); }
+  function head(x, x1, y1, ang, col, s) { x.beginPath(); x.moveTo(x1, y1); x.lineTo(x1 - s * Math.cos(ang - 0.45), y1 - s * Math.sin(ang - 0.45)); x.lineTo(x1 - s * Math.cos(ang + 0.45), y1 - s * Math.sin(ang + 0.45)); x.closePath(); x.fillStyle = col; x.fill(); }
+  function arrow(x, x0, y0, x1, y1, col, lw, s) { x.strokeStyle = col; x.lineWidth = lw; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); head(x, x1, y1, Math.atan2(y1 - y0, x1 - x0), col, s || 7); }
+  function label(x, t, X, Y, o) { o = o || {}; font(x, o.px || 12, o.bold); x.fillStyle = o.col || C.gray; x.textAlign = o.align || "left"; x.textBaseline = o.base || "middle";
+    if (o.bg) { const tw = x.measureText(t).width, bx = o.align === "center" ? X - tw / 2 : o.align === "right" ? X - tw : X; x.save(); x.fillStyle = "rgba(255,255,255,.88)"; x.fillRect(bx - 3, Y - (o.px || 12) * 0.62, tw + 6, (o.px || 12) * 1.25); x.restore(); x.fillStyle = o.col || C.gray; }
+    x.fillText(t, X, Y); }
+  function wrap(x, t, x0, y0, mw, lh) { const words = t.split(" "); let line = "", y = y0; for (const wd of words) { const tt = line ? line + " " + wd : wd; if (x.measureText(tt).width > mw && line) { x.fillText(line, x0, y); line = wd; y += lh; } else line = tt; } if (line) x.fillText(line, x0, y); return y; }
+  function mix(a, b, t) { const pa = [1, 3, 5].map(i => parseInt(a.substr(i, 2), 16)), pb = [1, 3, 5].map(i => parseInt(b.substr(i, 2), 16)); return "rgb(" + pa.map((v, i) => Math.round(v + (pb[i] - v) * t)).join(",") + ")"; }
+  function bulb(x, bx, by, glow, r) {
+    r = r || 13;
+    if (glow > 0.02) { const gr = x.createRadialGradient(bx, by, 4, bx, by, r * 3); gr.addColorStop(0, "rgba(255,200,60," + (0.85 * glow) + ")"); gr.addColorStop(1, "rgba(255,200,60,0)"); x.fillStyle = gr; x.beginPath(); x.arc(bx, by, r * 3, 0, 7); x.fill(); }
+    x.fillStyle = glow > 0.02 ? "rgb(255," + Math.round(250 - 40 * glow) + "," + Math.round(235 - 150 * glow) + ")" : "#fff";
+    x.beginPath(); x.arc(bx, by, r, 0, 7); x.fill(); x.strokeStyle = C.navy; x.lineWidth = 2; x.stroke();
+    x.beginPath(); x.moveTo(bx - 5, by + 4); x.lineTo(bx - 2, by - 4); x.lineTo(bx + 2, by + 4); x.lineTo(bx + 5, by - 4); x.lineWidth = 1.2; x.stroke();
+  }
+
+  // ---------- generic stepped slider
+  function stepper(id, get, set, max, min) {
+    const el = $(id); if (max != null) el.max = max;
+    const lo = min != null ? min : +el.min || 0;
+    el.addEventListener("input", () => { set(+el.value); update(); });
+    $(id + "-m").onclick = () => { set(clamp(get() - 1, lo, +el.max)); update(); };
+    $(id + "-p").onclick = () => { set(clamp(get() + 1, lo, +el.max)); update(); };
+  }
+  stepper("a-np", () => S.a.np, v => S.a.np = v, G.TURNS.length - 1);
+  stepper("a-ns", () => S.a.ns, v => S.a.ns = v, G.TURNS.length - 1);
+  stepper("a-r", () => S.a.r, v => S.a.r = v, G.LOADS.length - 1);
+  stepper("b-v", () => S.b.v, v => S.b.v = v, G.VOLTS.length - 1);
+  stepper("b-p", () => S.b.p, v => S.b.p = v, G.POWERS.length - 1);
+  stepper("b-d", () => S.b.d, v => S.b.d = v, G.MILES.length - 1);
+  stepper("b-c", () => S.b.c, v => S.b.c = v, G.COPPER.length - 1);
+  stepper("c-g", () => S.c.gap, v => S.c.gap = v, null, 2);
+  stepper("c-o", () => S.c.offset, v => S.c.offset = v, null, 0);
+  $("a-ac").onclick = () => { S.a.src = "ac"; update(); };
+  $("a-dc").onclick = () => { S.a.src = "dc"; A.hist.length = 0; update(); };
+  $("a-sw").onclick = () => { S.a.closed = !S.a.closed; update(); };
+  $("b-ac").onclick = () => { S.b.system = "ac"; update(); };
+  $("b-ed").onclick = () => { S.b.system = "edison"; update(); };
+  $("c-dc").onclick = () => { S.c.src = "dc"; update(); };
+  $("c-60").onclick = () => { S.c.src = "ac60"; update(); };
+  $("c-140").onclick = () => { S.c.src = "ac140k"; update(); };
+  [1, 2, 3].forEach(n => {
+    $("tab-" + n).onclick = () => { tab = n; [1, 2, 3].forEach(k => { $("app-" + k).hidden = k !== n; $("tab-" + k).classList.toggle("on", k === n); $("tab-" + k).setAttribute("aria-selected", k === n); }); update(); };
+    $("pause-" + n).onclick = () => { paused = !paused; [1, 2, 3].forEach(k => $("pause-" + k).textContent = paused ? "Play" : "Pause"); };
+  });
+  $("reset").onclick = () => { const k = "abc"[tab - 1]; S[k] = copy(DEF[k]); if (tab === 2) pinsB.length = 0; if (tab === 3) pinsC.length = 0; if (tab === 1) A.hist.length = 0; update(); };
+  $("b-pin").onclick = () => { if (pinsB.length >= 3) pinsB.shift(); pinsB.push({ st: bState(), label: bDescribe(), n: (pinsB.length ? pinsB[pinsB.length - 1].n : 0) + 1 }); drawB2(); };
+  $("b-unpin").onclick = () => { pinsB.length = 0; drawB2(); };
+  $("c-pin").onclick = () => { if (pinsC.length >= 3) pinsC.shift(); pinsC.push({ st: copy(S.c), label: cDescribe(), n: (pinsC.length ? pinsC[pinsC.length - 1].n : 0) + 1 }); drawC2(); };
+  $("c-unpin").onclick = () => { pinsC.length = 0; drawC2(); };
+
+  function aState() { return { src: S.a.src, Vp: 120, Np: G.TURNS[S.a.np], Ns: G.TURNS[S.a.ns], R: G.LOADS[S.a.r] }; }
+  function bState() { return { system: S.b.system, V: G.VOLTS[S.b.v], miles: G.MILES[S.b.d], P: G.POWERS[S.b.p], copper: G.COPPER[S.b.c] }; }
+  function bDescribe() { const s = bState(); return fPsent(s.P) + " · " + s.miles + " mi · " + s.copper + "× copper"; }
+  function cDescribe() { return (S.c.src === "dc" ? "DC" : S.c.src === "ac60" ? "60 Hz" : "140,000 Hz") + " · " + S.c.offset + " mm off-center"; }
+  function ratioText(np, ns) { const f = v => String(+v.toFixed(2)); return np >= ns ? f(np / ns) + " : 1" : "1 : " + f(ns / np); }
+
+  // ================================================================ update
+  function update() { if (tab === 1) updateA(); else if (tab === 2) updateB(); else updateC(); }
+
+  function updateA() {
+    const st = aState(), r = G.transformer(st); RA = { st, r };
+    const dc = st.src === "dc";
+    $("a-ac").classList.toggle("on", !dc); $("a-dc").classList.toggle("on", dc);
+    $("a-swrow").classList.toggle("dim", !dc);
+    $("a-sw").textContent = S.a.closed ? "Switch is CLOSED: click to open" : "Switch is OPEN: click to close";
+    $("a-sw").classList.toggle("on", dc && S.a.closed);
+    $("a-np").value = S.a.np; $("a-np-v").textContent = st.Np + " turns";
+    $("a-ns").value = S.a.ns; $("a-ns-v").textContent = st.Ns + " turns";
+    $("a-r").value = S.a.r; $("a-r-v").textContent = comma(st.R) + " Ω";
+    $("a1").textContent = ratioText(st.Np, st.Ns); $("a1s").textContent = "primary : secondary · " + r.kind;
+    if (dc) {
+      $("a2").innerHTML = "0<small>V</small>"; $("a2s").textContent = "steady DC: no output";
+      $("a3").innerHTML = "0<small>A</small>";
+      $("a4").textContent = S.a.closed ? "steady" : "0 A"; $("a4s").textContent = S.a.closed ? "magnetism not changing" : "switch open";
+      $("a5").innerHTML = "0<small>W</small>"; $("a5s").textContent = "only a kick when switched";
+    } else {
+      $("a2").innerHTML = html(fV(r.Vs)); $("a2s").textContent = "120 V × " + st.Ns + " ÷ " + st.Np;
+      $("a3").innerHTML = html(fI(r.Is));
+      $("a4").innerHTML = html(fI(r.Ip)); $("a4s").textContent = "drawn from the outlet";
+      $("a5").innerHTML = html(fP(r.Ps)); $("a5s").textContent = "power in: " + txt(fP(r.Pp));
+    }
+    $("a-scope-t").textContent = dc ? "Primary current and secondary voltage over the last few seconds" : "Voltage on each coil over time";
+  }
+
+  function updateB() {
+    const st = bState(), r = G.line(st); RB = { st, r };
+    const ed = st.system === "edison";
+    $("b-ac").classList.toggle("on", !ed); $("b-ed").classList.toggle("on", ed);
+    $("b-v-row").classList.toggle("dim", ed);
+    $("b-v").value = S.b.v; $("b-v-v").textContent = comma(r.V) + " V";
+    $("b-v-n").textContent = ed ? "No transformers, so the whole line runs at the voltage of the lamps: 120 V."
+      : r.V <= 5000 ? "A low voltage for a power line." : r.V <= 50000 ? "Typical of neighborhood and local lines." : r.V < 765000 ? "Typical of long-distance lines on tall towers." : "The highest line voltage used in the United States.";
+    $("b-p").value = S.b.p; $("b-p-v").textContent = fPsent(st.P);
+    $("b-d").value = S.b.d; $("b-d-v").textContent = st.miles + (st.miles === 1 ? " mile" : " miles");
+    $("b-c").value = S.b.c; $("b-c-v").textContent = st.copper + "× standard";
+    $("b1").innerHTML = html(fI(r.I));
+    $("b2").innerHTML = html(fR(r.R)); $("b2s").textContent = st.miles + " mi × 0.1 Ω" + (st.copper > 1 ? " ÷ " + st.copper : "");
+    $("b3").innerHTML = r.ok ? html(fP(r.loss)) : "all of it"; $("b3s").textContent = r.ok ? fPct(r.lossPct) + "% of what was sent" : "more than was sent";
+    $("b4").innerHTML = html(fP(r.delivered));
+    $("b5").textContent = comma(Math.round(r.homes));
+    drawB2(); drawB3();
+  }
+
+  function updateC() {
+    const r = G.wireless(S.c); RC = r;
+    $("c-dc").classList.toggle("on", S.c.src === "dc"); $("c-60").classList.toggle("on", S.c.src === "ac60"); $("c-140").classList.toggle("on", S.c.src === "ac140k");
+    $("c-src-n").textContent = S.c.src === "dc" ? "Steady current, steady magnetism." : S.c.src === "ac60" ? "The same AC as a wall outlet." : "What real charging pads use.";
+    $("c-g").value = S.c.gap; $("c-g-v").textContent = S.c.gap + " mm";
+    $("c-o").value = S.c.offset; $("c-o-v").textContent = S.c.offset + " mm";
+    $("c1").innerHTML = Math.round(100 * r.k) + "<small>%</small>";
+    $("c2").innerHTML = r.Pout.toFixed(2) + "<small>W</small>";
+    $("c3").innerHTML = r.lost.toFixed(2) + "<small>W</small>";
+    $("c4").innerHTML = (100 * r.eff).toFixed(1) + "<small>%</small>";
+    $("c5").innerHTML = r.charging ? r.hours.toFixed(1) + "<small>hours</small>" : "never";
+    $("c5s").textContent = r.charging ? "15 Wh battery ÷ " + r.Pout.toFixed(2) + " W" : "not charging: needs 2.5 W";
+    drawC2(); drawC3();
+  }
+
+  // ================================================================ generic graph + bar
+  function nice(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; }
+  function graph(cv, o) {
+    const { x, w, h } = fit(cv); x.clearRect(0, 0, w, h);
+    const ml = 52, mr = o.mr || 14, mt = 10, mb = 38, pw = w - ml - mr, ph = h - mt - mb;
+    const X = v => ml + (o.logx ? (Math.log10(v) - Math.log10(o.xmin)) / (Math.log10(o.xmax) - Math.log10(o.xmin)) : (v - o.xmin) / (o.xmax - o.xmin)) * pw;
+    const Y = v => mt + ph - v / o.ymax * ph;
+    x.strokeStyle = "#E6EAF1"; x.lineWidth = 1; font(x, 12, false); x.fillStyle = C.gray;
+    x.textAlign = "right"; x.textBaseline = "middle";
+    o.yt.forEach(t => { x.beginPath(); x.moveTo(ml, Y(t)); x.lineTo(ml + pw, Y(t)); x.stroke(); x.fillText(t + (o.ysuf || ""), ml - 6, Y(t)); });
+    x.textAlign = "center"; x.textBaseline = "top";
+    o.xt.forEach(([v, t]) => { x.beginPath(); x.moveTo(X(v), mt); x.lineTo(X(v), mt + ph); x.stroke(); x.fillText(t, X(v), mt + ph + 5); });
+    x.strokeStyle = C.navy; x.lineWidth = 1.3; x.beginPath(); x.moveTo(ml, mt); x.lineTo(ml, mt + ph); x.lineTo(ml + pw, mt + ph); x.stroke();
+    font(x, 12, true); x.fillStyle = C.navy; x.textAlign = "center"; x.fillText(o.xlabel, ml + pw / 2, mt + ph + 21);
+    x.save(); x.translate(12, mt + ph / 2); x.rotate(-Math.PI / 2); x.textBaseline = "middle"; x.fillText(o.ylabel, 0, 0); x.restore();
+    (o.hlines || []).forEach(L => { x.setLineDash([5, 4]); x.strokeStyle = L.col; x.lineWidth = 1.4; x.beginPath(); x.moveTo(ml, Y(L.y)); x.lineTo(ml + pw, Y(L.y)); x.stroke(); x.setLineDash([]);
+      label(x, L.t, ml + pw - 4, Y(L.y) - 8, { align: "right", col: L.col, bold: true, px: 11.5, bg: true }); });
+    x.save(); x.beginPath(); x.rect(ml, mt - 2, pw + 2, ph + 4); x.clip();
+    o.curves.forEach(c => {
+      x.strokeStyle = c.col; x.lineWidth = c.w; x.setLineDash(c.dash || []);
+      x.beginPath(); c.pts.forEach(([a, b], j) => j ? x.lineTo(X(a), Y(b)) : x.moveTo(X(a), Y(b))); x.stroke(); x.setLineDash([]);
+      if (c.tag) { const q = c.pts[Math.round(c.pts.length * c.at)]; x.fillStyle = "#fff"; x.beginPath(); x.arc(X(q[0]), Y(q[1]), 8, 0, 7); x.fill(); x.strokeStyle = "#9AA3B2"; x.lineWidth = 1.5; x.stroke();
+        font(x, 11, true); x.fillStyle = C.gray; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(c.tag, X(q[0]), Y(q[1]) + 0.5); }
+    });
+    x.restore();
+    if (o.dot) {
+      const ox = X(o.dot.x), oy = Y(o.dot.y);
+      x.setLineDash([3, 3]); x.strokeStyle = C.navy; x.lineWidth = 1; x.beginPath(); x.moveTo(ml, oy); x.lineTo(ox, oy); x.lineTo(ox, mt + ph); x.stroke(); x.setLineDash([]);
+      x.beginPath(); x.arc(ox, oy, 6.5, 0, 7); x.fillStyle = C.navy; x.fill(); x.strokeStyle = "#fff"; x.lineWidth = 2; x.stroke();
+      const right = ox > ml + pw * 0.55, low = oy > mt + ph - 30;
+      label(x, o.dot.t, ox + (right ? -11 : 11), low ? oy - 14 : oy + 15, { align: right ? "right" : "left", col: C.navy, bold: true, bg: true });
+    }
+    if (o.legend && o.legend.length) { let ly = mt + 8; o.legend.forEach(([t, c]) => { label(x, t, ml + pw - 4, ly, { align: "right", col: c, px: 11.5, bg: true }); ly += 15; }); }
+    if (o.msg) label(x, o.msg, ml + pw / 2, mt + ph / 2, { align: "center", col: C.gray, bold: true, px: 13.5, bg: true });
+  }
+  function bar(cv, total, segs, totalText) {
+    const { x, w, h } = fit(cv); x.clearRect(0, 0, w, h);
+    label(x, totalText, 0, 9, { col: C.gray, px: 12.5 });
+    const y = 22, bh = 22; let cx = 0;
+    segs.forEach(s => { const ww = w * s.v / total; x.fillStyle = s.c; x.fillRect(cx, y, ww, bh); cx += ww; });
+    x.strokeStyle = C.navy; x.lineWidth = 1; x.strokeRect(0.5, y + 0.5, w - 1, bh - 1);
+    segs.forEach((s, i) => { const lx = i * w / segs.length; x.fillStyle = s.c; x.fillRect(lx, y + bh + 10, 11, 11);
+      label(x, s.vt, lx + 16, y + bh + 15, { col: C.navy, bold: true, px: 13 }); label(x, s.t, lx + 16, y + bh + 32, { col: C.gray, px: 12 }); });
+  }
+
+  // ================================================================ TAB 1 scene
+  const A = { phase: 0, B: 0, kick: 0, hist: [], tAcc: 0 };
+  function visTurns(n) { return 2 + Math.round(15 * (n - 10) / 490); }
+  function stepA(dt) {
+    const dc = S.a.src === "dc";
+    if (dc) {
+      const target = S.a.closed ? 1 : 0, prev = A.B;
+      A.B += (target - A.B) * Math.min(1, dt / 0.12);
+      A.kick = (A.B - prev) / Math.max(dt, 1e-3) * 0.12;      // proportional to how fast the magnetism is changing
+      A.tAcc += dt; if (A.tAcc >= 0.03) { A.tAcc = 0; A.hist.push({ p: A.B, s: A.kick }); if (A.hist.length > 200) A.hist.shift(); }
+    } else { A.phase += dt * 2 * Math.PI * 0.55; A.B = Math.sin(A.phase); A.kick = Math.cos(A.phase); }
+  }
+  function drawA(x, w, h) {
+    x.clearRect(0, 0, w, h);
+    const st = RA.st, r = RA.r, dc = st.src === "dc";
+    const cx = w / 2, cy = h * 0.5, cw = clamp(w * 0.3, 150, 230), ch = clamp(h * 0.6, 150, 180), th = 30;
+    const L = cx - cw / 2, R = cx + cw / 2, T = cy - ch / 2, Bm = cy + ch / 2;
+    // core
+    const mag = Math.abs(A.B);
+    x.fillStyle = mix("#A9B1BF", "#7FB4CD", 0.75 * mag); rr(x, L, T, cw, ch, 8); x.fill();
+    x.fillStyle = "#fff"; rr(x, L + th, T + th, cw - 2 * th, ch - 2 * th, 4); x.fill();
+    x.strokeStyle = C.navy; x.lineWidth = 1.3; rr(x, L, T, cw, ch, 8); x.stroke(); rr(x, L + th, T + th, cw - 2 * th, ch - 2 * th, 4); x.stroke();
+    label(x, "iron core", cx, T + th / 2, { align: "center", col: "#fff", bold: true, px: 12 });
+    // magnetism arrows round the core
+    if (mag > 0.04) {
+      const dir = A.B >= 0 ? 1 : -1, a = 0.25 + 0.75 * mag, col = "rgba(31,42,68," + a + ")";
+      const m = th / 2, pts = [[cx - 26 * dir, Bm - m, cx + 26 * dir, Bm - m], [R - m, cy + 22 * dir, R - m, cy - 22 * dir], [L + m, cy - 22 * dir, L + m, cy + 22 * dir]];
+      pts.forEach(p => arrow(x, p[0], p[1], p[2], p[3], col, 3, 9));
+      label(x, dc ? "steady magnetism" : "changing magnetism", cx, Bm + 12, { align: "center", col: C.blue, bold: true, px: 12 });
+    } else label(x, "no magnetism", cx, Bm + 12, { align: "center", col: C.gray, px: 12 });
+    // coils
+    const span0 = T + th + 8, span1 = Bm - th - 8;
+    function coil(limbX, n, col) { for (let i = 0; i < n; i++) { const yy = span0 + (span1 - span0) * (i + 0.5) / n; x.fillStyle = col; rr(x, limbX - 8, yy - 2.2, th + 16, 4.4, 2); x.fill(); } }
+    const nP = visTurns(st.Np), nS = visTurns(st.Ns);
+    coil(L, nP, C.copper); coil(R - th, nS, C.copperd);
+    // wires: source on the left, load on the right
+    const sx = Math.max(34, L - Math.min(150, (L - 20) * 0.7)), lx = Math.min(w - 34, R + Math.min(150, (w - R - 20) * 0.7));
+    const y1 = span0 + 2, y2 = span1 - 2;
+    x.strokeStyle = C.copper; x.lineWidth = 2.4; x.beginPath(); x.moveTo(L - 8, y1); x.lineTo(sx, y1); x.lineTo(sx, cy - 18); x.moveTo(sx, cy + 18); x.lineTo(sx, y2); x.lineTo(L - 8, y2); x.stroke();
+    x.strokeStyle = C.copperd; x.beginPath(); x.moveTo(R + 8, y1); x.lineTo(lx, y1); x.lineTo(lx, cy - 13); x.moveTo(lx, cy + 13); x.lineTo(lx, y2); x.lineTo(R + 8, y2); x.stroke();
+    // source symbol
+    if (dc) {
+      x.fillStyle = "#fff"; x.fillRect(sx - 16, cy - 18, 32, 36);
+      x.strokeStyle = C.navy; x.lineWidth = 2.4; x.beginPath(); x.moveTo(sx - 13, cy - 7); x.lineTo(sx + 13, cy - 7); x.stroke();
+      x.lineWidth = 5; x.beginPath(); x.moveTo(sx - 7, cy + 5); x.lineTo(sx + 7, cy + 5); x.stroke();
+      x.strokeStyle = C.copper; x.lineWidth = 2.4; x.beginPath(); x.moveTo(sx, cy - 18); x.lineTo(sx, cy - 7); x.moveTo(sx, cy + 5); x.lineTo(sx, cy + 18); x.stroke();
+      // switch on the top wire
+      const swx = (sx + L - 8) / 2; x.fillStyle = "#fff"; x.fillRect(swx - 13, y1 - 4, 26, 8);
+      x.strokeStyle = C.navy; x.lineWidth = 2.6; x.beginPath(); x.moveTo(swx - 13, y1); if (S.a.closed) x.lineTo(swx + 13, y1); else x.lineTo(swx + 9, y1 - 13); x.stroke();
+      x.fillStyle = C.navy; x.beginPath(); x.arc(swx - 13, y1, 3, 0, 7); x.arc(swx + 13, y1, 3, 0, 7); x.fill();
+      label(x, S.a.closed ? "switch closed" : "switch open", swx, y1 - 22, { align: "center", col: C.navy, bold: true, px: 11.5 });
+    } else {
+      x.fillStyle = "#fff"; x.beginPath(); x.arc(sx, cy, 18, 0, 7); x.fill(); x.strokeStyle = C.navy; x.lineWidth = 2; x.stroke();
+      x.beginPath(); for (let i = 0; i <= 20; i++) { const px = sx - 10 + i, py = cy - Math.sin(i / 20 * 2 * Math.PI) * 6; i ? x.lineTo(px, py) : x.moveTo(px, py); } x.lineWidth = 1.8; x.stroke();
+    }
+    // current chevrons
+    function chev(px, py, ang, v, col) { if (Math.abs(v) < 0.08) return; x.save(); x.translate(px, py); x.rotate(ang + (v < 0 ? Math.PI : 0)); x.globalAlpha = 0.25 + 0.75 * Math.min(1, Math.abs(v)); x.beginPath(); x.moveTo(-4, -5); x.lineTo(3, 0); x.lineTo(-4, 5); x.strokeStyle = col; x.lineWidth = 2.4; x.stroke(); x.restore(); }
+    const ip = dc ? A.B : A.B, is = dc ? clamp(A.kick, -1, 1) : A.kick;
+    chev((sx + L) / 2 + (dc ? 26 : 0), y1, 0, ip, C.navy); chev((sx + L) / 2, y2, Math.PI, ip, C.navy);
+    chev((lx + R) / 2, y1, 0, is, C.navy); chev((lx + R) / 2, y2, Math.PI, is, C.navy);
+    // load bulb
+    const glow = dc ? clamp(Math.abs(A.kick), 0, 1) : clamp((Math.log10(Math.max(r.Ps, 1e-6)) + 1.5) / 4, 0.08, 1) * (0.6 + 0.4 * Math.abs(A.kick));
+    bulb(x, lx, cy, glow);
+    // labels
+    label(x, "PRIMARY", L + th / 2, T - 26, { align: "center", col: C.copper, bold: true, px: 12 });
+    label(x, st.Np + " turns", L + th / 2, T - 11, { align: "center", col: C.navy, bold: true, px: 13 });
+    label(x, "SECONDARY", R - th / 2, T - 26, { align: "center", col: C.copperd, bold: true, px: 12 });
+    label(x, st.Ns + " turns", R - th / 2, T - 11, { align: "center", col: C.navy, bold: true, px: 13 });
+    label(x, dc ? "120 V DC" : "120 V AC", sx, y2 + 16, { align: "center", col: C.navy, bold: true, px: 13 });
+    label(x, "source", sx, y2 + 31, { align: "center", px: 12 });
+    label(x, dc ? "0 V" : txt(fV(r.Vs)), lx, y2 + 16, { align: "center", col: C.blue, bold: true, px: 13 });
+    label(x, "load " + comma(st.R) + " Ω", lx, y2 + 31, { align: "center", px: 12 });
+    font(x, 12, false); x.fillStyle = C.gray; x.textAlign = "center"; x.textBaseline = "middle";
+    const ly = h - 12;
+    if (w > 520) { x.fillText("Sentence 1: the primary's current makes magnetism in the core.", cx, ly - 15); x.fillText(dc ? "Sentence 2 needs CHANGING magnetism. Steady DC gives the secondary nothing." : "Sentence 2: that changing magnetism makes a voltage in the secondary.", cx, ly); }
+    else x.fillText(dc ? "Steady magnetism: no voltage in the secondary." : "Changing magnetism: voltage in the secondary.", cx, ly);
+  }
+  function drawA2() {
+    const { x, w, h } = fit($("cv-a2")); x.clearRect(0, 0, w, h);
+    const st = RA.st, r = RA.r, dc = st.src === "dc";
+    const ml = 118, mr = 12, pw = w - ml - mr, rowH = (h - 26) / 2, amp = rowH * 0.36;
+    const rows = [{ t: "Primary", col: C.blue, y: 6 + rowH / 2 }, { t: "Secondary", col: C.amberd, y: 6 + rowH * 1.5 + 6 }];
+    const vmax = Math.max(120, r.Vs);
+    rows.forEach((row, i) => {
+      x.strokeStyle = "#D8DEE8"; x.lineWidth = 1; x.beginPath(); x.moveTo(ml, row.y); x.lineTo(ml + pw, row.y); x.stroke();
+      label(x, dc ? (i === 0 ? "Primary current" : "Secondary voltage") : row.t, 0, row.y - 10, { col: row.col, bold: true, px: 13.5 });
+      const v = i === 0 ? 120 : r.Vs;
+      label(x, dc ? (i === 0 ? (S.a.closed ? "steady" : "none") : "0 V") : txt(fV(v)), 0, row.y + 8, { col: C.navy, bold: true, px: 13 });
+      x.strokeStyle = row.col; x.lineWidth = 2.4; x.beginPath();
+      if (dc) {
+        const n = A.hist.length;
+        for (let k = 0; k < 200; k++) { const smp = A.hist[n - 200 + k]; const val = smp ? (i === 0 ? smp.p : clamp(smp.s, -1.2, 1.2)) : 0; const px = ml + pw * k / 199, py = row.y - val * amp; k ? x.lineTo(px, py) : x.moveTo(px, py); }
+      } else {
+        const a = Math.max(2, amp * v / vmax);
+        for (let k = 0; k <= 240; k++) { const px = ml + pw * k / 240, py = row.y - a * Math.sin(k / 240 * 2 * Math.PI * 2.5 + A.phase * 2); k ? x.lineTo(px, py) : x.moveTo(px, py); }
+      }
+      x.stroke();
+    });
+    label(x, dc ? "time (now is at the right)" : "time", ml + pw, h - 8, { align: "right", px: 12 });
+    if (dc) label(x, "No change, no voltage. The secondary only kicks at the instant the current starts or stops.", ml, h - 8, { px: 12, col: C.gray });
+    else label(x, r.Vs > 120 ? "Step-up: the secondary swings higher than the primary." : r.Vs < 120 ? "Step-down: the secondary swings lower than the primary." : "Same turns on both coils: same voltage.", ml, h - 8, { px: 12, col: C.gray });
+  }
+
+  // ================================================================ TAB 2 scene
+  const Bz = { t: 0 };
+  function heatColor(pct) { const t = clamp((Math.log10(Math.max(pct, 0.01)) + 2) / 4, 0, 1); return t < 0.5 ? mix("#1F2A44", "#E8A317", t * 2) : mix("#E8A317", "#D23B1F", (t - 0.5) * 2); }
+  function xfmr(x, cx, cy, s) {
+    x.fillStyle = "#fff"; rr(x, cx - s, cy - s, 2 * s, 2 * s, 5); x.fill(); x.strokeStyle = C.navy; x.lineWidth = 1.6; x.stroke();
+    x.strokeStyle = C.copper; x.lineWidth = 2;
+    [-1, 1].forEach(d => { x.beginPath(); for (let i = 0; i < 4; i++) { const yy = cy - s * 0.66 + i * s * 0.44; x.moveTo(cx + d * s * 0.3, yy); x.arc(cx + d * s * 0.3, yy + s * 0.22, s * 0.22, -Math.PI / 2, Math.PI / 2, d < 0); } x.stroke(); });
+    x.strokeStyle = C.navy; x.lineWidth = 1.6; x.beginPath(); x.moveTo(cx - 2.5, cy - s * 0.72); x.lineTo(cx - 2.5, cy + s * 0.72); x.moveTo(cx + 2.5, cy - s * 0.72); x.lineTo(cx + 2.5, cy + s * 0.72); x.stroke();
+  }
+  function drawB(x, w, h) {
+    x.clearRect(0, 0, w, h);
+    const st = RB.st, r = RB.r, ed = st.system === "edison";
+    const gy = h - 62, small = w < 560;
+    x.strokeStyle = "#C9D0DC"; x.lineWidth = 2; x.beginPath(); x.moveTo(6, gy); x.lineTo(w - 6, gy); x.stroke();
+    const px = small ? 34 : 46, tx1 = w * 0.2, tx2 = w * 0.76, townX = w * 0.9;
+    // plant
+    x.fillStyle = "#DDE3EC"; x.strokeStyle = C.navy; x.lineWidth = 1.6;
+    x.fillRect(px - 26, gy - 44, 52, 44); x.strokeRect(px - 26, gy - 44, 52, 44);
+    x.fillRect(px + 8, gy - 74, 12, 30); x.strokeRect(px + 8, gy - 74, 12, 30);
+    x.fillStyle = "#fff"; x.beginPath(); x.arc(px - 6, gy - 22, 12, 0, 7); x.fill(); x.stroke();
+    label(x, "G", px - 6, gy - 21.5, { align: "center", col: C.navy, bold: true, px: 13 });
+    for (let k = 0; k < 3; k++) { const a = ((Bz.t * 0.25 + k / 3) % 1); x.globalAlpha = 0.35 * (1 - a); x.fillStyle = "#9AA3B2"; x.beginPath(); x.arc(px + 14 + a * 10, gy - 80 - a * 26, 5 + a * 7, 0, 7); x.fill(); x.globalAlpha = 1; }
+    label(x, ed ? "Edison station" : "Power plant", px - 26, gy + 14, { col: C.navy, bold: true, px: 12.5 });
+    label(x, "sends " + fPsent(st.P), px - 26, gy + 29, { px: 12 });
+    // towers
+    const hT = ed ? clamp(h * 0.26, 46, 80) : clamp(h * 0.47, 84, 150), x0 = ed ? px + 26 : tx1 + 20, x1 = ed ? townX - 44 : tx2 - 20, nT = small ? 3 : 4;
+    const tops = []; for (let i = 0; i < nT; i++) { const X = x0 + (x1 - x0) * (i + 0.5) / nT; tops.push(X); }
+    const yW = gy - hT + 6;
+    const pathPts = [[x0, ed ? gy - 30 : gy - 34]].concat(tops.map(X => [X, yW])).concat([[x1, ed ? gy - 22 : gy - 34]]);
+    const col = heatColor(r.lossPct), lw = 2 + Math.log10(st.copper) * 1.6;
+    function wirePoint(u) { const n = pathPts.length - 1, f = clamp(u, 0, 0.9999) * n, i = Math.floor(f), t = f - i, a = pathPts[i], b = pathPts[i + 1]; const sag = 9 * Math.sin(Math.PI * t); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + sag]; }
+    [0, 9].forEach(dy => { x.strokeStyle = col; x.lineWidth = lw; x.beginPath(); for (let k = 0; k <= 120; k++) { const p = wirePoint(k / 120); k ? x.lineTo(p[0], p[1] + dy) : x.moveTo(p[0], p[1] + dy); } x.stroke(); });
+    tops.forEach(X => { x.strokeStyle = C.navy; x.lineWidth = 2; x.beginPath(); x.moveTo(X, gy); x.lineTo(X, gy - hT); if (!ed) { x.moveTo(X - 10, gy); x.lineTo(X, gy - hT * 0.55); x.lineTo(X + 10, gy); } x.moveTo(X - 13, gy - hT + 6); x.lineTo(X + 13, gy - hT + 6); x.moveTo(X - 10, gy - hT + 15); x.lineTo(X + 10, gy - hT + 15); x.stroke(); });
+    // heat shimmer
+    const hot = clamp((Math.log10(Math.max(r.lossPct, 0.01)) - 0.2) / 1.8, 0, 1);
+    if (hot > 0) for (let k = 0; k < 14; k++) { const u = (k + 0.5) / 14, p = wirePoint(u), a = ((Bz.t * 0.6 + k * 0.37) % 1); x.globalAlpha = hot * 0.8 * (1 - a); x.strokeStyle = "#E8611F"; x.lineWidth = 1.6; x.beginPath(); for (let j = 0; j <= 14; j++) { const yy = p[1] - 6 - a * 24 - j * 1.3, xx = p[0] + Math.sin(j * 1.25 + k) * 2.2; j ? x.lineTo(xx, yy) : x.moveTo(xx, yy); } x.stroke(); x.globalAlpha = 1; }
+    // current dots
+    const nd = clamp(Math.round(2 + 2.2 * Math.log10(Math.max(r.I, 1))), 2, 16), rad = clamp(2 + 0.5 * Math.log10(Math.max(r.I, 1)), 2, 4.2);
+    if (r.ok) for (let k = 0; k < nd; k++) { const u = ((Bz.t * 0.12 + k / nd) % 1), p = wirePoint(u); x.fillStyle = "#fff"; x.beginPath(); x.arc(p[0], p[1], rad + 1.2, 0, 7); x.fill(); x.fillStyle = C.blue; x.beginPath(); x.arc(p[0], p[1], rad, 0, 7); x.fill(); }
+    // transformers
+    if (!ed) {
+      xfmr(x, tx1, gy - 24, 17); xfmr(x, tx2, gy - 24, 17);
+      x.strokeStyle = C.navy; x.lineWidth = 2; x.beginPath(); x.moveTo(px + 26, gy - 24); x.lineTo(tx1 - 17, gy - 24); x.moveTo(tx2 + 17, gy - 24); x.lineTo(townX - 44, gy - 24); x.stroke();
+      const up = r.V > G.GEN_V, same = r.V === G.GEN_V;
+      label(x, same ? "no change" : up ? "steps UP" : "steps down", tx1, gy + 14, { align: "center", col: C.navy, bold: true, px: 12.5 });
+      label(x, "20,000 V → " + comma(r.V) + " V", tx1, gy + 29, { align: "center", px: 12 });
+      if (!small) label(x, "turns " + ratioText(G.GEN_V, r.V), tx1, gy + 44, { align: "center", px: 12 });
+      label(x, "steps down", tx2, gy + 14, { align: "center", col: C.navy, bold: true, px: 12.5 });
+      label(x, "to 120 V for homes", tx2, gy + 29, { align: "center", px: 12 });
+      if (!small) label(x, "turns " + ratioText(r.V, 120), tx2, gy + 44, { align: "center", px: 12 });
+    } else label(x, "No transformers: the line itself runs at 120 V.", (x0 + x1) / 2, gy + 14, { align: "center", col: C.navy, bold: true, px: 12.5 });
+    // line labels
+    const mx = (x0 + x1) / 2, top = yW - 30;
+    label(x, st.miles + (st.miles === 1 ? " mile" : " miles") + " of line · " + txt(fR(r.R)), mx, Math.max(12, top - 16), { align: "center", col: C.navy, bold: true, px: 13 });
+    label(x, comma(r.V) + " V · " + txt(fI(r.I)) + (r.ok ? " · " + txt(fP(r.loss)) + " lost as heat" : ""), mx, Math.max(28, top), { align: "center", col: r.lossPct >= 10 ? C.red : C.gray, bold: r.lossPct >= 10, px: 12.5 });
+    // town
+    const cols = 4, rowsN = 3, hw = 17, hh = 13, lit = r.ok ? Math.round(cols * rowsN * r.delivered / st.P) : 0;
+    for (let i = 0; i < cols * rowsN; i++) {
+      const cxh = townX - 34 + (i % cols) * (hw + 5), cyh = gy - 14 - Math.floor(i / cols) * (hh + 12), on = i < lit;
+      x.fillStyle = "#DDE3EC"; x.strokeStyle = C.navy; x.lineWidth = 1.2; x.fillRect(cxh - hw / 2, cyh, hw, hh); x.strokeRect(cxh - hw / 2, cyh, hw, hh);
+      x.beginPath(); x.moveTo(cxh - hw / 2 - 2, cyh); x.lineTo(cxh, cyh - 8); x.lineTo(cxh + hw / 2 + 2, cyh); x.closePath(); x.fillStyle = "#8C93A0"; x.fill(); x.stroke();
+      x.fillStyle = on ? "#FFD34D" : "#5F6673"; x.fillRect(cxh - 4, cyh + 3.5, 8, 6);
+    }
+    label(x, "Town", townX + 34, gy + 14, { align: "right", col: C.navy, bold: true, px: 12.5 });
+    label(x, txt(fP(r.delivered)) + " arrives", townX + 34, gy + 29, { align: "right", col: C.blue, bold: true, px: 12.5 });
+    if (!r.ok) { const msg = "The wires would use more than everything sent. Nothing reaches the town."; font(x, 13.5, true); const tw = x.measureText(msg).width; x.fillStyle = "rgba(255,255,255,.92)"; rr(x, mx - tw / 2 - 10, gy - 52 - 14, tw + 20, 28, 6); x.fill(); x.strokeStyle = C.red; x.lineWidth = 1.5; x.stroke(); label(x, msg, mx, gy - 52, { align: "center", col: C.red, bold: true, px: 13.5 }); }
+  }
+  function drawB2() {
+    if (!RB) return;
+    const st = RB.st, r = RB.r;
+    const curve = s => { const pts = []; for (let k = 0; k <= 160; k++) { const V = Math.pow(10, 2 + 4 * k / 160); pts.push([V, G.lossPctAt(V, s)]); } return pts; };
+    const curves = pinsB.map(p => ({ pts: curve(p.st), col: "#9AA3B2", w: 2, tag: String(p.n), at: 0.45 + 0.03 * p.n }));
+    curves.push({ pts: curve(st), col: C.blue, w: 3 });
+    graph($("cv-b2"), { mr: 30, logx: true, xmin: 100, xmax: 1e6, ymax: 100, ysuf: "%", yt: [0, 25, 50, 75, 100],
+      xt: [[100, "100"], [1000, "1,000"], [1e4, "10,000"], [1e5, "100,000"], [1e6, "1 million"]], xlabel: "Line voltage (V)", ylabel: "Lost in the wires",
+      curves, dot: { x: r.V, y: r.lossPct, t: "you are here: " + fPct(r.lossPct) + "% lost" },
+      legend: pinsB.length ? [["now: " + bDescribe(), C.blue]].concat(pinsB.map(p => [p.n + ": " + p.label, C.gray])) : null });
+  }
+  function drawB3() {
+    if (!RB) return; const st = RB.st, r = RB.r;
+    bar($("cv-b3"), st.P, [{ t: "delivered to the town", v: r.delivered, c: C.blue, vt: txt(fP(r.delivered)) }, { t: "lost as heat in the wires", v: r.loss, c: C.amber, vt: txt(fP(r.loss)) }], "Sent by the plant: " + fPsent(st.P));
+  }
+
+  // ================================================================ TAB 3 scene
+  const Cz = { t: 0 };
+  function drawC(x, w, h) {
+    x.clearRect(0, 0, w, h);
+    const r = RC, s = S.c, sc = clamp((h - 120) / 44, 2.6, 4.2);
+    const cx = w * (w > 620 ? 0.4 : 0.44), yp = h - 64, padW = Math.min(330, w * 0.6), phW = padW * 0.62;
+    const dc = s.src === "dc", f = dc ? 0 : s.src === "ac60" ? 0.7 : 2.4, osc = dc ? 1 : Math.sin(Cz.t * 2 * Math.PI * f), mag = dc ? 1 : Math.abs(osc);
+    const phx = cx + s.offset * sc, phy = yp - s.gap * sc;   // bottom of the phone
+    // field lines: each loop rises through the middle of the pad's coil and returns outside it.
+    // A loop is drawn in blue when it passes up through the phone's coil and comes back down outside it.
+    const cR = padW * 0.2, cRph = cR * 0.9, coilY = phy - 5.5, baseY = yp + 8, NL = 8;
+    for (let i = NL; i >= 1; i--) {
+      const a = cR * (0.2 + 0.097 * i), b = 12 + 2.1 * i * i * (sc / 4.09);
+      [-1, 1].forEach(d => {
+        const hh = baseY - coilY; let linked = false;
+        if (hh < b) { const dx = a * Math.sqrt(1 - (hh / b) * (hh / b)), xin = cx + d * (cR - dx), xout = cx + d * (cR + dx); linked = Math.abs(xin - phx) < cRph && Math.abs(xout - phx) > cRph; }
+        const colr = linked ? "rgba(46,134,171," + (0.3 + 0.7 * mag) + ")" : "rgba(140,147,160," + (0.3 + 0.4 * mag) + ")";
+        x.lineWidth = linked ? 2.2 : 1.3; x.strokeStyle = colr;
+        x.beginPath(); x.ellipse(cx + d * cR, baseY, a, b, 0, Math.PI, 2 * Math.PI); x.stroke();
+        if (mag > 0.15 && i % 2 === 0) { const up = osc >= 0, th = d < 0 ? -0.62 : Math.PI + 0.62, hx = cx + d * cR + a * Math.cos(th), hy = baseY + b * Math.sin(th); head(x, hx, hy + (up ? -4 : 4), up ? -Math.PI / 2 : Math.PI / 2, colr, linked ? 8 : 6); }
+      });
+    }
+    // pad
+    const lostGlow = clamp(r.lost / 10, 0, 1);
+    const gr = x.createRadialGradient(cx, yp + 30, 10, cx, yp + 30, padW * 0.7); gr.addColorStop(0, "rgba(232,97,31," + 0.35 * lostGlow + ")"); gr.addColorStop(1, "rgba(232,97,31,0)"); x.fillStyle = gr; x.fillRect(cx - padW, yp, padW * 2, 70);
+    x.fillStyle = "#DDE3EC"; rr(x, cx - padW / 2, yp, padW, 30, 10); x.fill(); x.strokeStyle = C.navy; x.lineWidth = 1.6; x.stroke();
+    for (let k = 0; k < 5; k++) [-1, 1].forEach(d => { x.fillStyle = C.copper; x.beginPath(); x.arc(cx + d * (cR - 16 + k * 8), yp + 10, 3.2, 0, 7); x.fill(); });
+    label(x, "charging pad (coil inside)", cx, yp + 44, { align: "center", col: C.navy, bold: true, px: 12.5 });
+    label(x, dc ? "steady current: steady magnetism" : (s.src === "ac60" ? "AC: 60 cycles a second" : "AC: 140,000 cycles a second"), cx, yp + 58, { align: "center", px: 12 });
+    // phone
+    x.fillStyle = C.navy; rr(x, phx - phW / 2, phy - 18, phW, 18, 6); x.fill();
+    for (let k = 0; k < 4; k++) [-1, 1].forEach(d => { x.fillStyle = C.amber; x.beginPath(); x.arc(phx + d * (cRph - 12 + k * 8), phy - 5.5, 2.8, 0, 7); x.fill(); });
+    // status card above the phone
+    const cardW = 150, cardX = clamp(phx - cardW / 2, 4, w - cardW - 4), cardY = Math.max(4, phy - 18 - 44);
+    x.fillStyle = "#fff"; rr(x, cardX, cardY, cardW, 34, 8); x.fill(); x.strokeStyle = r.charging ? C.green : "#9AA3B2"; x.lineWidth = 1.8; x.stroke();
+    const bxx = cardX + 10, byy = cardY + 10; x.strokeStyle = C.navy; x.lineWidth = 1.5; x.strokeRect(bxx, byy, 26, 14); x.fillStyle = C.navy; x.fillRect(bxx + 26, byy + 4, 3, 6);
+    if (r.charging) { const fill = ((Cz.t * (0.25 + r.Pout / 10)) % 1); x.fillStyle = C.green; x.fillRect(bxx + 2, byy + 2, 22 * (0.25 + 0.75 * fill), 10); }
+    label(x, r.charging ? "Charging " + r.Pout.toFixed(1) + " W" : "Not charging", cardX + 46, cardY + 17, { col: r.charging ? C.green : C.gray, bold: true, px: 13 });
+    // dimensions
+    const dx = cx + padW / 2 + 18;
+    x.strokeStyle = C.gray; x.lineWidth = 1; x.beginPath(); x.moveTo(dx - 6, yp); x.lineTo(dx + 6, yp); x.moveTo(dx - 6, phy); x.lineTo(dx + 6, phy); x.moveTo(dx, yp); x.lineTo(dx, phy); x.stroke();
+    label(x, "gap " + s.gap + " mm", dx + 10, (yp + phy) / 2, { col: C.navy, bold: true, px: 12.5 });
+    if (s.offset > 0) { x.setLineDash([3, 3]); x.strokeStyle = C.gray; x.beginPath(); x.moveTo(cx, yp - 2); x.lineTo(cx, yp + 30); x.moveTo(phx, phy); x.lineTo(phx, yp + 30); x.stroke(); x.setLineDash([]);
+      label(x, s.offset + " mm off-center", (cx + phx) / 2, yp + 22, { align: "center", col: C.navy, bold: true, px: 11.5, bg: true }); }
+    // legend
+    if (w > 620) { const lx = w - 232, ly = 16; x.strokeStyle = C.blue; x.lineWidth = 2.2; x.beginPath(); x.moveTo(lx, ly); x.lineTo(lx + 22, ly); x.stroke(); label(x, "magnetism through the phone's coil", lx + 28, ly, { px: 11.5 });
+      x.strokeStyle = "#9AA3B2"; x.lineWidth = 1.3; x.beginPath(); x.moveTo(lx, ly + 16); x.lineTo(lx + 22, ly + 16); x.stroke(); label(x, "magnetism that misses it", lx + 28, ly + 16, { px: 11.5 }); }
+  }
+  function drawC2() {
+    if (!RC) return; const s = S.c;
+    const curve = st => { const pts = []; for (let g = 2; g <= 40; g += 0.5) pts.push([g, G.wireless({ src: st.src, gap: g, offset: st.offset }).Pout]); return pts; };
+    const curves = pinsC.map(p => ({ pts: curve(p.st), col: "#9AA3B2", w: 2, tag: String(p.n), at: 0.12 + 0.05 * p.n }));
+    curves.push({ pts: curve(s), col: C.blue, w: 3 });
+    graph($("cv-c2"), { xmin: 0, xmax: 40, ymax: 8, yt: [0, 2, 4, 6, 8], xt: [0, 10, 20, 30, 40].map(v => [v, String(v)]), xlabel: "Gap above the pad (mm)", ylabel: "Phone receives (W)",
+      curves, dot: { x: s.gap, y: RC.Pout, t: "you are here: " + RC.Pout.toFixed(2) + " W" }, hlines: [{ y: G.W.need, t: "needs 2.5 W to charge", col: C.green }],
+      legend: pinsC.length ? [["now: " + cDescribe(), C.blue]].concat(pinsC.map(p => [p.n + ": " + p.label, C.gray])) : null });
+  }
+  function drawC3() {
+    if (!RC) return;
+    bar($("cv-c3"), 10, [{ t: "received by the phone", v: RC.Pout, c: C.blue, vt: RC.Pout.toFixed(2) + " W" }, { t: "lost as heat", v: RC.lost, c: C.amber, vt: RC.lost.toFixed(2) + " W" }], "Drawn by the pad: 10 W");
+  }
+
+  // ================================================================ animation loop
+  let last = 0;
+  function frame(t) {
+    const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t;
+    if (!document.hidden) {
+      const run = !paused && !reduce;
+      if (tab === 1 && RA) { if (run || (S.a.src === "dc")) stepA(run ? dt : 0.016); const f = fit($("cv-a")); drawA(f.x, f.w, f.h); drawA2(); }
+      if (tab === 2 && RB) { if (run) Bz.t += dt; const f = fit($("cv-b")); drawB(f.x, f.w, f.h); }
+      if (tab === 3 && RC) { if (run) Cz.t += dt; const f = fit($("cv-c")); drawC(f.x, f.w, f.h); }
+    }
+    requestAnimationFrame(frame);
+  }
+  let rT = null;
+  const redraw = () => { clearTimeout(rT); rT = setTimeout(update, 60); };
+  window.addEventListener("resize", redraw);
+  if (window.ResizeObserver) new ResizeObserver(redraw).observe(document.body);
+  // test hook: lets the worksheet key and screenshots set a state directly
+  window.PLL = { set: (n, patch) => { $("tab-" + n).click(); Object.assign(S["abc"[n - 1]], patch); update(); }, state: () => copy(S) };
+  update();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
