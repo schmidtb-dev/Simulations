@@ -1,0 +1,1777 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cell as a Power Plant</title>
+<meta name="description" content="Interactive lab: the mitochondrion as an electric circuit. The electron transport chain is the battery, the proton gradient is the voltage, and ATP synthase is the turbine.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: navy bar on top; lab bench = play area + meters + graphs | control panel | question panel (PhET-style). */
+:root{
+  --navy:#1b2f4e; --navy-2:#2b4874; --navy-soft:#e7edf6;
+  --ink:#16202d; --muted:#4f5c6f; --line:#d3dce8; --panel:#ffffff; --bg:#edf2f7;
+  --amber:#e08a00; --amber-ink:#8a5300; --amber-soft:#fff3dc;
+  --good:#17804a; --good-soft:#e5f6ec; --bad:#b93b0e; --bad-soft:#fdece5;
+  --h:#e8452c; --e:#1aa6d9; --atp:#1f9d55; --heat:#e4572e; --o2:#2a6fdb; --vcol:#5b3fa8; --fuel:#b07d00;
+  --phys:#2a6fdb; --bio:#1f8a4c; --chem:#b4407a;
+  --font-body:'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display:'Space Grotesk', 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono:'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14.5px/1.45 var(--font-body)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #f2b544;outline-offset:2px}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+sub,sup{line-height:0}
+
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:560px}
+
+/* ---------- top bar ---------- */
+.topbar{flex:none;background:var(--navy);color:#fff;display:flex;align-items:center;gap:14px;
+  padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand svg{flex:none}
+.brand > div{min-width:0;overflow:hidden}
+.brand b{overflow:hidden;text-overflow:ellipsis}
+.brand b{font-family:var(--font-display);font-size:18px;letter-spacing:.01em;display:block;line-height:1.1;white-space:nowrap}
+.brand small{display:block;font-size:11px;color:#b9c8de;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.spacer{flex:1}
+.tbtn{border:1.5px solid rgba(255,255,255,.28);background:transparent;color:#fff;border-radius:9px;padding:5px 11px;font-size:13px;font-weight:500}
+.tbtn:hover{background:rgba(255,255,255,.1)}
+.who{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border-radius:999px;padding:4px 12px 4px 10px;font-size:13px;max-width:44vw}
+.who .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who .dot{width:9px;height:9px;border-radius:50%;background:#9aa8bd;flex:none;box-shadow:0 0 0 3px rgba(255,255,255,.08)}
+.who .dot.ok{background:#4cc27f}.who .dot.busy{background:#f2b544}.who .dot.err{background:#ff7a59}
+.who .qc{font-family:var(--font-mono);font-size:12px;color:#c9d6ea;border-left:1px solid rgba(255,255,255,.2);padding-left:8px}
+
+/* ---------- bench ---------- */
+.bench{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 240px 322px;gap:12px;padding:12px}
+.center{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;min-height:0;overflow:auto}
+
+/* meters */
+.meters{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.meter{background:#fff;border:1px solid var(--line);border-radius:12px;padding:7px 10px 8px;position:relative;min-width:0;border-top:3px solid var(--c)}
+.mlabel{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:40px}
+.mval{font-family:var(--font-mono);font-size:21px;font-weight:600;line-height:1.15;color:var(--ink);white-space:nowrap}
+.mval small{font-size:12px;font-weight:500;color:var(--muted);margin-left:4px}
+.msub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rel{position:absolute;top:6px;right:7px;font-family:var(--font-mono);font-size:10.5px;font-weight:600;border-radius:6px;padding:1px 5px;background:#eef2f7;color:var(--muted)}
+.rel.up{background:#fdece5;color:#a53a12}.rel.dn{background:#e7eefb;color:#2753a3}.rel.zero{background:#2b2f36;color:#fff}
+.mbar{height:4px;background:#e8edf4;border-radius:9px;margin:3px 0 2px;overflow:hidden}
+.mbar i{display:block;height:100%;width:0;background:var(--c);border-radius:9px;transition:width .2s}
+
+/* stage */
+.stage-wrap{position:relative;flex:1;min-height:250px;border-radius:14px;overflow:hidden;background:#0b1830;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 6px 20px rgba(27,47,78,.18)}
+.stage-wrap canvas{position:absolute;left:0;top:0;right:0;bottom:40px;width:100%;height:calc(100% - 40px);display:block}
+.viewsw{position:absolute;top:10px;left:10px;display:flex;background:rgba(8,16,32,.72);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:3px;gap:2px;backdrop-filter:blur(6px)}
+.viewsw button{border:0;background:transparent;color:#cdd9ec;border-radius:7px;padding:5px 11px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.viewsw button[aria-checked="true"]{background:#fff;color:var(--navy)}
+.viewsw button:not([aria-checked="true"]):hover{background:rgba(255,255,255,.1);color:#fff}
+.capbar{position:absolute;left:0;right:0;bottom:0;height:40px;background:#08101f;border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:12px;padding:0 12px}
+.caption{flex:1;min-width:0;color:#e3ebf7;font-size:12.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.caption b{color:#ffd27a}
+.capbar.warn{background:#2a1208;border-top-color:rgba(255,138,61,.45)}
+.clock{flex:none;color:#9fb2cf;font-size:12px}
+
+/* graphs */
+.graphs{flex:none;height:148px;background:#fff;border:1px solid var(--line);border-radius:14px;position:relative;overflow:hidden}
+.graphs canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* controls */
+.controls{padding:12px 14px 14px;display:flex;flex-direction:column;gap:14px}
+.controls h2{margin:0 0 8px;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--navy);font-weight:700}
+.sl{margin-bottom:12px}
+.sl:last-child{margin-bottom:2px}
+.slhead{display:flex;align-items:center;gap:7px;margin-bottom:2px}
+.slhead label{font-weight:600;font-size:14px;flex:1}
+.ico{width:18px;height:18px;flex:none;border-radius:5px;display:grid;place-items:center;font-size:10px;font-weight:700;color:#fff}
+.ico.glc{background:#c99200}.ico.o2{background:var(--o2)}.ico.unc{background:#8a8f1f}
+.slval{display:flex;align-items:center;gap:3px}
+.slval output{font-family:var(--font-mono);font-size:13px;font-weight:600;min-width:62px;text-align:center;background:var(--navy-soft);border-radius:6px;padding:1px 4px}
+.stepb{width:22px;height:22px;border-radius:6px;border:1px solid var(--line);background:#fff;font-weight:700;line-height:1;padding:0;color:var(--navy)}
+.stepb:hover{background:var(--navy-soft)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:9px;background:linear-gradient(90deg,var(--navy-2) 0 var(--p,50%),#d8e0ea var(--p,50%) 100%)}
+input[type=range]::-moz-range-track{height:6px;border-radius:9px;background:#d8e0ea}
+input[type=range]::-moz-range-progress{height:6px;border-radius:9px;background:var(--navy-2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:24px;margin-top:-9px;border-radius:5px;border:1.5px solid #1b2f4e;background:linear-gradient(#fff,#dfe7f2);box-shadow:0 2px 4px rgba(0,0,0,.18)}
+input[type=range]::-moz-range-thumb{width:14px;height:22px;border-radius:5px;border:1.5px solid #1b2f4e;background:linear-gradient(#fff,#dfe7f2)}
+.ticks{position:relative;height:16px;font-size:10.5px;color:var(--muted);margin:0 8px}
+.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.ticks span::before{content:"";position:absolute;left:50%;top:-5px;width:1px;height:4px;background:#9aa8bd}
+.ticks span.l{transform:none}.ticks span.l::before{left:0}
+.ticks span.r{transform:translateX(-100%)}.ticks span.r::before{left:auto;right:0}
+.ticks .norm{color:var(--amber-ink);font-weight:600}
+.ticks .norm::before{background:var(--amber);height:5px;width:2px}
+.chk{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:13.5px;cursor:pointer}
+.chk input{width:16px;height:16px;accent-color:var(--navy-2);margin:0}
+.chk i{width:10px;height:10px;border-radius:50%;flex:none}
+.timebar{display:flex;align-items:center;gap:8px}
+.round{width:42px;height:42px;border-radius:50%;border:0;background:var(--navy);color:#fff;display:grid;place-items:center;box-shadow:0 2px 6px rgba(27,47,78,.25)}
+.round.sm{width:34px;height:34px;background:#fff;color:var(--navy);border:1.5px solid var(--line);box-shadow:none}
+.round:hover{filter:brightness(1.12)}
+.speed{display:flex;border:1.5px solid var(--line);border-radius:9px;overflow:hidden;margin-left:auto}
+.speed button{border:0;background:#fff;padding:4px 8px;font-size:12px;font-weight:600;color:var(--muted)}
+.speed button[aria-checked="true"]{background:var(--navy);color:#fff}
+.resetbtn{display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;background:#f08a24;color:#fff;font-weight:700;padding:9px 12px;box-shadow:0 2px 6px rgba(224,138,0,.35)}
+.resetbtn:hover{filter:brightness(1.07)}
+.key{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12.5px;color:var(--muted)}
+.key span{display:flex;align-items:center;gap:6px}
+.key i{width:11px;height:11px;border-radius:50%;flex:none;box-shadow:0 0 6px currentColor}
+
+/* question panel */
+.qpanel{display:flex;flex-direction:column;overflow:hidden}
+.qhead{flex:none;padding:12px 14px 8px;border-bottom:1px solid var(--line)}
+.qtop{display:flex;align-items:baseline;gap:8px}
+.qtop h2{margin:0;font-family:var(--font-display);font-size:17px;color:var(--navy);flex:1}
+.qtop .mono{font-size:12.5px;color:var(--muted)}
+.prog{height:6px;border-radius:9px;background:#e3e9f1;overflow:hidden;margin:7px 0 8px}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--good),#4cc27f);border-radius:9px;transition:width .3s}
+.qdots{display:flex;flex-wrap:wrap;gap:4px}
+.qdot{width:21px;height:21px;border-radius:6px;border:1.5px solid var(--line);background:#fff;font:600 10.5px var(--font-mono);color:var(--muted);padding:0;display:grid;place-items:center}
+.qdot:disabled{opacity:.45;cursor:default}
+.qdot.c{background:var(--good-soft);border-color:#9fd5b5;color:var(--good)}
+.qdot.x{background:var(--bad-soft);border-color:#f0b9a5;color:var(--bad)}
+.qdot.w{background:var(--amber-soft);border-color:#f2cf8c;color:var(--amber-ink)}
+.qdot.cur{border-color:var(--navy);box-shadow:0 0 0 2px rgba(27,47,78,.2);color:var(--navy)}
+.qbody{flex:1;overflow:auto;padding:12px 14px 16px}
+.qpart{font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--amber-ink)}
+.qmeta{display:flex;align-items:center;gap:6px;margin:3px 0 8px;flex-wrap:wrap}
+.qmeta .qn{font-family:var(--font-display);font-weight:700;font-size:16px;color:var(--navy);margin-right:2px}
+.subj{font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;color:#fff}
+.subj.phys{background:var(--phys)}.subj.bio{background:var(--bio)}.subj.chem{background:var(--chem)}
+.task{display:flex;gap:9px;align-items:flex-start;background:var(--amber-soft);border:1px solid #f2cf8c;border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:13.5px}
+.task .tick{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid #d9a441;background:#fff;margin-top:1px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700}
+.task.done{background:var(--good-soft);border-color:#9fd5b5}
+.task.done .tick{background:var(--good);border-color:var(--good)}
+.task.done .tick::after{content:"✓"}
+.task .tlbl{font-weight:700;color:var(--amber-ink)}
+.task.done .tlbl{color:var(--good)}
+.qtext{margin:0 0 10px;font-size:14.5px}
+.choices{display:grid;gap:6px;margin-bottom:10px}
+.choice{display:flex;gap:9px;align-items:flex-start;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;cursor:pointer;font-size:14px;line-height:1.35}
+.choice:hover{border-color:#9fb2cf}
+.choice input{margin:2px 0 0;accent-color:var(--navy-2);flex:none}
+.choice.sel{border-color:var(--navy-2);background:#f4f7fc}
+.choice.wrong{border-color:#f0b9a5;background:var(--bad-soft);color:#7a2a0c;cursor:default}
+.choice.right{border-color:#7cc79c;background:var(--good-soft);color:#0f5a33}
+.choice.dim{opacity:.55;cursor:default}
+.numrow{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.numrow input{width:140px;border:1.5px solid var(--line);border-radius:9px;padding:7px 10px;font-family:var(--font-mono);font-size:15px;background:#fff}
+.numrow input:focus{border-color:var(--navy-2);outline:none;box-shadow:0 0 0 3px rgba(43,72,116,.15)}
+.numrow .unit{font-weight:600;color:var(--muted)}
+textarea.cer{width:100%;min-height:150px;border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;font-size:14px;line-height:1.45;resize:vertical;background:#fff}
+textarea.cer:focus{border-color:var(--navy-2);outline:none;box-shadow:0 0 0 3px rgba(43,72,116,.15)}
+.wc{font-size:12px;color:var(--muted);margin:3px 0 10px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:1.5px solid var(--navy);background:#fff;color:var(--navy);border-radius:9px;padding:7px 14px;font-weight:600;font-size:14px}
+.btn.solid{background:var(--navy);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:not(:disabled):hover{filter:brightness(1.1)}
+.btn.amber{background:var(--amber);border-color:var(--amber);color:#fff}
+.fb{border-radius:10px;padding:9px 11px;margin:10px 0 0;font-size:13.5px;line-height:1.45}
+.fb.ok{background:var(--good-soft);border:1px solid #9fd5b5;color:#0f5a33}
+.fb.no{background:var(--bad-soft);border:1px solid #f0b9a5;color:#7a2a0c}
+.fb.info{background:var(--navy-soft);border:1px solid #c6d3e6;color:#203554}
+.fb.warn{background:var(--amber-soft);border:1px solid #f2cf8c;color:#6b4100}
+.fb b{font-weight:700}
+.hist{margin-top:10px;font-size:12.5px;color:var(--muted)}
+.hist span{display:inline-block;border-radius:6px;padding:1px 6px;margin:2px 3px 0 0;font-family:var(--font-mono)}
+.hist .h-ok{background:var(--good-soft);color:var(--good)}.hist .h-no{background:var(--bad-soft);color:var(--bad)}
+.syncline{flex:none;border-top:1px solid var(--line);padding:7px 14px;font-size:12px;color:var(--muted);display:flex;gap:7px;align-items:center;background:#fafcfe}
+.syncline .dot{width:8px;height:8px;border-radius:50%;background:#9aa8bd;flex:none}
+.syncline .dot.ok{background:#2fae67}.syncline .dot.busy{background:#e0a020}.syncline .dot.err{background:#e2552e}
+.donecard{text-align:center;padding:10px 4px}
+.donecard h3{font-family:var(--font-display);font-size:22px;color:var(--navy);margin:6px 0}
+.donecard .big{font-family:var(--font-mono);font-size:30px;font-weight:600;color:var(--good)}
+.donetbl{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:12px;text-align:left}
+.donetbl td{padding:4px 6px;border-bottom:1px solid #edf1f6}
+.donetbl td:last-child{text-align:right;font-family:var(--font-mono);white-space:nowrap}
+
+/* modals */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(10,20,38,.55);backdrop-filter:blur(5px);display:grid;place-items:center;padding:16px;overflow:auto}
+.wcard{background:#fff;border-radius:18px;max-width:860px;width:100%;display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.1fr);overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.wart{background:radial-gradient(120% 90% at 30% 20%,#2c4f86 0%,#13284a 55%,#0b1830 100%);color:#fff;padding:22px;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.wart svg{width:100%;height:auto}
+.wmap{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13px}
+.wmap li{display:flex;gap:8px;align-items:center}
+.wmap i{width:10px;height:10px;border-radius:50%;flex:none}
+.wbody{padding:24px 26px 22px}
+.kick{font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--amber-ink)}
+.wbody h1{font-family:var(--font-display);font-size:34px;line-height:1.05;margin:6px 0 10px;color:var(--navy)}
+.wbody p{margin:0 0 10px;color:#2a3646}
+.field{display:grid;gap:4px;margin-bottom:10px}
+.field label{font-weight:600;font-size:13.5px}
+.field input{border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;font-size:15px}
+.field input:focus{border-color:var(--navy-2);outline:none;box-shadow:0 0 0 3px rgba(43,72,116,.15)}
+.frow{display:grid;grid-template-columns:1fr 110px;gap:10px}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin:2px 0 6px}
+.fine{font-size:12.5px;color:var(--muted);margin-top:12px!important}
+.notescard{background:#fff;border-radius:16px;max-width:680px;width:100%;padding:22px 24px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.notescard h2{font-family:var(--font-display);color:var(--navy);margin:0 0 10px}
+.notescard table{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0 12px}
+.notescard td{padding:5px 8px;border-bottom:1px solid #edf1f6;vertical-align:top}
+.notescard td:first-child{font-weight:600;white-space:nowrap}
+.notescard ul{margin:6px 0 10px;padding-left:20px;font-size:13.5px}
+
+/* responsive */
+@media (max-width:1200px){
+  .app{height:auto;min-height:100vh}
+  .bench{grid-template-columns:minmax(0,1fr) 240px;grid-auto-rows:auto}
+  .center{min-height:640px}
+  .qpanel{grid-column:1/-1;max-height:none}
+  .qbody{overflow:visible}
+  .stage-wrap{min-height:400px}
+}
+@media (max-width:760px){
+  .bench{grid-template-columns:1fr;padding:10px}
+  .center{min-height:0}
+  .meters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .meter:last-child{grid-column:1/-1}
+  .stage-wrap{min-height:300px;flex:none;height:62vw}
+  .graphs{height:230px}
+  .wcard{grid-template-columns:1fr}
+  .wart{display:none}
+  .brand small{display:none}
+  .caption{font-size:11.5px}
+  #notesBtn{display:none}
+  .who .qc{display:none}
+  .who{max-width:48vw;flex:none}
+  .brand b{font-size:15px}
+}
+@media (max-height:700px) and (min-width:1201px){
+  .graphs{height:126px}
+  .mval{font-size:19px}
+  .meter{padding:5px 9px 6px}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<header class="topbar">
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
+      <defs><linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb35c"/><stop offset="1" stop-color="#e0631c"/></linearGradient></defs>
+      <ellipse cx="20" cy="20" rx="17" ry="11" fill="url(#bg1)" transform="rotate(-25 20 20)"/>
+      <path d="M8 24c3-6 4 4 7-3s4 5 7-2 4 4 7-2 3 3 4 1" fill="none" stroke="#fff3dc" stroke-width="2" stroke-linecap="round" transform="rotate(-25 20 20)"/>
+      <path d="M22 6l-7 15h6l-3 13 10-17h-6l4-11z" fill="#fff" stroke="#1b2f4e" stroke-width="1.4" stroke-linejoin="round"/>
+    </svg>
+    <div><b>Cell as a Power Plant</b><small>Physics · Biology · Chemistry</small></div>
+  </div>
+  <div class="spacer"></div>
+  <button class="tbtn" id="notesBtn" type="button">Model notes</button>
+  <div class="who" id="who" hidden title="Your answers are sent to your teacher as you work"><span class="dot" id="whoDot"></span><span class="nm" id="whoName"></span><span class="qc" id="whoQ"></span></div>
+</header>
+
+<main class="bench">
+  <section class="center" aria-label="Simulation">
+    <div class="meters" id="meters">
+      <div class="meter" style="--c:var(--vcol)"><span class="rel" id="r-V">100%</span><div class="mlabel" title="Membrane potential, the voltage across the inner membrane">Δp voltage</div><div class="mval"><span id="m-V">—</span><small>mV</small></div><div class="mbar"><i id="b-V"></i></div><div class="msub" id="s-V">turbine needs 140 mV</div></div>
+      <div class="meter" style="--c:var(--e)"><span class="rel" id="r-I">100%</span><div class="mlabel" title="Proton current pumped by the electron transport chain">ETC current</div><div class="mval"><span id="m-I">—</span><small>pA</small></div><div class="mbar"><i id="b-I"></i></div><div class="msub" id="s-I">O₂ use —</div></div>
+      <div class="meter" style="--c:var(--atp)"><span class="rel" id="r-A">100%</span><div class="mlabel">ATP output</div><div class="mval"><span id="m-A">—</span><small>million/s</small></div><div class="mbar"><i id="b-A"></i></div><div class="msub" id="s-A">—</div></div>
+      <div class="meter" style="--c:var(--heat)"><span class="rel" id="r-H">100%</span><div class="mlabel" title="Heat released by the mitochondria of one cell">Heat output</div><div class="mval"><span id="m-H">—</span><small>pW</small></div><div class="mbar"><i id="b-H"></i></div><div class="msub" id="s-H">—</div></div>
+      <div class="meter" style="--c:var(--fuel)"><span class="rel" id="r-G">100%</span><div class="mlabel" title="Glucose used by one cell">Glucose use</div><div class="mval"><span id="m-G">—</span><small>million/s</small></div><div class="mbar"><i id="b-G"></i></div><div class="msub" id="s-G">—</div></div>
+    </div>
+    <div class="stage-wrap" id="stageWrap">
+      <canvas id="stage" role="img" aria-label="Animated cross-section of the inner mitochondrial membrane showing the electron transport chain pumping protons and ATP synthase turning like a turbine"></canvas>
+      <div class="viewsw" role="radiogroup" aria-label="View">
+        <button type="button" role="radio" aria-checked="true" data-view="mito">Mitochondrion</button>
+        <button type="button" role="radio" aria-checked="false" data-view="circuit">Circuit model</button>
+      </div>
+      <div class="capbar" id="capbar"><div class="clock mono" id="clock">t = 0.0 s</div><div class="caption" id="caption" aria-live="polite"></div></div>
+    </div>
+    <div class="graphs"><canvas id="graph" role="img" aria-label="Graphs of membrane potential, ETC current, ATP output and heat over the last 60 seconds"></canvas></div>
+  </section>
+
+  <aside class="controls panel" aria-label="Controls">
+    <div>
+      <h2>Cell conditions</h2>
+      <div class="sl">
+        <div class="slhead"><span class="ico glc">G</span><label for="sG">Glucose</label><span class="slval"><button type="button" class="stepb" data-k="G" data-d="-0.1" aria-label="Decrease glucose">−</button><output id="oG" for="sG">5.0 mM</output><button type="button" class="stepb" data-k="G" data-d="0.1" aria-label="Increase glucose">+</button></span></div>
+        <input type="range" id="sG" data-k="G" min="0" max="10" step="0.1" value="5">
+        <div class="ticks"><span class="l" style="left:0%">0</span><span class="norm" style="left:50%">5 normal</span><span class="r" style="left:100%">10</span></div>
+      </div>
+      <div class="sl">
+        <div class="slhead"><span class="ico o2">O₂</span><label for="sO2">Oxygen</label><span class="slval"><button type="button" class="stepb" data-k="O2" data-d="-1" aria-label="Decrease oxygen">−</button><output id="oO2" for="sO2">100 %</output><button type="button" class="stepb" data-k="O2" data-d="1" aria-label="Increase oxygen">+</button></span></div>
+        <input type="range" id="sO2" data-k="O2" min="0" max="100" step="1" value="100">
+        <div class="ticks"><span class="l" style="left:0%">0</span><span style="left:50%">50</span><span class="norm r" style="left:100%">normal 100</span></div>
+      </div>
+      <div class="sl">
+        <div class="slhead"><span class="ico unc">U</span><label for="sU" title="An uncoupler such as DNP (2,4-dinitrophenol) carries H⁺ across the membrane">Uncoupler</label><span class="slval"><button type="button" class="stepb" data-k="unc" data-d="-0.5" aria-label="Decrease uncoupler">−</button><output id="oU" for="sU">0.0 µM</output><button type="button" class="stepb" data-k="unc" data-d="0.5" aria-label="Increase uncoupler">+</button></span></div>
+        <input type="range" id="sU" data-k="unc" min="0" max="25" step="0.5" value="0">
+        <div class="ticks"><span class="norm l" style="left:0%">0 normal</span><span style="left:40%">10</span><span style="left:80%">20</span><span class="r" style="left:100%">25</span></div>
+      </div>
+    </div>
+    <div>
+      <h2>Show</h2>
+      <label class="chk"><input type="checkbox" id="cLabels" checked> Labels</label>
+      <label class="chk"><input type="checkbox" id="cElec" checked> <i style="background:#5fd3ff"></i> Electrons</label>
+      <label class="chk"><input type="checkbox" id="cProt" checked> <i style="background:#ff5a3c"></i> Proton flow</label>
+      <label class="chk"><input type="checkbox" id="cHeat" checked> <i style="background:#ff9a3d"></i> Heat</label>
+    </div>
+    <div>
+      <h2>Time</h2>
+      <div class="timebar">
+        <button type="button" class="round" id="playBtn" aria-label="Pause"><svg width="16" height="16" viewBox="0 0 16 16" id="playIco"><rect x="3" y="2" width="3.6" height="12" rx="1" fill="#fff"/><rect x="9.4" y="2" width="3.6" height="12" rx="1" fill="#fff"/></svg></button>
+        <button type="button" class="round sm" id="stepBtn" aria-label="Step forward 0.1 s"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l7 5-7 5z" fill="#1b2f4e"/><rect x="10" y="2" width="2.4" height="10" rx="1" fill="#1b2f4e"/></svg></button>
+        <div class="speed" role="radiogroup" aria-label="Speed">
+          <button type="button" role="radio" aria-checked="false" data-sp="0.25">Slow</button>
+          <button type="button" role="radio" aria-checked="true" data-sp="1" aria-label="Normal speed">1×</button>
+          <button type="button" role="radio" aria-checked="false" data-sp="4">Fast</button>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="resetbtn" id="resetBtn"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.8-4.1" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M12.6 1.2v3.6H9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Reset all</button>
+    <div>
+      <h2>Key</h2>
+      <div class="key">
+        <span><i style="color:#ff5a3c;background:#ff5a3c"></i>H⁺ proton</span>
+        <span><i style="color:#5fd3ff;background:#5fd3ff"></i>e⁻ electron</span>
+        <span><i style="color:#34d27a;background:#34d27a"></i>ATP</span>
+        <span><i style="color:#8fc1ff;background:#8fc1ff"></i>O₂</span>
+        <span><i style="color:#f6d860;background:#f6d860"></i>NADH</span>
+        <span><i style="color:#ff9a3d;background:#ff9a3d"></i>heat</span>
+        <span><i style="color:#d8e45a;background:#d8e45a"></i>uncoupler</span>
+        <span><i style="color:#9ad0ff;background:#9ad0ff"></i>H₂O</span>
+      </div>
+    </div>
+  </aside>
+
+  <aside class="qpanel panel" id="qpanel" aria-label="Investigation questions">
+    <div class="qhead">
+      <div class="qtop"><h2>Investigation</h2><span class="mono" id="qCount">0 / 15 done</span></div>
+      <div class="prog"><i id="qProg"></i></div>
+      <nav class="qdots" id="qDots" aria-label="Questions"></nav>
+    </div>
+    <div class="qbody" id="qBody"></div>
+    <div class="syncline" id="syncLine"><span class="dot"></span><span>Not started</span></div>
+  </aside>
+</main>
+</div>
+
+<!-- Welcome / name entry -->
+<div class="modal" id="welcome" role="dialog" aria-modal="true" aria-labelledby="wTitle">
+  <div class="wcard">
+    <div class="wart">
+      <svg viewBox="0 0 300 190" aria-hidden="true">
+        <defs>
+          <linearGradient id="wa1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb35c"/><stop offset="1" stop-color="#d9541a"/></linearGradient>
+          <radialGradient id="wg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff6a4d" stop-opacity=".9"/><stop offset="1" stop-color="#ff6a4d" stop-opacity="0"/></radialGradient>
+        </defs>
+        <ellipse cx="150" cy="95" rx="132" ry="74" fill="url(#wa1)"/>
+        <ellipse cx="150" cy="95" rx="118" ry="61" fill="#3b1630"/>
+        <path d="M40 95c10-38 22 38 34 0s22 38 34 0 22 38 34 0 22 38 34 0 22 38 34 0 22 38 34 0" fill="none" stroke="#ffd27a" stroke-width="9" stroke-linecap="round" opacity=".95"/>
+        <path d="M40 95c10-38 22 38 34 0s22 38 34 0 22 38 34 0 22 38 34 0 22 38 34 0 22 38 34 0" fill="none" stroke="#0f2846" stroke-width="3" stroke-linecap="round"/>
+        <g fill="url(#wg)"><circle cx="70" cy="58" r="10"/><circle cx="112" cy="52" r="9"/><circle cx="160" cy="60" r="10"/><circle cx="205" cy="54" r="9"/><circle cx="238" cy="70" r="8"/></g>
+        <g fill="#ff7a5c"><circle cx="70" cy="58" r="3.2"/><circle cx="112" cy="52" r="3"/><circle cx="160" cy="60" r="3.2"/><circle cx="205" cy="54" r="3"/><circle cx="238" cy="70" r="2.8"/></g>
+        <path d="M156 24l-12 26h10l-5 22 17-29h-10l7-19z" fill="#fff" stroke="#1b2f4e" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+      <ul class="wmap">
+        <li><i style="background:#5fd3ff"></i><span><b>Electron transport chain</b> = battery that pumps protons</span></li>
+        <li><i style="background:#ff5a3c"></i><span><b>Proton gradient</b> = voltage stored across the membrane</span></li>
+        <li><i style="background:#c7d3e6"></i><span><b>ATP synthase</b> = turbine that makes ATP</span></li>
+        <li><i style="background:#d8e45a"></i><span><b>Uncoupler</b> = a short circuit</span></li>
+      </ul>
+    </div>
+    <div class="wbody">
+      <div class="kick">ACP Physics · Biology · Chemistry</div>
+      <h1 id="wTitle">Cell as a Power Plant</h1>
+      <p>Every one of your cells runs a power plant. In this lab you'll model the inner membrane of a mitochondrion as an electric circuit, then change the cell's <b>oxygen</b>, <b>glucose</b> and an <b>uncoupler</b> and watch ATP output, heat and membrane potential respond.</p>
+      <p>Questions appear as you go. Use the simulation to answer them.</p>
+      <form id="wForm" autocomplete="off" novalidate>
+        <div class="frow">
+          <div class="field"><label for="wName">First and last name</label><input id="wName" maxlength="60" required placeholder="e.g. Maya Chen"></div>
+          <div class="field"><label for="wBlock">Block</label><input id="wBlock" maxlength="6" placeholder="e.g. C"></div>
+        </div>
+        <div class="err" id="wErr" role="alert"></div>
+        <button class="btn solid" type="submit" style="width:100%;padding:10px">Start the lab →</button>
+      </form>
+      <div id="wResume" hidden>
+        <p id="wResumeText"></p>
+        <div class="btnrow"><button class="btn solid" type="button" id="wContinue">Continue →</button><button class="btn" type="button" id="wNew">I'm a different student</button></div>
+        <p class="err" id="wNewConfirm" hidden></p>
+      </div>
+      <p class="fine">Your answers, right and wrong, go to your teacher as you work. If your internet drops, they wait and send when you reconnect.</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="notes" hidden role="dialog" aria-modal="true" aria-labelledby="nTitle">
+  <div class="notescard">
+    <h2 id="nTitle">Model notes</h2>
+    <p style="margin:0 0 6px">The circuit stands for <b>one whole cell</b>: all of its mitochondria acting together in parallel. Current is proton flow (H⁺ carry the positive charge), and voltage is the membrane potential Δp.</p>
+    <table>
+      <tr><td>ETC (battery)</td><td>EMF ε = 220 mV, the energy released per proton pumped as NADH's electrons fall to O₂. Internal resistance r = 4 GΩ at normal glucose and O₂, and it rises as fuel or oxygen runs short (enzyme saturation).</td></tr>
+      <tr><td>ATP synthase (turbine)</td><td>Turns only when Δp &gt; 140 mV, the energy needed to make one ATP in a cell (≈ 54 kJ/mol shared over ≈ 4 H⁺, including ADP and phosphate import). R = 4 GΩ.</td></tr>
+      <tr><td>Leak</td><td>R = 80 GΩ through the lipid bilayer and proteins.</td></tr>
+      <tr><td>Uncoupler</td><td>Conductance proportional to concentration: R = 1 ÷ (0.0125 × c) GΩ, with c in µM.</td></tr>
+      <tr><td>Membrane</td><td>Capacitance C = 250 pF.</td></tr>
+      <tr><td>Glycolysis + Krebs</td><td>4 ATP per glucose. Without O₂, fermentation can supply up to ~30% of normal ATP and makes lactate.</td></tr>
+    </table>
+    <ul>
+      <li>Numbers are chosen to match textbook scales: about 30 ATP per glucose at most, and about 90 W for a whole resting body.</li>
+      <li>Simplifications: Δp is treated as purely electrical (in real cells part of it is a pH difference), ATP demand is fixed, and the animation shows a tiny sample of the real flow.</li>
+    </ul>
+    <div class="btnrow"><button class="btn solid" type="button" id="notesClose">Close</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   CONFIG
+   ===================================================================== */
+const SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbwrJw-bBNf8szKSDP2wuDW1BD874ch_x4lX3pJ21PPi4e8fDpw4RQ4gUiWSyc079nO_xg/exec';                 // Apps Script web app (/exec) that writes to the teacher's Slides deck
+const SIM_ID = 'cell-power-plant';
+const STORE_KEY = 'cell-power-plant-v1';
+
+/* =====================================================================
+   MODEL — the inner membrane as a circuit (units: mV, pA, GΩ, pF, pW)
+   mV / GΩ = pA ; mV × pA = fW ; GΩ × pF = ms
+   ===================================================================== */
+const K = { eps:220, r0:3.0303, Esyn:140, Rsyn:4, Rleak:80, kU:0.0125, C:250, KmG:1, KmO:10,
+  HperATP:4, HperGlc:112, perPA:6.2415e6, glycMax:2.5e6, demand:16.0e6, cells:3.7e13 };
+K.fG0 = 5 / (5 + K.KmG);
+const DEF = { G:5, O2:100, unc:0 };
+const fGl = G => G / (G + K.KmG);
+const fOx = O => O / (O + K.KmO);
+const gEtc = p => fGl(p.G) * fOx(p.O2) / K.r0;
+function flows(V, p) {
+  const gE = gEtc(p), gU = K.kU * p.unc;
+  return { gE, gU,
+    Ietc: Math.max(0, K.eps - V) * gE,
+    Isyn: Math.max(0, V - K.Esyn) / K.Rsyn,
+    Ileak: V / K.Rleak,
+    Iunc: V * gU };
+}
+function steadyV(p) {
+  const gE = gEtc(p), gU = K.kU * p.unc;
+  let V = (gE * K.eps + K.Esyn / K.Rsyn) / (gE + 1 / K.Rsyn + 1 / K.Rleak + gU);
+  if (V < K.Esyn) V = gE * K.eps / (gE + 1 / K.Rleak + gU);
+  return V;
+}
+function derive(V, p) {
+  const f = flows(V, p);
+  const Hps = f.Ietc * K.perPA;
+  const glcOx = Hps / K.HperGlc;
+  const atpSyn = f.Isyn * K.perPA / K.HperATP;
+  const atpSub = 4 * glcOx;
+  const cap = K.glycMax * fGl(p.G) / K.fG0;
+  const ferm = Math.min(cap, Math.max(0, K.demand - atpSyn - atpSub) / 2);
+  const atp = atpSyn + atpSub + 2 * ferm;
+  const glc = glcOx + ferm;
+  const Pin = K.eps * f.Ietc / 1000;
+  const Patp = K.Esyn * f.Isyn / 1000;
+  const heat = ((f.gE > 0 ? f.Ietc * f.Ietc / f.gE : 0) + f.Isyn * f.Isyn * K.Rsyn + V * V / K.Rleak + V * V * f.gU) / 1000;
+  return Object.assign(f, { V, Hps, glcOx, atpSyn, atpSub, atpFerm: 2 * ferm, atp, glc, o2: 6 * glcOx, lactate: 2 * ferm,
+    Pin, Patp, heat, eff: Pin > 0.01 ? Patp / Pin : 0, atpPerGlc: glc > 1e3 ? atp / glc : 0 });
+}
+
+const S = { G:5, O2:100, unc:0, V:0, t:0, playing:true, speed:1, view:'mito',
+  show:{ labels:true, electrons:true, protons:true, heat:true }, changedAt:{ G:0, O2:0, unc:0 } };
+S.V = steadyV(DEF);
+const NORM = derive(S.V, DEF);
+let D = derive(S.V, S);
+
+function stepModel(dt) {
+  const n = Math.max(1, Math.ceil(dt / 0.004)), h = dt / n;
+  for (let i = 0; i < n; i++) {
+    const f = flows(S.V, S);
+    S.V += h * 1000 * (f.Ietc - f.Isyn - f.Ileak - f.Iunc) / K.C;
+    if (S.V < 0) S.V = 0;
+  }
+  S.t += dt;
+  D = derive(S.V, S);
+}
+const isDefault = () => Math.abs(S.G - 5) < 0.25 && S.O2 >= 99 && S.unc < 0.25;
+const isSettled = (tol = 1.5) => Math.abs(S.V - steadyV(S)) < tol;
+
+/* =====================================================================
+   HELPERS
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { return null; } },
+  set(v) { try { localStorage.setItem(STORE_KEY, JSON.stringify(v)); } catch (e) {} },
+  clear() { try { localStorage.removeItem(STORE_KEY); } catch (e) {} }
+};
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c])); }
+function plain(html) { const d = document.createElement('div'); d.innerHTML = html; return d.textContent.replace(/\s+/g, ' ').trim(); }
+function fmtM(x) { const m = x / 1e6; return m >= 9.995 ? m.toFixed(1) : m.toFixed(2); }
+function uid() {
+  if (window.crypto && crypto.getRandomValues) { const a = new Uint32Array(3); crypto.getRandomValues(a); return Array.from(a, n => n.toString(36)).join(''); }
+  return Date.now().toString(36) + Math.random().toString(36).slice(2);
+}
+
+/* =====================================================================
+   STAGE — canvas setup, sprites
+   ===================================================================== */
+const VW = 1000, VH = 520, MT = 205, MB = 295, MID = 250, VY0 = 40, VYH = 450;   // VY0..VY0+VYH is the part of the scene that must fit
+const stage = $('stage'), sctx = stage.getContext('2d');
+const wrap = $('stageWrap');
+let DPR = 1, CW = 1, CH = 1, KS = 1, OX = 0, OY = 0;   // device px; KS = device px per virtual unit
+let XL = 0, XR = VW, YT = 0, YB = VH;                     // visible virtual bounds
+let staticLayer = null, SP = {};
+let dirty = true;
+
+function mkSprite(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.ceil(w * KS)); c.height = Math.max(1, Math.ceil(h * KS));
+  const x = c.getContext('2d'); x.scale(c.width / w, c.height / h); draw(x, w, h);
+  return { c, w, h };
+}
+function radial(x, cx, cy, r, stops) { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); stops.forEach(s => g.addColorStop(s[0], s[1])); return g; }
+function glowSprite(r, rgb, a) { return mkSprite(r * 2, r * 2, x => { x.fillStyle = radial(x, r, r, r, [[0, `rgba(${rgb},${a})`], [.3, `rgba(${rgb},${a * .45})`], [1, `rgba(${rgb},0)`]]); x.fillRect(0, 0, r * 2, r * 2); }); }
+function pill(x, w, h, fill, stroke, text, tcol, fs) {
+  const r = h / 2; x.beginPath(); x.moveTo(r, 0); x.lineTo(w - r, 0); x.arc(w - r, r, r, -Math.PI / 2, Math.PI / 2); x.lineTo(r, h); x.arc(r, r, r, Math.PI / 2, -Math.PI / 2); x.closePath();
+  x.fillStyle = fill; x.fill(); if (stroke) { x.strokeStyle = stroke; x.lineWidth = 1.2; x.stroke(); }
+  if (text) { x.fillStyle = tcol; x.font = `700 ${fs}px "IBM Plex Sans", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, w / 2, h / 2 + .5); }
+}
+function buildSprites() {
+  SP.hGlow = glowSprite(15, '255,80,50', .75);
+  SP.h = mkSprite(14, 14, x => {
+    x.fillStyle = radial(x, 5.5, 5, 7, [[0, '#ffd2c2'], [.45, '#ff6a4a'], [1, '#c4301a']]);
+    x.beginPath(); x.arc(7, 7, 6, 0, 7); x.fill();
+    x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(4.2, 7); x.lineTo(9.8, 7); x.moveTo(7, 4.2); x.lineTo(7, 9.8); x.stroke();
+  });
+  SP.eGlow = glowSprite(14, '95,211,255', .95);
+  SP.e = mkSprite(9, 9, x => { x.fillStyle = radial(x, 4.5, 4.5, 4.5, [[0, '#ffffff'], [.5, '#c8f4ff'], [1, '#5fd3ff']]); x.beginPath(); x.arc(4.5, 4.5, 4.2, 0, 7); x.fill(); });
+  SP.atp = mkSprite(42, 18, x => pill(x, 42, 18, 'rgba(36,190,104,.95)', '#b6ffd2', 'ATP', '#ffffff', 11.5));
+  SP.atpGlow = glowSprite(26, '60,220,120', .55);
+  SP.nadh = mkSprite(44, 16, x => pill(x, 44, 16, '#f6d860', '#fff4b8', 'NADH', '#4a3a00', 10));
+  SP.nad = mkSprite(40, 15, x => pill(x, 40, 15, 'rgba(180,170,130,.6)', null, 'NAD⁺', '#1e1a0a', 9.5));
+  SP.o2 = mkSprite(24, 14, x => {
+    [[8, 7], [16, 7]].forEach(([cx, cy]) => { x.fillStyle = radial(x, cx - 1.5, cy - 2, 7, [[0, '#ffffff'], [.4, '#a9d0ff'], [1, '#3f7fd6']]); x.beginPath(); x.arc(cx, cy, 6, 0, 7); x.fill(); });
+  });
+  SP.h2o = mkSprite(18, 14, x => {
+    x.fillStyle = radial(x, 8, 7, 7, [[0, '#ffffff'], [.5, '#9ad0ff'], [1, '#3f86d6']]); x.beginPath(); x.arc(9, 8, 5.2, 0, 7); x.fill();
+    x.fillStyle = '#eef6ff'; x.beginPath(); x.arc(4, 4.5, 2.6, 0, 7); x.arc(14, 4.5, 2.6, 0, 7); x.fill();
+  });
+  SP.unc = mkSprite(18, 18, x => {
+    x.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + Math.PI / 6; x.lineTo(9 + 7.5 * Math.cos(a), 9 + 7.5 * Math.sin(a)); } x.closePath();
+    x.fillStyle = radial(x, 7, 7, 9, [[0, '#f8ffb0'], [.6, '#d8e45a'], [1, '#8f9a1d']]); x.fill(); x.strokeStyle = '#4c520c'; x.lineWidth = 1.2; x.stroke();
+  });
+  SP.uncGlow = glowSprite(14, '216,228,90', .45);
+  SP.heat = glowSprite(30, '255,138,50', .5);
+  SP.cg = { I: glowSprite(80, '90,150,255', .5), II: glowSprite(50, '60,220,200', .5), III: glowSprite(80, '170,120,255', .5), IV: glowSprite(80, '70,230,150', .5), F1: glowSprite(90, '255,170,70', .45), ring: glowSprite(70, '190,215,255', .4) };
+  SP.head = mkSprite(15, 15, x => {
+    x.fillStyle = radial(x, 5.5, 5, 8.5, [[0, '#fff1c9'], [.35, '#ffcf6e'], [.8, '#d68a12'], [1, '#8a5206']]);
+    x.beginPath(); x.arc(7.5, 7.5, 7, 0, 7); x.fill();
+  });
+  SP.q = mkSprite(30, 18, x => { x.fillStyle = radial(x, 12, 6, 16, [[0, '#fffbe0'], [.45, '#ffe066'], [1, '#c99a00']]); x.beginPath(); x.ellipse(15, 9, 14, 8, 0, 0, 7); x.fill(); x.fillStyle = '#4a3a00'; x.font = '700 11px "IBM Plex Sans",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('Q', 15, 9.5); });
+  SP.cyt = mkSprite(24, 24, x => { x.fillStyle = radial(x, 9, 8, 14, [[0, '#ffd8cf'], [.45, '#ff6b57'], [1, '#a8291a']]); x.beginPath(); x.arc(12, 12, 11, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = '700 12px "IBM Plex Sans",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('c', 12, 12); });
+}
+
+/* protein outlines (virtual coords) */
+function rrect(x, X, Y, w, h, r) { x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
+const PROT = {
+  I:  { c1:'#6ea2ff', c2:'#2a57b8', label:'I',  lx:150, ly:255, path(x){ rrect(x, 92, 198, 124, 104, 20); x.moveTo(150, 292); x.lineTo(208, 292); x.lineTo(200, 402); x.quadraticCurveTo(174, 420, 148, 404); x.closePath(); } },
+  II: { c1:'#5fe0cd', c2:'#1d8c7d', label:'II', lx:276, ly:333, path(x){ rrect(x, 252, 262, 50, 40, 12); x.moveTo(306, 334); x.ellipse(276, 334, 30, 28, 0, 0, Math.PI * 2); } },
+  III:{ c1:'#b598ff', c2:'#5e38c4', label:'III',lx:402, ly:258, path(x){ rrect(x, 352, 194, 102, 112, 22); x.moveTo(446, 322); x.ellipse(402, 322, 44, 22, 0, 0, Math.PI * 2); x.moveTo(436, 189); x.ellipse(402, 189, 34, 13, 0, 0, Math.PI * 2); } },
+  IV: { c1:'#5fe8a8', c2:'#168a58', label:'IV', lx:562, ly:258, path(x){ rrect(x, 515, 196, 94, 112, 20); x.moveTo(598, 320); x.ellipse(562, 320, 36, 18, 0, 0, Math.PI * 2); x.moveTo(588, 191); x.ellipse(560, 191, 28, 12, 0, 0, Math.PI * 2); } }
+};
+const HEAD_GAPS = [[88, 220, 'both'], [246, 308, 'low'], [348, 458, 'both'], [511, 613, 'both'], [768, 904, 'both'], [924, 996, 'none']];
+
+function drawProtein(x, p) {
+  x.save();
+  x.beginPath(); p.path(x);
+  x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 14 * KS; x.shadowOffsetY = 4 * KS;
+  const g = x.createLinearGradient(0, 180, 0, 420); g.addColorStop(0, p.c1); g.addColorStop(1, p.c2);
+  x.fillStyle = g; x.fill('nonzero');
+  x.shadowColor = 'transparent';
+  x.clip('nonzero');
+  // subunit texture
+  const rng = mulberry(p.label.length * 97 + 13);
+  for (let i = 0; i < 26; i++) {
+    const cx = 80 + rng() * 560, cy = 180 + rng() * 240, r = 8 + rng() * 16;
+    x.fillStyle = rng() < .5 ? 'rgba(255,255,255,.10)' : 'rgba(0,0,30,.12)';
+    x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
+  }
+  const hl = x.createLinearGradient(0, 185, 0, 260); hl.addColorStop(0, 'rgba(255,255,255,.28)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = hl; x.fillRect(60, 180, 600, 90);
+  x.restore();
+  x.save(); x.beginPath(); p.path(x); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1.4; x.stroke(); x.restore();
+  x.fillStyle = 'rgba(255,255,255,.95)'; x.font = '700 22px "Space Grotesk","IBM Plex Sans",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(p.label, p.lx, p.ly);
+}
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+function buildStatic() {
+  const c = document.createElement('canvas'); c.width = CW; c.height = CH;
+  const x = c.getContext('2d');
+  // backgrounds in device px
+  const mtD = OY + MT * KS, mbD = OY + MB * KS;
+  let g = x.createLinearGradient(0, 0, 0, mtD); g.addColorStop(0, '#170b26'); g.addColorStop(1, '#3a1630');
+  x.fillStyle = g; x.fillRect(0, 0, CW, mtD + 1);
+  g = x.createLinearGradient(0, mbD, 0, CH); g.addColorStop(0, '#11304f'); g.addColorStop(1, '#081628');
+  x.fillStyle = g; x.fillRect(0, mbD - 1, CW, CH - mbD + 1);
+  x.setTransform(KS, 0, 0, KS, OX, OY);
+  // granular texture
+  const rng = mulberry(7);
+  for (let i = 0; i < 260; i++) {
+    const px = XL + rng() * (XR - XL), py = YT + rng() * (YB - YT);
+    if (py > MT - 4 && py < MB + 4) continue;
+    x.fillStyle = py < MT ? `rgba(255,170,200,${.03 + rng() * .05})` : `rgba(150,200,255,${.03 + rng() * .05})`;
+    x.beginPath(); x.arc(px, py, .8 + rng() * 2.2, 0, 7); x.fill();
+  }
+  // membrane core
+  g = x.createLinearGradient(0, MT, 0, MB); g.addColorStop(0, '#5a3d1c'); g.addColorStop(.5, '#2a1d10'); g.addColorStop(1, '#5a3d1c');
+  x.fillStyle = g; x.fillRect(XL - 2, MT, XR - XL + 4, MB - MT);
+  // lipid tails
+  x.strokeStyle = 'rgba(244,214,150,.55)'; x.lineWidth = 1.5; x.lineCap = 'round';
+  const inGap = (px, leaf) => HEAD_GAPS.some(([a, b, w]) => px > a && px < b && (w === 'both' || w === leaf));
+  for (let px = Math.floor(XL / 15) * 15; px < XR + 15; px += 15) {
+    for (const leaf of ['up', 'low']) {
+      const hx = px + (leaf === 'low' ? 7.5 : 0);
+      if (inGap(hx, leaf)) continue;
+      const y0 = leaf === 'up' ? MT + 13 : MB - 13, y1 = leaf === 'up' ? MID - 3 : MID + 3, dir = leaf === 'up' ? 1 : -1;
+      for (const off of [-2.6, 2.6]) {
+        x.beginPath(); x.moveTo(hx + off, y0);
+        for (let k = 1; k <= 6; k++) { const yy = y0 + (y1 - y0) * k / 6; x.lineTo(hx + off + Math.sin(k * 1.7 + hx) * 1.6, yy); }
+        x.stroke();
+      }
+      void dir;
+    }
+  }
+  // heads
+  for (let px = Math.floor(XL / 15) * 15; px < XR + 15; px += 15) {
+    for (const leaf of ['up', 'low']) {
+      const hx = px + (leaf === 'low' ? 7.5 : 0);
+      if (inGap(hx, leaf)) continue;
+      x.drawImage(SP.head.c, hx - 7.5, (leaf === 'up' ? MT + 6 : MB - 6) - 7.5, 15, 15);
+    }
+  }
+  drawProtein(x, PROT.I); drawProtein(x, PROT.II); drawProtein(x, PROT.III); drawProtein(x, PROT.IV);
+  staticLayer = c;
+}
+
+function resize() {
+  const r = stage.getBoundingClientRect();
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  CW = Math.max(2, Math.round(r.width * DPR)); CH = Math.max(2, Math.round(r.height * DPR));
+  stage.width = CW; stage.height = CH;
+  KS = Math.min(CW / VW, CH / VYH); OX = (CW - VW * KS) / 2; OY = (CH - VYH * KS) / 2 - VY0 * KS;
+  XL = -OX / KS; XR = (CW - OX) / KS; YT = -OY / KS; YB = (CH - OY) / KS;
+  buildSprites(); buildStatic(); resizeGraph(); dirty = true;
+}
+
+/* =====================================================================
+   PARTICLES (mitochondrion view)
+   ===================================================================== */
+const VIS = { kH: 1.4, kE: 0.6 };
+const P = { ims: [], mat: [], transit: [], fading: [], elec: [], nadh: [], o2: [], h2o: [], atp: [], blooms: [], unc: [] };
+const acc = { pump:0, syn:0, leak:0, unc:0, e:0, reg:0, nadhSpawn:0, o2Spawn:0 };
+const AN = { rotor:0, rotorT:0, synCount:0, e4:0, qPh:0, cPh:0, lobe:[0, 0, 0], cg:{ I:0, II:0, III:0, IV:0 }, pumpRR:0 };
+const PUMP_X = [104, 384, 118, 420, 540, 132, 366, 146, 438, 584];
+
+function mkPath(pts) { const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return { pts, L, len: L[L.length - 1] }; }
+function along(path, d) {
+  const { pts, L } = path; if (d <= 0) return pts[0]; if (d >= path.len) return pts[pts.length - 1];
+  let i = 1; while (L[i] < d) i++;
+  const t = (d - L[i - 1]) / (L[i] - L[i - 1] || 1);
+  return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t];
+}
+const PATH_E = mkPath([[173, 404], [176, 350], [170, 300], [162, 262], [214, 252], [230, 250], [330, 248], [352, 248], [400, 236], [420, 202], [446, 172], [522, 172], [542, 188], [560, 230], [566, 280], [571, 336]]);
+const PATH_F = mkPath([[276, 340], [276, 300], [290, 258], [300, 250], [330, 248], [352, 248], [400, 236], [420, 202], [446, 172], [522, 172], [542, 188], [560, 230], [566, 280], [571, 336]]);
+const DOCK = [173, 404], O2SITE = [572, 342];
+
+function imsTarget() { return Math.round(6 + S.V * 0.52); }
+function newIms(x, y, a = 1) { return { x, y, vx: rand(-25, 25), vy: rand(-25, 25), a, dying: false }; }
+function initParticles() {
+  P.ims = []; const n = imsTarget();
+  for (let i = 0; i < n; i++) P.ims.push(newIms(rand(10, 990), rand(20, MT - 12)));
+  P.mat = []; for (let i = 0; i < 9; i++) P.mat.push({ x: rand(20, 980), y: rand(MB + 20, 505), vx: rand(-20, 20), vy: rand(-20, 20) });
+  P.transit = []; P.fading = []; P.elec = []; P.h2o = []; P.atp = []; P.blooms = [];
+  P.nadh = []; const nn = nadhTarget(); for (let i = 0; i < nn; i++) P.nadh.push({ x: rand(20, 320), y: rand(420, 500), vx: rand(-15, 15), vy: rand(-10, 10), st: 'free' });
+  P.o2 = []; const no = o2Target(); for (let i = 0; i < no; i++) P.o2.push({ x: rand(400, 780), y: rand(350, 500), vx: rand(-15, 15), vy: rand(-15, 15), st: 'free', a: 1 });
+  P.unc = []; syncUnc();
+  for (const k in acc) acc[k] = 0;
+}
+function nadhTarget() { return Math.round(clamp(6 * fGl(S.G) / K.fG0, 0, 8)); }
+function o2Target() { return Math.round(clamp(S.O2 / 100 * 9, 0, 9)); }
+function takeIMS(x, y, maxD = 1e9) {
+  let best = -1, bd = maxD * maxD;
+  for (let i = 0; i < P.ims.length; i++) { const p = P.ims[i]; if (p.dying) continue; const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; best = i; } }
+  if (best < 0) return null;
+  return P.ims.splice(best, 1)[0];
+}
+function bloom(x, y, s = 1) { if (P.blooms.length < 70) P.blooms.push({ x: x + rand(-6, 6), y: y + rand(-4, 4), s, t: 0, life: 1.2 + rand(0, .4) }); }
+function fadeIntoMatrix(x, y) { P.fading.push({ x, y, vx: rand(-20, 20), vy: rand(15, 40), t: 0, life: .9 }); }
+
+function spawnPump() {
+  if (P.transit.length > 90) return;
+  const x = PUMP_X[AN.pumpRR++ % PUMP_X.length] + rand(-4, 4);
+  const path = mkPath([[x, 336], [x + rand(-3, 3), 300], [x + rand(-5, 5), 250], [x + rand(-4, 4), 202], [x + rand(-14, 14), 182]]);
+  const cx = x < 220 ? 'I' : x < 470 ? 'III' : 'IV';
+  P.transit.push({ path, d: 0, speed: 165, kind: 'pump', cx, end() { const e = along(path, path.len); P.ims.push(newIms(e[0], e[1])); } });
+}
+function spawnSyn() {
+  const p = takeIMS(800, 192); if (!p) return;
+  const path = mkPath([[p.x, p.y], [788, 194], [786, 228], [806, 262], [845, 286], [884, 288], [902, 304], [906 + rand(-8, 8), 332]]);
+  P.transit.push({ path, d: 0, speed: 210, kind: 'syn', mark: path.L[3], marked: false, end() { const e = along(path, path.len); fadeIntoMatrix(e[0], e[1]); AN.synCount++; if (AN.synCount % 4 === 0) makeATP(); if (Math.random() < .25) bloom(862, 300, .45); } });
+}
+function spawnLeak() {
+  const x0 = rand(622, 760); const p = takeIMS(x0, MT - 6, 140); if (!p) return;
+  const path = mkPath([[p.x, p.y], [x0, MT - 3], [x0 + rand(-5, 5), MID], [x0 + rand(-5, 5), MB + 3], [x0 + rand(-10, 10), MB + 28]]);
+  P.transit.push({ path, d: 0, speed: 130, kind: 'leak', end() { const e = along(path, path.len); fadeIntoMatrix(e[0], e[1]); bloom(x0, MB + 8, .8); } });
+}
+function spawnElectrons(path, n) { for (let i = 0; i < n; i++) if (P.elec.length < 80) P.elec.push({ path, d: -i * 16, speed: 255 }); }
+function dispatchNADH() {
+  let best = null, bd = 1e9;
+  for (const n of P.nadh) { if (n.st !== 'free') continue; const d = (n.x - DOCK[0]) ** 2 + (n.y - DOCK[1]) ** 2; if (d < bd) { bd = d; best = n; } }
+  if (!best) { spawnElectrons(PATH_E, 2); return; }
+  best.st = 'go'; best.t = 0; best.sx = best.x; best.sy = best.y;
+}
+function consumeO2() {
+  let best = null, bd = 1e9;
+  for (const o of P.o2) { if (o.st !== 'free') continue; const d = (o.x - O2SITE[0]) ** 2 + (o.y - O2SITE[1]) ** 2; if (d < bd) { bd = d; best = o; } }
+  if (best) { best.st = 'go'; best.t = 0; best.sx = best.x; best.sy = best.y; }
+  else if (S.O2 > 0) makeWater();
+}
+function makeWater() { for (let i = 0; i < 2; i++) P.h2o.push({ x: O2SITE[0] + rand(-6, 6), y: O2SITE[1] + rand(-4, 4), vx: rand(-45, 45), vy: rand(10, 45), t: 0, life: 2.2 }); }
+function makeATP() {
+  const k = Math.floor(((AN.rotor % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) / (Math.PI * 2 / 3)) % 3;
+  AN.lobe[k] = 1;
+  const ph = k * 2 * Math.PI / 3 + Math.PI / 6;
+  const x = 845 + 50 * Math.sin(ph), y = 418 + 10 * Math.cos(ph);
+  if (P.atp.length < 40) P.atp.push({ x, y, vx: Math.sin(ph) * 55 + rand(-15, 15), vy: rand(25, 55), t: 0, life: 3 });
+}
+function syncUnc() {
+  const M = S.unc <= 0 ? 0 : Math.max(1, Math.round(S.unc / 2.5));
+  while (P.unc.length < M) P.unc.push({ x: rand(636, 756), y: MT + 3, st: 'idle', t: 0, ph: rand(0, 6), p: null });
+  for (let i = P.unc.length - 1; i >= 0 && P.unc.length > M; i--) if (P.unc[i].st === 'idle') P.unc.splice(i, 1);
+}
+
+function updateParticles(dt) {
+  const d = D;
+  const kH = VIS.kH;
+  // event accumulators
+  acc.pump += d.Ietc * kH * dt;
+  acc.syn += d.Isyn * kH * dt;
+  acc.leak += d.Ileak * kH * dt;
+  acc.unc += d.Iunc * kH * dt;
+  acc.e += d.Ietc * VIS.kE * dt;
+  let guard = 0;
+  while (acc.pump >= 1 && guard++ < 20) { acc.pump -= 1; spawnPump(); }
+  guard = 0; while (acc.syn >= 1 && guard++ < 20) { acc.syn -= 1; spawnSyn(); }
+  guard = 0; while (acc.leak >= 1 && guard++ < 20) { acc.leak -= 1; spawnLeak(); }
+  guard = 0; while (acc.e >= 2 && guard++ < 20) { acc.e -= 2; if (Math.random() < 1 / 6) spawnElectrons(PATH_F, 2); else dispatchNADH(); }
+  guard = 0;
+  while (acc.unc >= 1 && guard++ < 20) {
+    const m = P.unc.find(u => u.st === 'idle');
+    if (!m) { acc.unc = Math.min(acc.unc, 2); break; }
+    acc.unc -= 1;
+    const p = takeIMS(m.x, MT, 170);
+    m.st = 'down'; m.t = 0; m.p = p ? { x: p.x, y: p.y } : { x: m.x, y: MT - 8 };
+  }
+  // keep the visible IMS proton count tracking Δp
+  acc.reg += dt;
+  if (acc.reg > .1) {
+    acc.reg = 0;
+    const tgt = imsTarget(), live = P.ims.filter(p => !p.dying).length;
+    if (live < tgt - 2) P.ims.push(newIms(rand(XL + 10, XR - 10), rand(Math.max(YT, 0) + 14, 90), 0));
+    else if (live > tgt + 2) { const cand = P.ims.filter(p => !p.dying); if (cand.length) cand[Math.floor(Math.random() * cand.length)].dying = true; }
+  }
+  // IMS protons: Brownian with a gentle pull toward the membrane (excess charge sits at the surface)
+  const yTop = Math.max(YT, -40) + 12;
+  for (let i = P.ims.length - 1; i >= 0; i--) {
+    const p = P.ims[i];
+    p.vx += rand(-1, 1) * 170 * dt; p.vy += (rand(-1, 1) * 170 + 22) * dt;
+    p.vx *= 1 - 1.6 * dt; p.vy *= 1 - 1.6 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.x < XL + 6) { p.x = XL + 6; p.vx = Math.abs(p.vx); } if (p.x > XR - 6) { p.x = XR - 6; p.vx = -Math.abs(p.vx); }
+    if (p.y < yTop) { p.y = yTop; p.vy = Math.abs(p.vy); } if (p.y > MT - 8) { p.y = MT - 8; p.vy = -Math.abs(p.vy) * .6; }
+    if (p.dying) { p.a -= 2 * dt; if (p.a <= 0) P.ims.splice(i, 1); } else if (p.a < 1) p.a = Math.min(1, p.a + 2.5 * dt);
+  }
+  for (const p of P.mat) {
+    p.vx += rand(-1, 1) * 120 * dt; p.vy += rand(-1, 1) * 120 * dt; p.vx *= 1 - 1.4 * dt; p.vy *= 1 - 1.4 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.x < XL + 8 || p.x > XR - 8) p.vx *= -1; if (p.y < MB + 14 || p.y > Math.min(YB, 560) - 10) p.vy *= -1;
+    p.x = clamp(p.x, XL + 8, XR - 8); p.y = clamp(p.y, MB + 14, Math.min(YB, 560) - 10);
+  }
+  // transit protons
+  for (let i = P.transit.length - 1; i >= 0; i--) {
+    const t = P.transit[i]; t.d += t.speed * dt;
+    if (t.kind === 'syn' && !t.marked && t.d >= t.mark) { t.marked = true; AN.rotorT += Math.PI * 2 / 10; }
+    if (t.kind === 'pump') AN.cg[t.cx] = Math.min(1, AN.cg[t.cx] + dt * 2);
+    if (t.d >= t.path.len) { P.transit.splice(i, 1); t.end(); }
+  }
+  for (let i = P.fading.length - 1; i >= 0; i--) { const f = P.fading[i]; f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.t > f.life) P.fading.splice(i, 1); }
+  // electrons
+  for (let i = P.elec.length - 1; i >= 0; i--) {
+    const e = P.elec[i]; e.d += e.speed * dt;
+    if (e.d >= 0) {
+      const [x, y] = along(e.path, e.d);
+      if (x < 220 && y < 420) AN.cg.I = Math.min(1, AN.cg.I + dt * 4);
+      else if (x > 245 && x < 310 && y > 255) AN.cg.II = Math.min(1, AN.cg.II + dt * 4);
+      else if (x > 350 && x < 456) AN.cg.III = Math.min(1, AN.cg.III + dt * 4);
+      else if (x > 512 && x < 612) AN.cg.IV = Math.min(1, AN.cg.IV + dt * 4);
+    }
+    if (e.d >= e.path.len) {
+      P.elec.splice(i, 1); AN.e4++;
+      if (AN.e4 >= 4) { AN.e4 = 0; consumeO2(); }
+      if (Math.random() < .35) { const sites = [[150, 250], [402, 250], [562, 250]]; const s = sites[Math.floor(Math.random() * 3)]; bloom(s[0], MB + 6, .5); }
+    }
+  }
+  for (const k in AN.cg) AN.cg[k] *= Math.exp(-3 * dt);
+  // NADH pool
+  acc.nadhSpawn += dt;
+  const nT = nadhTarget(), nFree = P.nadh.filter(n => n.st === 'free').length;
+  if (nFree < nT && acc.nadhSpawn > .25) { acc.nadhSpawn = 0; P.nadh.push({ x: XL - 20, y: rand(420, 500), vx: rand(40, 70), vy: 0, st: 'free' }); }
+  for (let i = P.nadh.length - 1; i >= 0; i--) {
+    const n = P.nadh[i];
+    if (n.st === 'free') {
+      n.vx += rand(-1, 1) * 80 * dt; n.vy += rand(-1, 1) * 80 * dt; n.vx *= 1 - 1.2 * dt; n.vy *= 1 - 1.2 * dt;
+      n.x += n.vx * dt; n.y += n.vy * dt;
+      n.vx += (175 - n.x) * .22 * dt; if (n.x > 330) n.vx -= 60 * dt;
+      if (n.x < XL + 24) { n.x = XL + 24; n.vx = Math.abs(n.vx); }
+      n.y = clamp(n.y, 418, Math.min(YB - 12, 505));
+      if (nFree > nT + 1 && Math.random() < dt * .5) { n.st = 'fade'; n.t = 0; }
+    } else if (n.st === 'go') {
+      n.t += dt / .45; const e = ease(Math.min(1, n.t));
+      n.x = n.sx + (DOCK[0] - n.sx) * e; n.y = n.sy + (DOCK[1] + 10 - n.sy) * e;
+      if (n.t >= 1) { n.st = 'spent'; n.t = 0; spawnElectrons(PATH_E, 2); }
+    } else if (n.st === 'spent') {
+      n.t += dt; n.x -= 25 * dt; n.y += 18 * dt; if (n.t > 1.2) P.nadh.splice(i, 1);
+    } else if (n.st === 'fade') { n.t += dt; if (n.t > .8) P.nadh.splice(i, 1); }
+  }
+  // O2 pool
+  acc.o2Spawn += dt;
+  const oT = o2Target(), oFree = P.o2.filter(o => o.st === 'free').length;
+  if (oFree < oT && acc.o2Spawn > .22) { acc.o2Spawn = 0; P.o2.push({ x: rand(420, 780), y: Math.min(YB, 540) + 10, vx: rand(-15, 15), vy: rand(-50, -30), st: 'free', a: 1 }); }
+  for (let i = P.o2.length - 1; i >= 0; i--) {
+    const o = P.o2[i];
+    if (o.st === 'free') {
+      o.vx += rand(-1, 1) * 90 * dt; o.vy += rand(-1, 1) * 90 * dt; o.vx *= 1 - 1.2 * dt; o.vy *= 1 - 1.2 * dt;
+      o.x += o.vx * dt; o.y += o.vy * dt;
+      o.x = clamp(o.x, 380, 790); if (o.y < 345) o.vy += 60 * dt; if (o.y > Math.min(YB, 540) - 12) o.vy -= 60 * dt;
+      if (oFree > oT && Math.random() < dt * 1.5) { o.st = 'fade'; o.t = 0; }
+    } else if (o.st === 'go') {
+      o.t += dt / .4; const e = ease(Math.min(1, o.t));
+      o.x = o.sx + (O2SITE[0] - o.sx) * e; o.y = o.sy + (O2SITE[1] - o.sy) * e;
+      if (o.t >= 1) { P.o2.splice(i, 1); makeWater(); AN.cg.IV = 1; }
+    } else if (o.st === 'fade') { o.t += dt; o.a = 1 - o.t / .6; if (o.t > .6) P.o2.splice(i, 1); }
+  }
+  for (let i = P.h2o.length - 1; i >= 0; i--) { const w = P.h2o[i]; w.t += dt; w.x += w.vx * dt; w.y += w.vy * dt; w.vx *= 1 - dt; w.vy *= 1 - dt; if (w.t > w.life) P.h2o.splice(i, 1); }
+  for (let i = P.atp.length - 1; i >= 0; i--) { const a = P.atp[i]; a.t += dt; a.x += a.vx * dt; a.y += a.vy * dt; a.vx *= 1 - 1.1 * dt; a.vy *= 1 - 1.1 * dt; if (a.t > a.life) P.atp.splice(i, 1); }
+  for (let i = P.blooms.length - 1; i >= 0; i--) { const b = P.blooms[i]; b.t += dt; b.y += 14 * dt; if (b.t > b.life) P.blooms.splice(i, 1); }
+  // uncoupler shuttles
+  syncUnc();
+  for (const m of P.unc) {
+    m.ph += dt * 2;
+    if (m.st === 'idle') { m.y = MT + 4 + Math.sin(m.ph) * 3; m.x += Math.sin(m.ph * .7) * 6 * dt; }
+    else if (m.st === 'down') {
+      m.t += dt / .55; const e = ease(Math.min(1, m.t)); m.y = (MT + 2) + (MB - MT - 2) * e;
+      m.p.x += (m.x - m.p.x) * Math.min(1, dt * 12); m.p.y += (m.y - 9 - m.p.y) * Math.min(1, dt * 12);
+      if (m.t >= 1) { fadeIntoMatrix(m.x, MB + 8); bloom(m.x, MB + 10, .7); m.p = null; m.st = 'up'; m.t = 0; }
+    } else if (m.st === 'up') {
+      m.t += dt / .5; const e = ease(Math.min(1, m.t)); m.y = MB - (MB - MT - 4) * e;
+      if (m.t >= 1) { m.st = 'idle'; m.t = 0; }
+    }
+  }
+  // turbine
+  AN.rotor += (AN.rotorT - AN.rotor) * Math.min(1, dt * 5);
+  if (AN.rotorT > 1e4) { AN.rotorT -= 2 * Math.PI * 1000; AN.rotor -= 2 * Math.PI * 1000; }
+  for (let k = 0; k < 3; k++) AN.lobe[k] *= Math.exp(-3 * dt);
+  AN.qPh += dt * (d.Ietc > .01 ? 1 + d.Ietc / 8 : 0);
+  AN.cPh += dt * (d.Ietc > .01 ? 1.3 + d.Ietc / 7 : 0);
+}
+
+/* =====================================================================
+   RENDER — mitochondrion view
+   ===================================================================== */
+function spr(s, x, y, a = 1, sc = 1) {
+  if (a <= 0) return;
+  sctx.globalAlpha = Math.min(1, a);
+  sctx.drawImage(s.c, x - s.w * sc / 2, y - s.h * sc / 2, s.w * sc, s.h * sc);
+  sctx.globalAlpha = 1;
+}
+function label(text, x, y, opt = {}) {
+  const x2 = sctx; x2.font = `${opt.w || 600} ${opt.fs || 13.5}px "IBM Plex Sans", sans-serif`;
+  const w = x2.measureText(text).width + 14, h = (opt.fs || 13.5) + 9;
+  const lx = opt.align === 'left' ? x : opt.align === 'right' ? x - w : x - w / 2;
+  x2.globalAlpha = 1;
+  x2.beginPath(); rrect(x2, lx, y - h / 2, w, h, h / 2);
+  x2.fillStyle = opt.bg || 'rgba(8,16,32,.78)'; x2.fill();
+  x2.strokeStyle = opt.border || 'rgba(255,255,255,.18)'; x2.lineWidth = 1; x2.stroke();
+  x2.fillStyle = opt.col || '#e8eef8'; x2.textAlign = 'left'; x2.textBaseline = 'middle';
+  x2.fillText(text, lx + 7, y + .5);
+}
+function drawSynthase() {
+  const x = sctx, cx = 845, rx = 52, top = 206, bot = 294;
+  // peripheral stalk (b) and subunit a
+  x.globalAlpha = 1;
+  let g = x.createLinearGradient(760, 0, 800, 0); g.addColorStop(0, '#8ea0c4'); g.addColorStop(1, '#4b5a7d');
+  x.fillStyle = g; x.beginPath(); rrect(x, 768, 200, 26, 100, 9); x.fill();
+  x.fillStyle = '#6f80a6'; x.beginPath(); rrect(x, 772, 296, 11, 92, 5); x.fill();
+  x.beginPath(); x.ellipse(792, 384, 16, 11, 0, 0, 7); x.fillStyle = '#7f90b6'; x.fill();
+  // half-channel hint
+  x.strokeStyle = 'rgba(255,120,90,.35)'; x.lineWidth = 3; x.beginPath(); x.moveTo(786, 204); x.lineTo(786, 240); x.stroke();
+  // c-ring: pseudo-3D staves
+  const n = 10, staves = [];
+  for (let i = 0; i < n; i++) { const th = AN.rotor + i * Math.PI * 2 / n; staves.push({ th, z: Math.cos(th), sx: cx + rx * Math.sin(th) }); }
+  staves.sort((a, b) => a.z - b.z);
+  // back cap
+  x.fillStyle = '#2a3550'; x.beginPath(); x.ellipse(cx, top + 2, rx + 4, 9, 0, 0, 7); x.fill();
+  for (const s of staves) {
+    const w = 15 * (.35 + .65 * Math.abs(s.z)) + 3;
+    const lum = s.z > 0 ? 55 + 30 * s.z : 30 + 12 * (1 + s.z);
+    const gg = x.createLinearGradient(s.sx - w / 2, 0, s.sx + w / 2, 0);
+    gg.addColorStop(0, `hsl(214,30%,${lum - 12}%)`); gg.addColorStop(.45, `hsl(214,38%,${lum + 10}%)`); gg.addColorStop(1, `hsl(214,30%,${lum - 16}%)`);
+    x.fillStyle = gg; x.beginPath(); rrect(x, s.sx - w / 2, top + 2, w, bot - top - 4, Math.min(6, w / 2)); x.fill();
+    if (s.z > .2) { x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(s.sx - w * .2, top + 6, w * .18, bot - top - 12); }
+  }
+  // front cap
+  x.strokeStyle = 'rgba(220,235,255,.55)'; x.lineWidth = 1.5; x.beginPath(); x.ellipse(cx, bot - 2, rx + 3, 9, 0, 0, Math.PI); x.stroke();
+  x.globalCompositeOperation = 'lighter'; spr(SP.cg.ring, cx, 250, .15 + clamp(D.Isyn / 10, 0, 1) * .5); x.globalCompositeOperation = 'source-over';
+  // central stalk (gamma) rotating
+  g = x.createLinearGradient(cx - 9, 0, cx + 9, 0); g.addColorStop(0, '#9fb0c9'); g.addColorStop(.5, '#f2f6fb'); g.addColorStop(1, '#8798b3');
+  x.fillStyle = g; x.beginPath(); rrect(x, cx - 8, bot - 4, 16, 120, 6); x.fill();
+  const camX = cx + 6 * Math.sin(AN.rotor), camZ = Math.cos(AN.rotor);
+  x.fillStyle = `rgba(40,60,100,${.35 + .3 * (camZ > 0 ? camZ : 0)})`; x.beginPath(); rrect(x, camX - 2.5, bot + 4, 5, 104, 2.5); x.fill();
+  // F1 head: 6 lobes in a ring (alternating alpha / beta)
+  const fy = 420, lobes = [];
+  for (let i = 0; i < 6; i++) { const ph = i * Math.PI / 3 + Math.PI / 6; lobes.push({ i, z: Math.cos(ph), lx: cx + 50 * Math.sin(ph), ly: fy + 10 * Math.cos(ph) }); }
+  lobes.sort((a, b) => a.z - b.z);
+  for (const L of lobes) {
+    const beta = L.i % 2 === 0, k = L.i / 2;
+    const flash = beta ? AN.lobe[k] : 0;
+    const lum = .7 + .3 * (L.z + 1) / 2;
+    const c1 = beta ? `rgba(255,${Math.round(196 * lum + 40 * flash)},${Math.round(107 * lum + 80 * flash)},1)` : `rgba(${Math.round(255 * lum)},${Math.round(140 * lum)},${Math.round(80 * lum)},1)`;
+    const gg = x.createRadialGradient(L.lx - 8, L.ly - 14, 2, L.lx, L.ly, 36);
+    gg.addColorStop(0, '#fff3dc'); gg.addColorStop(.35, c1); gg.addColorStop(1, beta ? '#b86b10' : '#9c3f12');
+    x.fillStyle = gg; x.beginPath(); x.ellipse(L.lx, L.ly, 24, 34, 0, 0, 7); x.fill();
+    x.strokeStyle = 'rgba(255,255,255,.22)'; x.lineWidth = 1; x.stroke();
+  }
+  x.globalCompositeOperation = 'lighter'; spr(SP.cg.F1, cx, fy, clamp(D.Isyn / 10, 0, 1) * .35 + Math.max(...AN.lobe) * .35); x.globalCompositeOperation = 'source-over';
+}
+function drawMito() {
+  const x = sctx;
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+  x.drawImage(staticLayer, 0, 0);
+  x.setTransform(KS, 0, 0, KS, OX, OY);
+  // proton concentration tint in IMS
+  const a = .05 + .26 * clamp(S.V / 220, 0, 1);
+  let g = x.createLinearGradient(0, YT, 0, MT);
+  g.addColorStop(0, `rgba(255,60,40,${a * .25})`); g.addColorStop(1, `rgba(255,70,45,${a})`);
+  x.fillStyle = g; x.fillRect(XL, YT, XR - XL, MT - YT);
+  // heat tint in matrix
+  if (S.show.heat) {
+    const ha = clamp((D.heat - .5) / 8, 0, .38);
+    if (ha > 0) { g = x.createLinearGradient(0, MB, 0, YB); g.addColorStop(0, `rgba(255,120,40,${ha})`); g.addColorStop(1, `rgba(255,90,30,${ha * .25})`); x.fillStyle = g; x.fillRect(XL, MB, XR - XL, YB - MB); }
+  }
+  // complex activity glows
+  x.globalCompositeOperation = 'lighter';
+  spr(SP.cg.I, 160, 270, AN.cg.I * .55); spr(SP.cg.II, 276, 320, AN.cg.II * .5); spr(SP.cg.III, 402, 255, AN.cg.III * .55); spr(SP.cg.IV, 562, 255, AN.cg.IV * .55);
+  x.globalCompositeOperation = 'source-over';
+  // mobile carriers Q and cytochrome c
+  spr(SP.q, 283 + 50 * Math.sin(AN.qPh * 1.3), 250 + 3 * Math.sin(AN.qPh * 3), 1);
+  spr(SP.cyt, 484 + 34 * Math.sin(AN.cPh * 1.4), 166, 1);
+  drawSynthase();
+  // uncoupler shuttles
+  for (const m of P.unc) {
+    x.globalCompositeOperation = 'lighter'; spr(SP.uncGlow, m.x, m.y, .6); x.globalCompositeOperation = 'source-over';
+    spr(SP.unc, m.x, m.y, 1);
+    if (m.st === 'up') { x.globalAlpha = 1; x.fillStyle = '#20240a'; x.font = '700 11px "IBM Plex Sans",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('−', m.x, m.y + .5); }
+  }
+  // O2, NADH, water
+  for (const o of P.o2) spr(SP.o2, o.x, o.y, o.a);
+  for (const n of P.nadh) { if (n.st === 'spent') spr(SP.nad, n.x, n.y, 1 - n.t / 1.2); else spr(SP.nadh, n.x, n.y, n.st === 'fade' ? 1 - n.t / .8 : 1); }
+  for (const w of P.h2o) spr(SP.h2o, w.x, w.y, Math.min(1, (w.life - w.t) / .7));
+  // matrix protons (low concentration)
+  for (const p of P.mat) { x.globalCompositeOperation = 'lighter'; spr(SP.hGlow, p.x, p.y, .35); x.globalCompositeOperation = 'source-over'; spr(SP.h, p.x, p.y, .75); }
+  // IMS protons
+  if (S.show.protons) {
+    x.globalCompositeOperation = 'lighter';
+    for (const p of P.ims) spr(SP.hGlow, p.x, p.y, p.a * .55);
+    for (const t of P.transit) { const [px, py] = along(t.path, t.d); spr(SP.hGlow, px, py, .9); }
+    for (const m of P.unc) if (m.p) spr(SP.hGlow, m.p.x, m.p.y, .9);
+    for (const f of P.fading) spr(SP.hGlow, f.x, f.y, (1 - f.t / f.life) * .6);
+    x.globalCompositeOperation = 'source-over';
+    for (const p of P.ims) spr(SP.h, p.x, p.y, p.a);
+    for (const t of P.transit) { const [px, py] = along(t.path, t.d); spr(SP.h, px, py, 1); }
+    for (const m of P.unc) if (m.p) spr(SP.h, m.p.x, m.p.y, 1);
+    for (const f of P.fading) spr(SP.h, f.x, f.y, 1 - f.t / f.life);
+  } else {
+    for (const p of P.ims) spr(SP.h, p.x, p.y, p.a * .9);
+  }
+  // ATP
+  x.globalCompositeOperation = 'lighter';
+  for (const a2 of P.atp) spr(SP.atpGlow, a2.x, a2.y, Math.min(1, (a2.life - a2.t) / .8) * .7);
+  x.globalCompositeOperation = 'source-over';
+  for (const a2 of P.atp) spr(SP.atp, a2.x, a2.y, Math.min(1, (a2.life - a2.t) / .8, a2.t / .15));
+  // electrons
+  if (S.show.electrons) {
+    x.globalCompositeOperation = 'lighter';
+    for (const e of P.elec) { if (e.d < 0) continue; const [ex, ey] = along(e.path, e.d); spr(SP.eGlow, ex, ey, 1); }
+    x.globalCompositeOperation = 'source-over';
+    for (const e of P.elec) { if (e.d < 0) continue; const [ex, ey] = along(e.path, e.d); spr(SP.e, ex, ey, 1); }
+  }
+  // heat blooms
+  if (S.show.heat) {
+    x.globalCompositeOperation = 'lighter';
+    for (const b of P.blooms) { const u = b.t / b.life; spr(SP.heat, b.x, b.y, (1 - u) * .8 * b.s, .6 + u * 1.2); }
+    x.globalCompositeOperation = 'source-over';
+  }
+  x.globalAlpha = 1;
+  drawVoltmeter();
+  if (S.show.labels) drawMitoLabels();
+  drawInset();
+}
+function drawVoltmeter() {
+  const x = sctx, bx = 930, by = 222, w = 62, h = 56;
+  x.globalAlpha = 1;
+  x.lineWidth = 2.2; x.lineCap = 'round';
+  x.strokeStyle = '#ff5a3c'; x.beginPath(); x.moveTo(948, by); x.lineTo(948, 150); x.stroke();
+  x.fillStyle = '#ff5a3c'; x.beginPath(); x.arc(948, 148, 4, 0, 7); x.fill();
+  x.strokeStyle = '#9fb2cf'; x.beginPath(); x.moveTo(974, by + h); x.lineTo(974, 352); x.stroke();
+  x.fillStyle = '#9fb2cf'; x.beginPath(); x.arc(974, 354, 4, 0, 7); x.fill();
+  x.fillStyle = '#0b1324'; x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1.2; x.beginPath(); rrect(x, bx, by, w, h, 8); x.fill(); x.stroke();
+  x.fillStyle = '#0f2a1c'; x.beginPath(); rrect(x, bx + 5, by + 18, w - 10, 22, 4); x.fill();
+  x.fillStyle = '#8fb3d9'; x.font = '600 10px "IBM Plex Sans",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('Δp', bx + w / 2, by + 10);
+  x.fillStyle = '#7dffb0'; x.font = '600 14px "IBM Plex Mono",monospace'; x.fillText(S.V.toFixed(0), bx + w / 2, by + 29.5);
+  x.fillStyle = '#8fb3d9'; x.font = '600 9.5px "IBM Plex Sans",sans-serif'; x.fillText('mV', bx + w / 2, by + 48);
+  x.fillStyle = '#ffb0a0'; x.font = '700 12px "IBM Plex Sans",sans-serif'; x.fillText('+', 937, 160);
+  x.fillStyle = '#c7d3e6'; x.fillText('−', 963, 345);
+}
+function drawMitoLabels() {
+  label('Intermembrane space · high H⁺ (+)', 500, Math.max(YT + 18, 24), { col: '#ffd2c8', fs: 15 });
+  label('Matrix · low H⁺ (−)', 470, Math.min(YB - 18, 506), { col: '#cfe2ff', fs: 15 });
+  label('Membrane', Math.max(XL + 4, 2), MID, { align: 'left', fs: 13, col: '#ffe3a8' });
+  // ETC bracket
+  const x = sctx; x.globalAlpha = 1; x.strokeStyle = 'rgba(150,200,255,.55)'; x.lineWidth = 1.5;
+  x.beginPath(); x.moveTo(94, 150); x.lineTo(94, 142); x.lineTo(610, 142); x.lineTo(610, 150); x.stroke();
+  label('Electron transport chain (the "battery" that pumps H⁺)', 352, 127, { fs: 14, col: '#cfe5ff' });
+  label('ATP synthase (turbine)', 845, 174, { fs: 14, col: '#ffe0b8' });
+  label('NADH from glucose', Math.max(XL + 4, 2), 392, { align: 'left', fs: 13, col: '#fff1a8' });
+  label('O₂ + 4e⁻ + 4H⁺ → 2H₂O', 572, 372, { fs: 13, col: '#cfe5ff' });
+  label('ADP + Pᵢ → ATP', 845, 468, { fs: 13, col: '#b9ffd3' });
+  if (S.unc > 0) label('Uncoupler shuttles H⁺', 696, 318, { fs: 13, col: '#f3f8a8' });
+  else label('Leak', 696, 318, { fs: 13, col: '#d8dfe9' });
+}
+function drawInset() {
+  const x = sctx, w = 128, h = 74, bx = Math.min(XR, 1000) - w - 8, by = Math.max(YT, 0) + 8;
+  x.globalAlpha = 1;
+  x.fillStyle = 'rgba(8,16,32,.72)'; x.strokeStyle = 'rgba(255,255,255,.2)'; x.lineWidth = 1;
+  x.beginPath(); rrect(x, bx, by, w, h, 9); x.fill(); x.stroke();
+  const cx = bx + 54, cy = by + 34;
+  x.fillStyle = '#e0742a'; x.beginPath(); x.ellipse(cx, cy, 44, 22, -.12, 0, 7); x.fill();
+  x.fillStyle = '#3a1630'; x.beginPath(); x.ellipse(cx, cy, 39, 18, -.12, 0, 7); x.fill();
+  x.strokeStyle = '#ffd27a'; x.lineWidth = 2.6; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(cx - 32, cy + 4);
+  for (let i = 0; i < 6; i++) { const xx = cx - 30 + i * 11; x.lineTo(xx + 2, cy - 12 + (i % 2) * 2); x.lineTo(xx + 6, cy + 10 - (i % 2) * 2); }
+  x.stroke();
+  x.strokeStyle = '#7dffb0'; x.lineWidth = 1.4; x.strokeRect(cx + 4, cy - 7, 10, 10);
+  x.beginPath(); x.moveTo(cx + 14, cy - 7); x.lineTo(bx + w - 6, by + 6); x.moveTo(cx + 14, cy + 3); x.lineTo(bx + w - 6, by + h - 22); x.stroke();
+  x.fillStyle = '#b9c8de'; x.font = '600 9.5px "IBM Plex Sans",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText('Mitochondrion: zoomed in', bx + w / 2, by + h - 9);
+}
+
+/* =====================================================================
+   RENDER — circuit view
+   ===================================================================== */
+const CX = { etc:200, cap:355, syn:520, leak:690, unc:850, vm:942, top:152, bot:420 };
+const dotPh = {};
+function cWire(x1, y1, x2, y2, col = '#8fa6c8') { const x = sctx; x.strokeStyle = col; x.lineWidth = 3; x.lineCap = 'round'; x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.stroke(); }
+function cResistor(cx, y1, y2, col = '#dfe8f5', variable = false) {
+  const x = sctx, n = 6, h = (y2 - y1) / n;
+  x.strokeStyle = col; x.lineWidth = 2.8; x.lineJoin = 'round'; x.beginPath(); x.moveTo(cx, y1);
+  for (let i = 0; i < n; i++) x.lineTo(cx + (i % 2 ? -12 : 12), y1 + h * (i + .5));
+  x.lineTo(cx, y2); x.stroke();
+  if (variable) { x.strokeStyle = '#f3f8a8'; x.lineWidth = 2.2; x.beginPath(); x.moveTo(cx - 22, y2 - 2); x.lineTo(cx + 18, y1 + 4); x.stroke(); x.fillStyle = '#f3f8a8'; x.beginPath(); x.moveTo(cx + 24, y1 - 3); x.lineTo(cx + 11, y1 + 2); x.lineTo(cx + 19, y1 + 11); x.fill(); }
+}
+function cBattery(cx, cy, col1 = '#ffd27a') {
+  const x = sctx; x.lineCap = 'butt';
+  x.strokeStyle = col1; x.lineWidth = 3.2; x.beginPath(); x.moveTo(cx - 24, cy - 7); x.lineTo(cx + 24, cy - 7); x.stroke();
+  x.lineWidth = 7; x.beginPath(); x.moveTo(cx - 12, cy + 7); x.lineTo(cx + 12, cy + 7); x.stroke();
+  cText('+', cx + 32, cy - 13, { col: col1, w: 700, fs: 17, align: 'center' });
+}
+function cText(t, X, Y, o = {}) { const x = sctx; x.globalAlpha = 1; x.fillStyle = o.col || '#dfe8f5'; x.font = `${o.w || 500} ${o.fs || 14}px ${o.mono ? '"IBM Plex Mono",monospace' : '"IBM Plex Sans",sans-serif'}`; x.textAlign = o.align || 'left'; x.textBaseline = 'middle'; x.fillText(t, X, Y); }
+function cBox(X, Y, w, lines) {
+  const x = sctx, lh = 19, h = 10 + lines.length * lh;
+  x.globalAlpha = 1; x.fillStyle = 'rgba(4,10,22,.82)'; x.strokeStyle = 'rgba(255,255,255,.16)'; x.lineWidth = 1; x.beginPath(); rrect(x, X, Y, w, h, 8); x.fill(); x.stroke();
+  lines.forEach((l, i) => cText(l.t, X + 9, Y + 15 + i * lh, Object.assign({ fs: 14 }, l)));
+  return h;
+}
+function dots(id, x1, y1, x2, y2, I, dt) {
+  const len = Math.hypot(x2 - x1, y2 - y1), sp = 26;
+  dotPh[id] = ((dotPh[id] || 0) + I * 7 * dt) % sp;
+  if (Math.abs(I) < .02) return;
+  const ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+  sctx.globalCompositeOperation = 'lighter';
+  for (let s = (dotPh[id] + sp) % sp; s < len; s += sp) spr(SP.hGlow, x1 + ux * s, y1 + uy * s, .5, .6);
+  sctx.globalCompositeOperation = 'source-over';
+  for (let s = (dotPh[id] + sp) % sp; s < len; s += sp) spr(SP.h, x1 + ux * s, y1 + uy * s, 1, .7);
+}
+function drawCircuit(dt) {
+  const x = sctx, d = D;
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+  const g = x.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, '#0f2142'); g.addColorStop(1, '#09162c');
+  x.fillStyle = g; x.fillRect(0, 0, CW, CH);
+  x.setTransform(KS, 0, 0, KS, OX, OY);
+  x.strokeStyle = 'rgba(255,255,255,.045)'; x.lineWidth = 1;
+  for (let gx = Math.floor(XL / 25) * 25; gx < XR; gx += 25) { x.beginPath(); x.moveTo(gx, YT); x.lineTo(gx, YB); x.stroke(); }
+  for (let gy = Math.floor(YT / 25) * 25; gy < YB; gy += 25) { x.beginPath(); x.moveTo(XL, gy); x.lineTo(XR, gy); x.stroke(); }
+  x.translate(0, 10);
+  const T = CX.top, B = CX.bot;
+  // the two sides of the membrane
+  x.fillStyle = 'rgba(255,90,60,.08)'; x.beginPath(); rrect(x, CX.etc - 36, T - 40, CX.unc - CX.etc + 72, 30, 8); x.fill();
+  x.fillStyle = 'rgba(90,150,255,.08)'; x.beginPath(); rrect(x, CX.etc - 36, B + 10, CX.unc - CX.etc + 72, 30, 8); x.fill();
+  cText('Intermembrane space  (+)  ·  high H⁺', CX.etc - 26, T - 25, { col: '#ffc2b5', w: 600, fs: 14 });
+  cText('Matrix  (−)  ·  low H⁺', CX.etc - 26, B + 25, { col: '#bcd6ff', w: 600, fs: 14 });
+  cWire(CX.etc, T, CX.unc, T, '#c9a27a'); cWire(CX.etc, B, CX.unc, B, '#7f9fcf');
+  x.setLineDash([5, 5]); cWire(CX.unc, T, CX.vm, T, 'rgba(200,170,130,.6)'); cWire(CX.unc, B, CX.vm, B, 'rgba(127,159,207,.6)'); x.setLineDash([]);
+  // ETC branch: EMF + internal resistance
+  const r = d.gE > 0 ? 1 / d.gE : Infinity;
+  cWire(CX.etc, T, CX.etc, 196); cResistor(CX.etc, 196, 252); cWire(CX.etc, 252, CX.etc, 312); cBattery(CX.etc, 319); cWire(CX.etc, 326, CX.etc, B);
+  cBox(36, 202, 150, [
+    { t: 'ETC (pump)', w: 700, col: '#cfe5ff' },
+    { t: 'ε = 220 mV', mono: true },
+    { t: 'r = ' + (isFinite(r) ? r.toFixed(1) + ' GΩ' : '∞'), mono: true, col: isFinite(r) ? '#dfe8f5' : '#ffb0a0' },
+    { t: 'I = ' + d.Ietc.toFixed(2) + ' pA', mono: true, col: '#7fe3ff', w: 600 }]);
+  // membrane capacitor
+  cWire(CX.cap, T, CX.cap, 276); cWire(CX.cap, 296, CX.cap, B);
+  x.strokeStyle = '#dfe8f5'; x.lineWidth = 4.5; x.lineCap = 'butt'; x.beginPath(); x.moveTo(CX.cap - 28, 276); x.lineTo(CX.cap + 28, 276); x.moveTo(CX.cap - 28, 296); x.lineTo(CX.cap + 28, 296); x.stroke();
+  const nq = Math.round(clamp(S.V / 220, 0, 1) * 6);
+  for (let i = 0; i < nq; i++) { cText('+', CX.cap - 22 + i * 9, 266, { col: '#ff8a70', w: 700, fs: 13, align: 'center' }); cText('−', CX.cap - 22 + i * 9, 307, { col: '#9cc2ff', w: 700, fs: 13, align: 'center' }); }
+  cBox(CX.cap + 14, 322, 138, [
+    { t: 'Membrane', w: 700, col: '#ffe3a8' },
+    { t: 'C = 250 pF', mono: true },
+    { t: 'Q = ' + (K.C * S.V / 1000).toFixed(1) + ' pC', mono: true }]);
+  // ATP synthase branch: turbine + back-EMF + resistance
+  cWire(CX.syn, T, CX.syn, 176);
+  x.strokeStyle = '#dfe8f5'; x.lineWidth = 2.8; x.beginPath(); x.arc(CX.syn, 200, 24, 0, 7); x.stroke();
+  x.save(); x.translate(CX.syn, 200); x.rotate(AN.rotor * 2);
+  for (let i = 0; i < 4; i++) { x.rotate(Math.PI / 2); x.fillStyle = '#c7d3e6'; x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(10, -8, 18, -4); x.quadraticCurveTo(10, 0, 0, 0); x.fill(); }
+  x.restore();
+  cWire(CX.syn, 224, CX.syn, 262); cBattery(CX.syn, 269, '#7dffb0'); cWire(CX.syn, 276, CX.syn, 318); cResistor(CX.syn, 318, 368); cWire(CX.syn, 368, CX.syn, B);
+  const on = d.Isyn > .005;
+  cBox(CX.syn + 16, 170, 150, [
+    { t: 'ATP synthase', w: 700, col: '#ffe0b8' },
+    { t: 'E = 140 mV', mono: true, col: '#b9ffd3' },
+    { t: 'R = 4.0 GΩ', mono: true },
+    { t: 'I = ' + d.Isyn.toFixed(2) + ' pA', mono: true, col: on ? '#7fe3ff' : '#ffb0a0', w: 600 },
+    { t: on ? '→ ATP ' + d.Patp.toFixed(2) + ' pW' : 'stalled (Δp < E)', mono: on, col: on ? '#b9ffd3' : '#ffb0a0' }]);
+  // leak branch
+  cWire(CX.leak, T, CX.leak, 266); cResistor(CX.leak, 266, 322); cWire(CX.leak, 322, CX.leak, B);
+  cBox(CX.leak + 16, 270, 136, [
+    { t: 'Leak', w: 700, col: '#d8dfe9' },
+    { t: 'R = 80 GΩ', mono: true },
+    { t: 'I = ' + d.Ileak.toFixed(2) + ' pA', mono: true, col: '#7fe3ff', w: 600 }]);
+  // uncoupler branch
+  cWire(CX.unc, T, CX.unc, 186);
+  if (S.unc > 0) { cResistor(CX.unc, 186, 242, '#f3f8a8', true); cWire(CX.unc, 242, CX.unc, B); }
+  else { x.fillStyle = '#dfe8f5'; x.beginPath(); x.arc(CX.unc, 190, 4, 0, 7); x.arc(CX.unc, 240, 4, 0, 7); x.fill(); x.strokeStyle = '#dfe8f5'; x.lineWidth = 2.8; x.beginPath(); x.moveTo(CX.unc, 240); x.lineTo(CX.unc - 22, 198); x.stroke(); cWire(CX.unc, 240, CX.unc, B); }
+  const Ru = S.unc > 0 ? 1 / (K.kU * S.unc) : Infinity;
+  cBox(CX.unc + 14, 166, 132, [
+    { t: 'Uncoupler', w: 700, col: '#f3f8a8' },
+    { t: 'R = ' + (isFinite(Ru) ? Ru.toFixed(1) + ' GΩ' : '∞ (open)'), mono: true },
+    { t: 'I = ' + d.Iunc.toFixed(2) + ' pA', mono: true, col: '#7fe3ff', w: 600 }]);
+  // voltmeter
+  x.setLineDash([4, 4]); cWire(CX.vm, T, CX.vm, 246, 'rgba(255,140,110,.7)'); cWire(CX.vm, 326, CX.vm, B, 'rgba(160,190,230,.7)'); x.setLineDash([]);
+  x.fillStyle = '#0b1324'; x.strokeStyle = 'rgba(255,255,255,.4)'; x.lineWidth = 1.4; x.beginPath(); rrect(x, CX.vm - 40, 246, 80, 80, 10); x.fill(); x.stroke();
+  x.fillStyle = '#0f2a1c'; x.beginPath(); rrect(x, CX.vm - 33, 268, 66, 28, 5); x.fill();
+  cText('Δp', CX.vm, 257, { align: 'center', fs: 13, col: '#8fb3d9', w: 600 });
+  cText(S.V.toFixed(1), CX.vm, 282.5, { align: 'center', fs: 17, col: '#7dffb0', mono: true, w: 600 });
+  cText('mV', CX.vm, 312, { align: 'center', fs: 12, col: '#8fb3d9', w: 600 });
+  // current dots (protons are positive, so they show conventional current)
+  if (S.show.protons) {
+    const Iu = d.Iunc, Il = d.Ileak, Is = d.Isyn, Ie = d.Ietc, Icap = Ie - Is - Il - Iu;
+    dots('e', CX.etc, B, CX.etc, T, Ie, dt);
+    dots('t1', CX.etc, T, CX.cap, T, Ie, dt);
+    dots('t2', CX.cap, T, CX.syn, T, Is + Il + Iu, dt);
+    dots('t3', CX.syn, T, CX.leak, T, Il + Iu, dt);
+    dots('t4', CX.leak, T, CX.unc, T, Iu, dt);
+    dots('s', CX.syn, T, CX.syn, B, Is, dt);
+    dots('l', CX.leak, T, CX.leak, B, Il, dt);
+    dots('u', CX.unc, T, CX.unc, B, Iu, dt);
+    dots('b4', CX.unc, B, CX.leak, B, Iu, dt);
+    dots('b3', CX.leak, B, CX.syn, B, Il + Iu, dt);
+    dots('b2', CX.syn, B, CX.cap, B, Is + Il + Iu, dt);
+    dots('b1', CX.cap, B, CX.etc, B, Ie - Icap, dt);
+  }
+  // power summary
+  x.translate(0, -10);
+  cBox(612, Math.max(YT, 0) + 8, 380, [
+    { t: 'Power from food (ETC):  ' + d.Pin.toFixed(2) + ' pW', w: 700, col: '#ffffff' },
+    { t: '→ stored in ATP:     ' + d.Patp.toFixed(2) + ' pW  (' + Math.round(d.eff * 100) + '%)', mono: true, fs: 13, col: '#b9ffd3' },
+    { t: '→ released as heat:  ' + d.heat.toFixed(2) + ' pW', mono: true, fs: 13, col: '#ffbf8a' }]);
+  cText('Δp = ε − I·r      I = (Δp − E)/R  (turbine, when Δp > E)      I = Δp/R      P = I·V', 500, Math.min(YB - 12, 506), { align: 'center', mono: true, fs: 12.5, col: '#8fa6c8' });
+}
+
+/* =====================================================================
+   GRAPHS — four small multiples, last 60 s
+   ===================================================================== */
+const gc = $('graph'), gx = gc.getContext('2d');
+let GW = 1, GH = 1, GD = 1;
+const HIST = [], HMAX = 600; let histAcc = 0;
+const TRACES = [
+  { k: 'V', name: 'Δp (mV)', unit: '', max: 240, col: '#5b3fa8', ref: [[220, 'ε 220'], [140, 'turbine 140']], f: v => v.toFixed(0) },
+  { k: 'I', name: 'ETC current (pA)', unit: '', max: 40, col: '#1a8fc0', f: v => v.toFixed(1) },
+  { k: 'A', name: 'ATP (million/s)', unit: '', max: 20, col: '#1f9d55', f: v => v.toFixed(1) },
+  { k: 'H', name: 'Heat (pW)', unit: '', max: 8, col: '#e4572e', f: v => v.toFixed(2) }
+];
+function resizeGraph() { const r = gc.getBoundingClientRect(); GD = Math.min(2, window.devicePixelRatio || 1); GW = Math.max(2, Math.round(r.width * GD)); GH = Math.max(2, Math.round(r.height * GD)); gc.width = GW; gc.height = GH; }
+function sample(dt) {
+  histAcc += dt;
+  while (histAcc >= .1) { histAcc -= .1; HIST.push({ V: S.V, I: D.Ietc, A: D.atp / 1e6, H: D.heat }); if (HIST.length > HMAX) HIST.shift(); }
+}
+function drawGraph() {
+  const x = gx; x.setTransform(GD, 0, 0, GD, 0, 0); x.clearRect(0, 0, GW, GH);
+  const W = GW / GD, H = GH / GD;
+  const cols = W < 560 ? 2 : 4, rows = cols === 2 ? 2 : 1;
+  const cw = W / cols, ch = H / rows;
+  TRACES.forEach((tr, i) => {
+    const c0 = (i % cols) * cw, r0 = Math.floor(i / cols) * ch;
+    const L = c0 + 34, R = c0 + cw - 10, T = r0 + 30, B = r0 + ch - 16;
+    if (i % cols) { x.strokeStyle = '#e3e9f1'; x.lineWidth = 1; x.beginPath(); x.moveTo(c0, r0 + 8); x.lineTo(c0, r0 + ch - 8); x.stroke(); }
+    x.fillStyle = '#4f5c6f'; x.font = '600 11px "IBM Plex Sans",sans-serif'; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+    x.font = '600 11.5px "IBM Plex Sans",sans-serif'; x.fillText(tr.name, c0 + 10, r0 + 15);
+    const last = HIST.length ? HIST[HIST.length - 1][tr.k] : 0;
+    x.fillStyle = tr.col; x.font = '600 13px "IBM Plex Mono",monospace'; x.textAlign = 'right';
+    x.fillText(tr.f(last), R, r0 + 15);
+    // axes
+    x.strokeStyle = '#d3dce8'; x.lineWidth = 1; x.beginPath(); x.moveTo(L, T - 4); x.lineTo(L, B); x.lineTo(R, B); x.stroke();
+    x.fillStyle = '#7a8799'; x.font = '10px "IBM Plex Mono",monospace'; x.textAlign = 'right'; x.textBaseline = 'middle';
+    x.fillText(String(tr.max), L - 4, T); x.fillText('0', L - 4, B);
+    x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText('−60 s', L + 8, B + 2); x.fillText('now', R - 8, B + 2);
+    const yOf = v => B - (B - T) * clamp(v / tr.max, 0, 1.02);
+    (tr.ref || []).forEach(([v, lab]) => {
+      x.setLineDash([3, 3]); x.strokeStyle = '#c9d2de'; x.beginPath(); x.moveTo(L, yOf(v)); x.lineTo(R, yOf(v)); x.stroke(); x.setLineDash([]);
+      x.fillStyle = '#9aa6b6'; x.font = '9.5px "IBM Plex Sans",sans-serif'; x.textAlign = 'left'; x.textBaseline = 'bottom'; x.fillText(lab, L + 3, yOf(v) - 1);
+    });
+    // normal level marker
+    const nv = { V: NORM.V, I: NORM.Ietc, A: NORM.atp / 1e6, H: NORM.heat }[tr.k];
+    x.fillStyle = '#e08a00'; x.beginPath(); x.moveTo(R + 1, yOf(nv)); x.lineTo(R + 7, yOf(nv) - 4); x.lineTo(R + 7, yOf(nv) + 4); x.fill();
+    if (HIST.length > 1) {
+      x.strokeStyle = tr.col; x.lineWidth = 2; x.lineJoin = 'round'; x.beginPath();
+      const n = HIST.length;
+      for (let j = 0; j < n; j++) { const px = R - (n - 1 - j) / (HMAX - 1) * (R - L); const py = yOf(HIST[j][tr.k]); if (j === 0) x.moveTo(px, py); else x.lineTo(px, py); }
+      x.stroke();
+      x.lineTo(R, B); x.lineTo(R - (n - 1) / (HMAX - 1) * (R - L), B); x.closePath();
+      x.globalAlpha = .08; x.fillStyle = tr.col; x.fill(); x.globalAlpha = 1;
+    }
+  });
+}
+
+/* =====================================================================
+   METERS + CAPTION
+   ===================================================================== */
+function setRel(id, v, n) {
+  const el = $(id); if (!el) return;
+  if (n <= 1e-9) { el.textContent = ''; return; }
+  const r = v / n;
+  el.textContent = r < .005 ? '0%' : r >= 9.95 ? Math.round(r) + '×' : r >= 1.995 ? r.toFixed(1) + '×' : Math.round(r * 100) + '%';
+  el.className = 'rel ' + (r < .005 ? 'zero' : r > 1.05 ? 'up' : r < .95 ? 'dn' : '');
+  el.title = 'compared with normal';
+}
+function updateMeters() {
+  const d = D;
+  $('m-V').textContent = S.V.toFixed(0);
+  $('b-V').style.width = clamp(S.V / 220 * 100, 0, 100) + '%';
+  $('s-V').textContent = S.V >= K.Esyn ? 'turbine on (≥ 140)' : 'turbine stalled (< 140)';
+  setRel('r-V', S.V, NORM.V);
+  $('m-I').textContent = d.Ietc.toFixed(1);
+  $('b-I').style.width = clamp(d.Ietc / 35 * 100, 0, 100) + '%';
+  $('s-I').textContent = 'O₂ ' + fmtM(d.o2) + ' million/s';
+  setRel('r-I', d.Ietc, NORM.Ietc);
+  $('m-A').textContent = fmtM(d.atp);
+  $('b-A').style.width = clamp(d.atp / 20e6 * 100, 0, 100) + '%';
+  $('s-A').textContent = d.atp > 1e4 ? Math.round(d.atpSyn / d.atp * 100) + '% from turbine' : 'no ATP being made';
+  $('s-A').title = d.atp > 1e4 ? Math.round(d.atpSyn / d.atp * 100) + '% from the ATP synthase turbine, ' + Math.round((d.atpSub + d.atpFerm) / d.atp * 100) + '% from glycolysis and the Krebs cycle' : '';
+  setRel('r-A', d.atp, NORM.atp);
+  $('m-H').textContent = d.heat.toFixed(2);
+  $('b-H').style.width = clamp(d.heat / 8 * 100, 0, 100) + '%';
+  $('s-H').textContent = 'power in ' + d.Pin.toFixed(2) + ' pW';
+  $('s-H').title = 'Power released by the ETC (from food). Efficiency into ATP: ' + Math.round(d.eff * 100) + '%';
+  setRel('r-H', d.heat, NORM.heat);
+  $('m-G').textContent = fmtM(d.glc);
+  $('b-G').style.width = clamp(d.glc / 4.5e6 * 100, 0, 100) + '%';
+  $('s-G').textContent = d.lactate > 1e4 ? 'lactate ' + fmtM(d.lactate) + ' M/s' : (d.atpPerGlc ? d.atpPerGlc.toFixed(1) + ' ATP/glucose' : '—');
+  $('s-G').title = d.lactate > 1e4 ? 'Lactate made: ' + fmtM(d.lactate) + ' million per second' : 'ATP made per glucose used';
+  setRel('r-G', d.glc, NORM.glc);
+  $('clock').textContent = 't = ' + S.t.toFixed(1) + ' s' + (S.speed !== 1 ? (S.speed < 1 ? '  · slow motion' : '  · fast') : '');
+  updateCaption();
+}
+let lastCap = '';
+function updateCaption() {
+  let t, warn = false;
+  if (S.G <= 0.001) { t = '<b>No glucose</b> → no NADH. The ETC has no fuel, so nothing recharges the membrane and ATP output collapses.'; warn = true; }
+  else if (S.O2 <= 0.5) { t = '<b>No oxygen</b> → electrons have nowhere to go. Pumping stops, the turbine stalls, and only glycolysis makes ATP (with lactate).'; warn = true; }
+  else if (S.unc > 0 && S.V < K.Esyn) { t = '<b>Short circuit!</b> Protons bypass the turbine. Fuel and O₂ burn fast, but the energy becomes <b>heat</b>, not ATP.'; warn = true; }
+  else if (S.unc > 0) t = 'The uncoupler opens a <b>parallel path</b>: some protons skip the turbine, so Δp and ATP output drop while heat rises.';
+  else if (S.V < K.Esyn - 1) t = 'Δp is below the <b>140 mV</b> the turbine needs. It is recharging…';
+  else if (S.O2 < 30 || S.G < 1.5) t = 'Supply is limited: the ETC "battery" has a higher internal resistance, so it pushes less current.';
+  else t = 'The ETC pumps H⁺ "uphill" to charge the membrane. H⁺ flow back "downhill" through the <b>ATP synthase turbine</b>.';
+  if (t !== lastCap) { lastCap = t; $('caption').innerHTML = t; $('capbar').classList.toggle('warn', warn); }
+}
+
+/* =====================================================================
+   CONTROLS
+   ===================================================================== */
+const SL = { G: { el: $('sG'), out: $('oG'), f: v => v.toFixed(1) + ' mM', min: 0, max: 10 }, O2: { el: $('sO2'), out: $('oO2'), f: v => Math.round(v) + ' %', min: 0, max: 100 }, unc: { el: $('sU'), out: $('oU'), f: v => v.toFixed(1) + ' µM', min: 0, max: 25 } };
+function setParam(k, v) {
+  const s = SL[k]; v = clamp(Math.round(v * 10) / 10, s.min, s.max);
+  if (v !== S[k]) S.changedAt[k] = S.t;
+  S[k] = v; s.el.value = v; s.out.textContent = s.f(v);
+  s.el.style.setProperty('--p', ((v - s.min) / (s.max - s.min) * 100) + '%');
+  D = derive(S.V, S); dirty = true; refreshTask();
+}
+Object.keys(SL).forEach(k => { SL[k].el.addEventListener('input', e => setParam(k, parseFloat(e.target.value))); });
+document.querySelectorAll('.stepb').forEach(b => b.addEventListener('click', () => { const k = b.dataset.k; setParam(k, S[k] + parseFloat(b.dataset.d)); }));
+document.querySelectorAll('.viewsw button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+function setView(v) { S.view = v; document.querySelectorAll('.viewsw button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.view === v))); dirty = true; refreshTask(); }
+[['cLabels', 'labels'], ['cElec', 'electrons'], ['cProt', 'protons'], ['cHeat', 'heat']].forEach(([id, k]) => $(id).addEventListener('change', e => { S.show[k] = e.target.checked; dirty = true; refreshTask(); }));
+function setPlaying(p) {
+  S.playing = p;
+  $('playBtn').setAttribute('aria-label', p ? 'Pause' : 'Play');
+  $('playIco').innerHTML = p ? '<rect x="3" y="2" width="3.6" height="12" rx="1" fill="#fff"/><rect x="9.4" y="2" width="3.6" height="12" rx="1" fill="#fff"/>' : '<path d="M4 2.2l10 5.8-10 5.8z" fill="#fff"/>';
+}
+$('playBtn').addEventListener('click', () => setPlaying(!S.playing));
+$('stepBtn').addEventListener('click', () => { setPlaying(false); advance(.1); dirty = true; });
+document.querySelectorAll('.speed button').forEach(b => b.addEventListener('click', () => { S.speed = parseFloat(b.dataset.sp); document.querySelectorAll('.speed button').forEach(o => o.setAttribute('aria-checked', String(o === b))); }));
+function resetAll() {
+  setParam('G', 5); setParam('O2', 100); setParam('unc', 0);
+  S.V = steadyV(DEF); S.t = 0; S.changedAt = { G: 0, O2: 0, unc: 0 }; D = derive(S.V, S);
+  HIST.length = 0; histAcc = 0; initParticles(); setPlaying(true); dirty = true; refreshTask();
+}
+$('resetBtn').addEventListener('click', resetAll);
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !/INPUT|TEXTAREA|BUTTON|SELECT/.test(document.activeElement.tagName) && $('welcome').hidden) { e.preventDefault(); setPlaying(!S.playing); }
+});
+$('notesBtn').addEventListener('click', () => { $('notes').hidden = false; $('notesClose').focus(); });
+$('notesClose').addEventListener('click', () => { $('notes').hidden = true; });
+$('notes').addEventListener('click', e => { if (e.target.id === 'notes') $('notes').hidden = true; });
+
+/* =====================================================================
+   QUESTIONS
+   ===================================================================== */
+const PARTS = { 1: 'Meet the power plant', 2: 'Hold your breath (oxygen)', 3: 'Fuel supply (glucose)', 4: 'Short circuit (uncoupler)', 5: 'The big picture' };
+const SUBJ = { phys: 'Physics', bio: 'Biology', chem: 'Chemistry' };
+const live = () => derive(S.V, S), steady = () => derive(steadyV(S), S);
+const QS = [
+  { id: 'q1', part: 1, subj: ['bio'], label: 'Final electron acceptor', type: 'mc',
+    task: { text: 'Use the <b>Mitochondrion</b> view with <b>Electrons</b> checked. Follow a glowing blue electron from NADH.', check: () => S.view === 'mito' && S.show.electrons },
+    text: 'Electrons from NADH hop along the electron transport chain (Complex I → Q → III → cytochrome c → IV). Where do they end up?',
+    choices: [
+      { t: 'On ATP, which stores the electrons', fb: 'ATP is made by the turbine from the <b>proton</b> flow. Electrons never land on ATP. Follow one all the way to Complex IV.' },
+      { t: 'On oxygen, which then picks up H⁺ to form water', ok: true, fb: '<b>Right!</b> O₂ is the final electron acceptor at Complex IV: O₂ + 4e⁻ + 4H⁺ → 2H₂O. That is why you need to breathe.' },
+      { t: 'Back on glucose', fb: 'Glucose is where the electrons come <b>from</b> (carried by NADH), not where they end up.' },
+      { t: 'They cross the membrane through ATP synthase', fb: 'ATP synthase carries protons (H⁺), not electrons. Watch where the blue trail stops.' }] },
+  { id: 'q2', part: 1, subj: ['phys'], label: 'What carries the current?', type: 'mc',
+    task: { text: 'Switch to the <b>Circuit model</b> view and watch the moving red dots.', check: () => S.view === 'circuit' },
+    text: 'In the circuit model, what is actually flowing as the "current" across the inner membrane, through the turbine and the leak?',
+    choices: [
+      { t: 'Electrons, like in a copper wire', fb: 'Electrons move <b>along</b> the ETC inside the membrane, but the current <b>across</b> the membrane (through the turbine, the leak and the uncoupler) is carried by protons.' },
+      { t: 'ATP molecules', fb: 'ATP is the <b>product</b>, like the electricity a generator sells. It isn\'t the charge carrier.' },
+      { t: 'Protons (H⁺ ions)', ok: true, fb: '<b>Yes!</b> Protons are positive, so their flow <b>is</b> the conventional current. The ETC pumps them "uphill" into the intermembrane space, and they flow back "downhill" through ATP synthase.' },
+      { t: 'Oxygen molecules', fb: 'O₂ has no charge and stays in the matrix. Look at the red dots in the circuit.' }] },
+  { id: 'q3', part: 1, subj: ['chem'], label: 'pH of intermembrane space', type: 'mc',
+    task: null,
+    text: 'The ETC pumps H⁺ into the intermembrane space, so it has a higher H⁺ concentration than the matrix. Compared with the matrix, the intermembrane space is…',
+    choices: [
+      { t: 'More acidic (lower pH)', ok: true, fb: '<b>Correct.</b> pH = −log[H⁺], so more H⁺ means a lower pH (about 7.0 vs 7.8 in the matrix). That concentration difference is part of the stored energy.' },
+      { t: 'More basic (higher pH)', fb: 'Careful with the sign: pH = −log[H⁺]. <b>More</b> H⁺ gives a <b>lower</b> pH.' },
+      { t: 'The same, because H⁺ move freely across the membrane', fb: 'The membrane is almost impermeable to H⁺. That is why a gradient can build up, and why the leak resistance is so large.' },
+      { t: 'Exactly neutral (pH 7), because water is neutral', fb: 'Adding H⁺ shifts the pH away from the matrix value. Compare the two sides: which has more H⁺?' }] },
+  { id: 'q4', part: 1, subj: ['phys'], label: 'Leak resistance (Ohm\'s law)', type: 'num', unit: 'GΩ', tol: .06,
+    task: { text: 'In the <b>Circuit model</b>, find Δp on the voltmeter and the leak current <b>I</b> in the "Leak" box.', check: () => S.view === 'circuit' && S.V > 30 },
+    text: 'Use Ohm\'s law, R = V / I, to calculate the resistance of the proton leak. (Handy: mV ÷ pA = GΩ, gigaohms.)',
+    expect: () => [80, S.V / Math.max(1e-6, live().Ileak)],
+    hint: 'Example: if Δp were 150 mV and I were 3.00 pA, R = 150 ÷ 3.00 = 50 GΩ.',
+    explain: 'R = Δp ÷ I<sub>leak</sub> ≈ 176 mV ÷ 2.20 pA ≈ <b>80 GΩ</b>. That is 80 billion ohms: the lipid bilayer is an excellent insulator, which is why the cell can store energy across it.' },
+  { id: 'q5', part: 1, subj: ['phys', 'chem'], label: 'ATP per second from current', type: 'num', unit: 'million ATP/s', tol: .06,
+    task: { text: 'Normal conditions: glucose 5 mM, O₂ 100%, uncoupler 0 (press <b>Reset all</b> if needed). Read the turbine current <b>I</b> in the Circuit model.', check: () => isDefault() && isSettled(3) },
+    text: 'The turbine current is a flow of charge. Each proton carries 1.60 × 10⁻¹⁹ C, and about 4 H⁺ pass through for each ATP made. How many ATP does this cell\'s ATP synthase make per second? Answer in <b>millions</b> (for example, type 2.5 for 2,500,000).',
+    expect: () => [live().atpSyn / 1e6, steady().atpSyn / 1e6],
+    hint: '1 pA = 1 × 10⁻¹² C/s. Protons per second = I ÷ (1.60 × 10⁻¹⁹ C). Then divide by 4 H⁺ per ATP, then by 10⁶.',
+    explain: '8.90 × 10⁻¹² C/s ÷ 1.60 × 10⁻¹⁹ C ≈ 5.6 × 10⁷ H⁺/s; ÷ 4 ≈ 1.4 × 10⁷ ATP/s ≈ <b>13.9 million ATP per second</b>. Compare that with the ATP meter: the turbine makes about 85% of the total.' },
+  { id: 'q6', part: 2, subj: ['bio', 'phys'], label: 'Effect of no oxygen', type: 'mc',
+    task: { text: 'Drag <b>Oxygen</b> to <b>0%</b> and watch the meters and graphs for at least 10 seconds.', check: () => S.O2 <= 0.5 && S.t - S.changedAt.O2 >= 8 },
+    text: 'With no oxygen, what happens to the membrane potential Δp and to the ATP synthase turbine?',
+    choices: [
+      { t: 'Δp rises because protons pile up in the intermembrane space', fb: 'Watch the Δp meter: it falls. Without O₂ the pump (the ETC) stops, so nothing refills the gradient.' },
+      { t: 'Nothing changes right away, because the cell has stored ATP', fb: 'Look at the graphs: Δp and the turbine current drop within seconds. Cells store very little ATP.' },
+      { t: 'The turbine spins faster to make up for the missing oxygen', fb: 'A turbine needs a pressure difference (here, Δp) to turn. It can\'t speed up while the gradient collapses.' },
+      { t: 'Δp falls as protons drain back, and the turbine slows to a stop', ok: true, fb: '<b>Right.</b> With no final electron acceptor, electrons back up and pumping stops. The charged membrane discharges through the turbine and the leak. Once Δp drops below 140 mV the turbine stalls.' }] },
+  { id: 'q7', part: 2, subj: ['phys'], label: 'RC time constant of membrane', type: 'num', unit: 's', tol: .05,
+    task: null,
+    text: 'After the turbine stalls, the charged membrane (a capacitor, C = 250 pF) discharges only through the leak (R = 80 GΩ). Calculate the time constant τ = RC in seconds.',
+    expect: () => [K.Rleak * K.C / 1000],
+    hint: 'G means 10⁹ and p means 10⁻¹². Multiply (80 × 10⁹ Ω) × (250 × 10⁻¹² F).',
+    explain: 'τ = (80 × 10⁹ Ω)(250 × 10⁻¹² F) = <b>20 s</b>. After one time constant the leftover potential is 37% of where it started. On the Δp graph, notice how slowly it creeps down once only the leak is left.' },
+  { id: 'q8', part: 2, subj: ['bio'], label: 'ATP without oxygen', type: 'mc',
+    task: { text: 'Keep <b>Oxygen at 0%</b>. Look at the ATP and glucose meters.', check: () => S.O2 <= 0.5 },
+    text: 'Even with 0% oxygen the cell still makes some ATP. Where does it come from, and what by-product builds up?',
+    choices: [
+      { t: 'From ATP synthase, making CO₂', fb: 'Check the turbine: it has stalled. Look at the small text under the ATP meter.' },
+      { t: 'From the Krebs cycle, making water', fb: 'The Krebs cycle needs the ETC to recycle its NADH, so it stalls without O₂. Water is only made at Complex IV.' },
+      { t: 'From glycolysis plus fermentation, making lactate', ok: true, fb: '<b>Yes.</b> Glycolysis makes 2 ATP per glucose without O₂, and fermentation turns pyruvate into lactate to recycle NAD⁺. Glucose use jumps while ATP output falls. That is why sprinting muscles burn through sugar so fast.' },
+      { t: 'From the proton leak, making heat', fb: 'Leaking protons release heat, not ATP. And with no pumping, the leak is draining away too.' }] },
+  { id: 'q9', part: 3, subj: ['chem', 'bio'], label: 'Doubling glucose (saturation)', type: 'mc',
+    task: { text: 'Set <b>Oxygen back to 100%</b>. Note the ATP output, then move <b>Glucose</b> from 5 mM up to <b>10 mM</b>.', check: () => S.O2 >= 99 && S.G >= 9.9 && S.unc < .25 },
+    text: 'Doubling glucose from 5 mM to 10 mM changes the ATP output by…',
+    choices: [
+      { t: 'About double: twice the fuel, twice the power', fb: 'Check the ATP meter and its "% of normal" tag: it barely moves. The enzymes are already almost saturated at 5 mM.' },
+      { t: 'Only a few percent more, because the system is already close to saturated', ok: true, fb: '<b>Right.</b> The enzymes and transporters are already working near their top speed, like a factory with every machine busy. Extra fuel helps little, and Δp can never exceed the ETC\'s 220 mV EMF. (Try 1 mM to see that fuel <b>does</b> matter when it\'s scarce.)' },
+      { t: 'It drops, because extra glucose slows the ETC', fb: 'The output goes up slightly, not down. Watch the ATP meter closely as you move between 5 and 10 mM.' },
+      { t: 'No change at all, because only oxygen matters', fb: 'There is a small increase. Look at the "% of normal" tag on the ATP meter.' }] },
+  { id: 'q10', part: 4, subj: ['phys'], label: 'Parallel paths lower resistance', type: 'mc',
+    task: { text: 'Set <b>Glucose to 5 mM</b> (O₂ 100%), then slowly raise the <b>Uncoupler</b> above 2 µM. In the Circuit model, watch its branch close.', check: () => Math.abs(S.G - 5) < .25 && S.O2 >= 99 && S.unc >= 2 },
+    text: 'Uncoupler molecules ferry H⁺ straight across the membrane, adding a new path <b>in parallel</b> with the turbine and the leak. Adding a parallel path makes the total resistance of the "load"…',
+    choices: [
+      { t: 'Larger, because there are more resistors', fb: 'That would be true for resistors in <b>series</b>. In parallel, each new path gives charge another way through.' },
+      { t: 'Smaller', ok: true, fb: '<b>Yes.</b> For parallel paths, 1/R<sub>total</sub> = 1/R₁ + 1/R₂ + …, so every new path makes R<sub>total</sub> smaller. More uncoupler means more paths and lower resistance.' },
+      { t: 'Unchanged, because the turbine sets the resistance', fb: 'The uncoupler branch carries current the turbine never sees. Check the current in its box.' },
+      { t: 'Infinite, because the circuit is broken', fb: 'Nothing is broken. The uncoupler\'s switch has <b>closed</b>, adding a path.' }] },
+  { id: 'q11', part: 4, subj: ['phys', 'bio'], label: 'Uncoupler speeds up the ETC', type: 'mc',
+    task: { text: 'Raise the <b>Uncoupler to at least 18 µM</b> (glucose 5 mM, O₂ 100%) and wait until the readings stop changing.', check: () => S.unc >= 18 && Math.abs(S.G - 5) < .25 && S.O2 >= 99 && isSettled() },
+    text: 'With lots of uncoupler, the ETC current (and the cell\'s oxygen use) is ______ compared with normal. Why?',
+    choices: [
+      { t: 'Lower, because the uncoupler poisons the ETC', fb: 'Look at the ETC current meter: it went <b>up</b>. The uncoupler doesn\'t block the pumps; it drains the gradient they push against.' },
+      { t: 'The same, because the ETC doesn\'t care what happens downstream', fb: 'The ETC pumps <b>against</b> Δp. Lower Δp means less back-pressure, so more current.' },
+      { t: 'Zero, because the ETC shuts down', fb: 'Check the ETC current meter and the O₂ use under it.' },
+      { t: 'Higher, because the short circuit lowers Δp, so the ETC "battery" pushes more current: I = (ε − Δp) / r', ok: true, fb: '<b>Exactly.</b> With less back-pressure, current through the source rises. The cell burns more fuel and O₂ but makes almost no ATP; the energy becomes heat.' }] },
+  { id: 'q12', part: 4, subj: ['phys'], label: 'Power released, P = εI', type: 'num', unit: 'pW', tol: .06,
+    task: { text: 'Keep the <b>Uncoupler at 18 µM or more</b>, with readings settled. Read the ETC proton current.', check: () => S.unc >= 18 && Math.abs(S.G - 5) < .25 && S.O2 >= 99 && isSettled() },
+    text: 'The ETC releases energy like a battery with EMF ε = 220 mV. Using the ETC current I, calculate the total power released, P = εI, in <b>picowatts</b>. (mV × pA = fW, and 1000 fW = 1 pW.)',
+    expect: () => [K.eps * live().Ietc / 1000, K.eps * steady().Ietc / 1000],
+    hint: 'Convert first: 220 mV = 0.220 V and I pA = I × 10⁻¹² A. P = V × I, then divide by 10⁻¹² to get pW.',
+    explain: 'For example, at 20 µM: 0.220 V × 28.2 × 10⁻¹² A ≈ 6.2 × 10⁻¹² W = <b>6.2 pW</b>. That is about 2.5× normal, and nearly all of it becomes heat. Check the "Power in" line under the Heat meter.' },
+  { id: 'q13', part: 4, subj: ['bio'], label: 'Brown fat and UCP1', type: 'mc', task: null,
+    text: 'Brown fat (in newborn babies and hibernating mammals) is packed with mitochondria that contain a natural uncoupler protein, UCP1 (thermogenin). What is UCP1 for?',
+    choices: [
+      { t: 'Making extra ATP for growth', fb: 'An uncoupler <b>lowers</b> ATP output. Think about where the energy goes instead.' },
+      { t: 'Storing glucose as fat', fb: 'UCP1 doesn\'t store anything. It lets protons leak back. What did the Heat meter do when you added uncoupler?' },
+      { t: 'Absorbing extra oxygen', fb: 'O₂ use does go up, but that\'s a side effect. What is the useful output?' },
+      { t: 'Generating heat to keep the body warm', ok: true, fb: '<b>Correct.</b> Brown fat deliberately short-circuits its mitochondria. Fuel energy that would have made ATP becomes heat. It\'s the body\'s built-in space heater.' }] },
+  { id: 'q14', part: 5, subj: ['phys', 'bio'], label: 'Whole-body power estimate', type: 'num', unit: 'W', tol: .12,
+    task: { text: 'Press <b>Reset all</b> to return to normal conditions.', check: () => isDefault() && isSettled(3) },
+    text: 'At normal conditions, read the "Power in" for one cell (under the Heat meter). Your body has about 3.7 × 10¹³ cells. Estimate the total power of your body in <b>watts</b>.',
+    expect: () => [live().Pin * 1e-12 * K.cells, steady().Pin * 1e-12 * K.cells],
+    hint: '1 pW = 10⁻¹² W. Multiply the power per cell by the number of cells.',
+    explain: '2.44 × 10⁻¹² W × 3.7 × 10¹³ ≈ <b>90 W</b>, about the same as a bright incandescent light bulb and close to the measured resting metabolic rate of an adult (≈ 80–100 W).' },
+  { id: 'q15', part: 5, subj: ['phys', 'bio', 'chem'], label: 'CER: Is a mitochondrion a battery?', type: 'written', minWords: 30, task: null,
+    text: '<b>Claim, evidence, reasoning.</b> A classmate says, "A mitochondrion is basically a battery." Using evidence from <b>at least two experiments</b> you ran (oxygen, glucose or uncoupler), explain one way the analogy works and one way it breaks down.' }
+];
+const NQ = QS.length, NGRADED = QS.filter(q => q.type !== 'written').length;
+const QLIST = QS.map((q, i) => ({ id: q.id, n: i + 1, label: q.label, subject: q.subj.map(s => SUBJ[s]).join('/'), written: q.type === 'written' || undefined }));
+
+let ST = null;   // saved progress
+function blankState(name, block) { return { v: 1, sid: uid(), seq: 0, name, block, started: new Date().toISOString(), idx: 0, max: 0, recs: {}, queue: [], finished: false }; }
+function save() { if (ST) store.set(ST); }
+function rec(q) { return ST.recs[q.id] || (ST.recs[q.id] = { tries: 0, status: 'open', hist: [], wrong: [] }); }
+let viewIdx = 0;
+
+function renderDots() {
+  const nav = $('qDots'); nav.innerHTML = '';
+  let done = 0;
+  QS.forEach((q, i) => {
+    const r = ST.recs[q.id];
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'qdot'; b.textContent = i + 1;
+    if (r && r.status === 'correct') { b.classList.add('c'); done++; }
+    else if (r && r.status === 'revealed') { b.classList.add('x'); done++; }
+    else if (r && r.status === 'submitted') { b.classList.add('w'); done++; }
+    if (i === viewIdx) { b.classList.add('cur'); b.setAttribute('aria-current', 'step'); }
+    b.disabled = i > ST.max;
+    b.title = 'Question ' + (i + 1) + ': ' + q.label;
+    b.addEventListener('click', () => { viewIdx = i; renderQ(); });
+    nav.appendChild(b);
+  });
+  $('qCount').textContent = done + ' / ' + NQ + ' done';
+  $('qProg').style.width = (done / NQ * 100) + '%';
+  $('whoQ').textContent = ST.finished ? 'done' : 'Q ' + Math.min(NQ, ST.idx + 1) + '/' + NQ;
+}
+function taskOK(q) { return !q.task || !q.task.check || q.task.check(); }
+function refreshTask() {
+  const el = document.querySelector('.qbody .task'); if (!el || !ST) return;
+  const q = QS[viewIdx]; if (!q) return;
+  const ok = taskOK(q);
+  el.classList.toggle('done', ok);
+  const btn = $('qCheck'); if (btn) { const r = rec(q); btn.disabled = !ok || r.status !== 'open' && q.type !== 'written'; btn.title = ok ? '' : 'Do the task above first'; }
+}
+function subjChips(q) { return q.subj.map(s => `<span class="subj ${s}">${SUBJ[s]}</span>`).join(''); }
+function renderQ() {
+  if (!ST) return;
+  const body = $('qBody');
+  if (viewIdx >= NQ) { renderDone(); renderDots(); return; }
+  const q = QS[viewIdx], r = rec(q), open = r.status === 'open';
+  let h = `<div class="qpart">Part ${q.part} · ${PARTS[q.part]}</div><div class="qmeta"><span class="qn">Question ${viewIdx + 1}</span>${subjChips(q)}</div>`;
+  if (q.task) h += `<div class="task"><span class="tick" aria-hidden="true"></span><div><span class="tlbl">Do this first: </span>${q.task.text}</div></div>`;
+  h += `<p class="qtext">${q.text}</p>`;
+  if (q.type === 'mc') {
+    h += '<div class="choices" role="radiogroup">';
+    q.choices.forEach((c, i) => {
+      const wrong = r.wrong.includes(i), right = !open && c.ok;
+      const cls = wrong ? 'wrong' : right ? 'right' : !open ? 'dim' : '';
+      h += `<label class="choice ${cls}"><input type="radio" name="mc" value="${i}" ${wrong || !open ? 'disabled' : ''} ${right ? 'checked' : ''}><span>${c.t}</span></label>`;
+    });
+    h += '</div>';
+  } else if (q.type === 'num') {
+    const lastAns = r.hist.length ? r.hist[r.hist.length - 1].raw : '';
+    h += `<div class="numrow"><input id="qNum" inputmode="decimal" autocomplete="off" aria-label="Your answer" value="${esc(open ? '' : lastAns)}" ${open ? '' : 'disabled'}><span class="unit">${q.unit}</span></div>`;
+  } else {
+    h += `<textarea class="cer" id="qText" aria-label="Your written response" placeholder="Claim: …  Evidence: …  Reasoning: …">${esc(r.text || '')}</textarea><div class="wc" id="qWc"></div>`;
+  }
+  h += '<div class="btnrow">';
+  if (q.type === 'written') h += `<button class="btn solid" type="button" id="qCheck">${r.status === 'submitted' ? 'Update my response' : 'Submit response'}</button>`;
+  else if (open) h += '<button class="btn solid" type="button" id="qCheck">Check answer</button>';
+  if (!open || q.type === 'written' && r.status === 'submitted') h += `<button class="btn ${viewIdx === ST.idx ? 'amber' : ''}" type="button" id="qNext">${viewIdx + 1 >= NQ ? 'Finish →' : 'Next question →'}</button>`;
+  h += '</div><div id="qFb"></div>';
+  if (r.hist.length && q.type !== 'written') h += '<div class="hist">Your tries: ' + r.hist.map(a => `<span class="${a.ok ? 'h-ok' : 'h-no'}">${a.ok ? '✓' : '✗'} ${esc(a.short)}</span>`).join('') + '</div>';
+  body.innerHTML = h;
+  body.scrollTop = 0;
+  // feedback for completed question
+  if (!open && q.type !== 'written') showFinalFb(q, r);
+  if (q.type === 'written') {
+    const ta = $('qText'), wc = $('qWc');
+    const upd = () => { const n = words(ta.value); wc.textContent = n + ' words' + (n < q.minWords ? ' (at least ' + q.minWords + ')' : ''); };
+    ta.addEventListener('input', () => { r.text = ta.value; save(); upd(); });
+    upd();
+    if (r.status === 'submitted') fb('ok', '<b>Sent to your teacher.</b> You can edit and press <b>Update my response</b> to send a new version.');
+  }
+  if (q.type === 'mc') body.querySelectorAll('.choice input').forEach(inp => inp.addEventListener('change', () => { body.querySelectorAll('.choice').forEach(c => c.classList.remove('sel')); inp.closest('.choice').classList.add('sel'); }));
+  if (q.type === 'num' && open) $('qNum').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+  const chk = $('qCheck'); if (chk) chk.addEventListener('click', submit);
+  const nx = $('qNext'); if (nx) nx.addEventListener('click', next);
+  refreshTask(); renderDots();
+}
+function words(s) { return String(s || '').trim().split(/\s+/).filter(Boolean).length; }
+function fb(kind, html) { const el = $('qFb'); if (el) el.innerHTML = `<div class="fb ${kind}" role="status">${html}</div>`; }
+function showFinalFb(q, r) {
+  if (q.type === 'mc') { const c = q.choices.find(c => c.ok); fb('ok', c.fb); }
+  else if (r.status === 'correct') fb('ok', '<b>Correct!</b> ' + q.explain);
+  else fb('info', '<b>Here is how to get it:</b> ' + q.explain);
+}
+function parseNum(s) {
+  s = String(s).replace(/\s+/g, '').replace(/,/g, '').replace(/[×x]\s*10\^?\s*([−-]?\d+)/i, 'e$1').replace(/−/g, '-');
+  const m = s.match(/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i);
+  return m ? parseFloat(m[0]) : NaN;
+}
+function submit() {
+  const q = QS[viewIdx], r = rec(q);
+  if (!taskOK(q)) { fb('warn', 'Do the task in the yellow box first. The check mark turns green when the simulation is set up.'); return; }
+  if (q.type === 'mc') {
+    if (r.status !== 'open') return;
+    const sel = document.querySelector('.choice input:checked'); if (!sel) { fb('warn', 'Pick an answer first.'); return; }
+    const i = +sel.value, c = q.choices[i];
+    if (r.wrong.includes(i)) return;
+    r.tries++; const ok = !!c.ok;
+    r.hist.push({ ok, short: 'choice ' + 'ABCD'[i], raw: c.t });
+    if (ok) r.status = 'correct'; else r.wrong.push(i);
+    log('answer', q, { answer: c.t, correct: ok, attempt: r.tries });
+    advanceMax(); save(); renderQ();
+    if (!ok) fb('no', '<b>Not quite.</b> ' + c.fb);
+  } else if (q.type === 'num') {
+    if (r.status !== 'open') return;
+    const raw = $('qNum').value, v = parseNum(raw);
+    if (!isFinite(v)) { fb('warn', 'Type a number (you can use decimals, like 12.5, or 1.2e7).'); return; }
+    const ex = q.expect().filter(isFinite);
+    const ok = ex.some(e => Math.abs(v - e) <= q.tol * Math.abs(e) + 1e-9);
+    r.tries++;
+    const key = ex[ex.length - 1];
+    r.hist.push({ ok, short: String(raw).trim().slice(0, 14), raw: String(raw).trim() });
+    const reveal = !ok && r.tries >= 3;
+    if (ok) r.status = 'correct'; else if (reveal) r.status = 'revealed';
+    log('answer', q, { answer: String(raw).trim() + ' ' + q.unit + (ok ? '' : ' (key ≈ ' + sig(key) + ')'), correct: ok, attempt: r.tries, revealed: reveal || undefined });
+    advanceMax(); save(); renderQ();
+    if (!ok && !reveal) {
+      const ratio = v / key;
+      let tip = '';
+      if (isFinite(ratio) && ratio > 0 && Math.abs(Math.log10(ratio) - Math.round(Math.log10(ratio))) < .05 && Math.round(Math.log10(ratio)) !== 0) tip = ' Your number is off by a factor of 10<sup>' + Math.round(Math.log10(ratio)) + '</sup>. Check your powers of ten and units.';
+      fb('no', '<b>Not quite.</b>' + tip + ' <br><b>Hint:</b> ' + q.hint + ' <span style="opacity:.75">(' + (3 - r.tries) + ' tr' + (3 - r.tries === 1 ? 'y' : 'ies') + ' left)</span>');
+    }
+  } else {
+    const text = $('qText').value.trim(), n = words(text);
+    if (n < q.minWords) { fb('warn', 'Write at least ' + q.minWords + ' words. Include a claim, evidence from two experiments, and your reasoning.'); return; }
+    r.tries++; r.text = text; r.status = 'submitted';
+    log('written', q, { answer: text, correct: null, attempt: r.tries });
+    advanceMax(); save(); renderQ();
+  }
+}
+function sig(v) { if (!isFinite(v)) return '?'; const a = Math.abs(v); return a >= 100 ? v.toFixed(0) : a >= 10 ? v.toFixed(1) : v.toFixed(2); }
+function advanceMax() {
+  const r = rec(QS[viewIdx]);
+  if (r.status !== 'open' && viewIdx === ST.idx) { /* idx advances when they press Next */ }
+  ST.max = Math.max(ST.max, viewIdx);
+}
+function next() {
+  if (viewIdx === ST.idx) { ST.idx = Math.min(NQ, ST.idx + 1); ST.max = Math.max(ST.max, ST.idx); }
+  viewIdx = viewIdx + 1 >= NQ ? NQ : viewIdx + 1;
+  if (viewIdx >= NQ && !ST.finished) { ST.finished = true; log('finish', null, {}); }
+  save(); renderQ();
+}
+function tally() {
+  let c = 0, f = 0, rv = 0;
+  QS.forEach(q => { const r = ST.recs[q.id]; if (!r || q.type === 'written') return; if (r.status === 'correct') { c++; if (r.tries === 1) f++; } if (r.status === 'revealed') rv++; });
+  return { c, f, rv };
+}
+function renderDone() {
+  const t = tally();
+  let rows = '';
+  QS.forEach((q, i) => { const r = ST.recs[q.id] || {}; const s = q.type === 'written' ? (r.status === 'submitted' ? '✎ sent' : '—') : r.status === 'correct' ? (r.tries === 1 ? '✓ 1st try' : '✓ try ' + r.tries) : r.status === 'revealed' ? '✗ shown' : '—'; rows += `<tr><td>${i + 1}. ${esc(q.label)}</td><td>${s}</td></tr>`; });
+  $('qBody').innerHTML = `<div class="donecard"><div class="qpart">Lab complete</div><h3>Nice work, ${esc(ST.name.split(' ')[0])}!</h3>
+    <div class="big">${t.c} / ${NGRADED}</div><div style="color:var(--muted);font-size:13px">${t.f} on the first try</div>
+    <p style="font-size:13.5px;margin:12px 0 0">Your answers are on your teacher's slides. Keep exploring: try the uncoupler with low oxygen, or glucose at 1 mM.</p></div>
+    <table class="donetbl">${rows}</table>
+    <div class="btnrow" style="margin-top:12px;justify-content:center"><button class="btn" type="button" id="copyBtn">Copy my answers</button></div><div id="qFb"></div>`;
+  $('copyBtn').addEventListener('click', copyAnswers);
+  $('qBody').scrollTop = 0;
+}
+function answersText() {
+  const lines = ['Cell as a Power Plant — ' + ST.name + (ST.block ? ' (Block ' + ST.block + ')' : ''), ''];
+  QS.forEach((q, i) => { const r = ST.recs[q.id]; lines.push((i + 1) + '. ' + q.label + ': ' + (!r ? '—' : q.type === 'written' ? (r.text || '—') : r.hist.map(a => (a.ok ? '✓ ' : '✗ ') + a.raw).join('  |  '))); });
+  return lines.join('\n');
+}
+function copyAnswers() {
+  const t = answersText();
+  const done = () => fb('ok', 'Copied. Paste it wherever your teacher asks.');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => fallbackCopy(t, done)); else fallbackCopy(t, done);
+}
+function fallbackCopy(t, done) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) {} ta.remove(); }
+
+/* =====================================================================
+   SENDING to the teacher's Slides (Apps Script web app)
+   ===================================================================== */
+const Sync = { busy: false, fails: 0, timer: 0 };
+function settingsLine() { return `glucose ${S.G.toFixed(1)} mM, O2 ${Math.round(S.O2)}%, uncoupler ${S.unc.toFixed(1)} µM, Δp ${S.V.toFixed(0)} mV`; }
+function log(type, q, extra) {
+  if (!ST) return;
+  const ev = { v: 1, sim: SIM_ID, type, sid: ST.sid, eid: ST.sid + '-' + (++ST.seq), name: ST.name, block: ST.block, ts: new Date().toISOString(), questions: QLIST, settings: settingsLine() };
+  if (q) { const n = QS.indexOf(q) + 1; ev.q = Object.assign({ id: q.id, n, label: q.label, text: plain(q.text) }, extra); }
+  ST.queue.push(ev); save(); renderSync(); pump();
+}
+async function pump() {
+  if (Sync.busy || !ST || !ST.queue.length) { renderSync(); return; }
+  if (!SUBMIT_URL) { renderSync(); return; }
+  Sync.busy = true; renderSync();
+  const ev = ST.queue[0];
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const to = setTimeout(() => ctl && ctl.abort(), 25000);
+  try {
+    // plain-text body keeps this a "simple" CORS request, which Apps Script accepts
+    const r = await fetch(SUBMIT_URL, { method: 'POST', body: JSON.stringify(ev), signal: ctl ? ctl.signal : undefined });
+    const j = await r.json();
+    if (!j || !j.ok) throw new Error((j && j.error) || 'not saved');
+    ST.queue.shift(); Sync.fails = 0; save();
+    Sync.busy = false; renderSync();
+    if (ST.queue.length) setTimeout(pump, 120);
+  } catch (e) {
+    Sync.busy = false; Sync.fails++; renderSync();
+    clearTimeout(Sync.timer);
+    Sync.timer = setTimeout(pump, Math.min(30000, 1500 * Math.pow(2, Math.min(Sync.fails, 4))) + Math.random() * 1500);
+  } finally { clearTimeout(to); }
+}
+function renderSync() {
+  const line = $('syncLine'), dot = $('whoDot');
+  if (!ST) return;
+  let cls, txt;
+  if (!SUBMIT_URL) { cls = 'err'; txt = 'Sending isn\'t set up yet. Your answers are saved on this device.'; }
+  else if (!ST.queue.length) { cls = 'ok'; txt = ST.seq ? 'All answers delivered to your teacher\'s slides' : 'Connected. Answers send as you go.'; }
+  else if (Sync.fails > 0) { cls = 'err'; txt = `Can't reach your teacher's slides right now. Retrying… (${ST.queue.length} waiting)`; }
+  else { cls = 'busy'; txt = `Sending ${ST.queue.length} answer${ST.queue.length > 1 ? 's' : ''}…`; }
+  line.innerHTML = `<span class="dot ${cls}"></span><span>${txt}</span>`;
+  dot.className = 'dot ' + cls; $('who').title = txt;
+}
+window.addEventListener('online', () => { Sync.fails = 0; pump(); });
+window.addEventListener('beforeunload', e => { if (ST && ST.queue.length && SUBMIT_URL) { e.preventDefault(); e.returnValue = ''; } });
+
+/* =====================================================================
+   WELCOME / SESSION
+   ===================================================================== */
+function startSession(isNew) {
+  $('welcome').hidden = true;
+  $('who').hidden = false; $('whoName').textContent = ST.name + (ST.block ? ' · Block ' + ST.block : '');
+  viewIdx = Math.min(ST.idx, NQ);
+  if (isNew) log('start', null, {});
+  renderQ(); renderSync(); pump();
+  setPlaying(true);
+}
+function showWelcome() {
+  const saved = store.get();
+  $('welcome').hidden = false;
+  if (saved && saved.v === 1 && saved.name) {
+    $('wForm').hidden = true; $('wResume').hidden = false;
+    const at = saved.finished ? 'You finished the lab.' : 'You\'re on question ' + Math.min(NQ, saved.idx + 1) + ' of ' + NQ + '.';
+    $('wResumeText').innerHTML = `Welcome back, <b>${esc(saved.name)}</b>${saved.block ? ' (Block ' + esc(saved.block) + ')' : ''}. ${at}`;
+    $('wContinue').onclick = () => { ST = saved; ST.recs = ST.recs || {}; ST.queue = ST.queue || []; startSession(false); };
+    let armed = false;
+    $('wNew').onclick = () => {
+      if (!armed && saved.queue && saved.queue.length && SUBMIT_URL) { armed = true; $('wNewConfirm').hidden = false; $('wNewConfirm').textContent = saved.name + ' still has ' + saved.queue.length + ' answer(s) waiting to send. Press again to start fresh anyway.'; return; }
+      store.clear(); $('wResume').hidden = true; $('wForm').hidden = false; $('wName').focus();
+    };
+    setTimeout(() => $('wContinue').focus(), 50);
+  } else {
+    $('wForm').hidden = false; $('wResume').hidden = true;
+    setTimeout(() => $('wName').focus(), 50);
+  }
+}
+$('wForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('wName').value.replace(/\s+/g, ' ').trim(), block = $('wBlock').value.trim().toUpperCase();
+  if (name.replace(/[^A-Za-zÀ-ÿ]/g, '').length < 3 || name.split(' ').length < 2) { $('wErr').textContent = 'Please type your first and last name.'; $('wName').focus(); return; }
+  $('wErr').textContent = '';
+  ST = blankState(name, block); save();
+  resetAll();
+  startSession(true);
+});
+
+/* =====================================================================
+   MAIN LOOP
+   ===================================================================== */
+let lastT = performance.now(), meterAcc = 0, graphAcc = 0, taskAcc = 0;
+function advance(dt) { stepModel(dt); updateParticles(dt); sample(dt); }
+function frame(now) {
+  const real = Math.min(.1, (now - lastT) / 1000); lastT = now;
+  const dt = S.playing ? real * S.speed : 0;
+  if (S.playing) {
+    const n = Math.max(1, Math.ceil(dt / .05));
+    for (let i = 0; i < n; i++) advance(dt / n);
+  }
+  if (S.playing || dirty) {
+    if (S.view === 'mito') drawMito(); else drawCircuit(dt);
+    dirty = false;
+  }
+  meterAcc += real; graphAcc += real; taskAcc += real;
+  if (meterAcc > .15) { meterAcc = 0; updateMeters(); }
+  if (graphAcc > .1) { graphAcc = 0; drawGraph(); }
+  if (taskAcc > .4) { taskAcc = 0; refreshTask(); }
+  requestAnimationFrame(frame);
+}
+
+function init() {
+  Object.keys(SL).forEach(k => setParam(k, S[k]));
+  resize(); initParticles();
+  for (let i = 0; i < 40; i++) advance(.05);   // warm the scene up so it opens mid-action
+  S.t = 0; HIST.length = 0;
+  updateMeters(); drawGraph();
+  showWelcome();
+  requestAnimationFrame(t => { lastT = t; frame(t); });
+}
+if ('ResizeObserver' in window) new ResizeObserver(() => resize()).observe(wrap); else window.addEventListener('resize', resize);
+window.addEventListener('resize', () => { resizeGraph(); drawGraph(); });
+const ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+let started = false;
+ready.then(() => { if (!started) { started = true; init(); } else { resize(); } });
+setTimeout(() => { if (!started) { started = true; init(); } }, 1500);
+
+/* test hook */
+window.__cpp = { S, K, derive, steadyV, setParam, setView, QS, get ST() { return ST; }, get D() { return D; } };
+})();
+</script>
+</body>
+</html>
