@@ -1573,7 +1573,8 @@ function submit() {
     r.tries++; const ok = !!c.ok;
     r.hist.push({ ok, short: 'choice ' + 'ABCD'[i], raw: c.t });
     if (ok) r.status = 'correct'; else r.wrong.push(i);
-    log('answer', q, { answer: c.t, correct: ok, attempt: r.tries });
+    const shortT = c.t.length > 52 ? c.t.slice(0, 50).replace(/\s+\S*$/, '') + '…' : c.t;
+    log('answer', q, { answer: 'ABCD'[i] + ') ' + shortT, correct: ok, attempt: r.tries });
     advanceMax(); save(); renderQ();
     if (!ok) fb('no', '<b>Not quite.</b> ' + c.fb);
   } else if (q.type === 'num') {
@@ -1661,7 +1662,7 @@ async function pump() {
   Sync.busy = true; renderSync();
   const ev = ST.queue[0];
   const ctl = typeof AbortController === 'function' ? new AbortController() : null;
-  const to = setTimeout(() => ctl && ctl.abort(), 25000);
+  const to = setTimeout(() => ctl && ctl.abort(), 45000);
   try {
     // plain-text body keeps this a "simple" CORS request, which Apps Script accepts
     const r = await fetch(SUBMIT_URL, { method: 'POST', body: JSON.stringify(ev), signal: ctl ? ctl.signal : undefined });
