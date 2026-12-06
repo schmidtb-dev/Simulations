@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Charger Lab</title>
+<style>
+:root{--navy:#1F2A44;--amber:#E8A317;--amberd:#B07A0B;--blue:#2E86AB;--red:#C8553D;--green:#4C9A6A;--card:#EEF1F8;--line:#D3DAE6;--body:#3B4252;--gray:#5F6673;--bg:#FFFFFF}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--body);font-family:Calibri,Carlito,"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;font-size:14px;line-height:1.3}
+header{display:flex;align-items:center;gap:12px;background:var(--navy);color:#fff;padding:8px 14px}
+header h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.2px}
+header .sub{color:#CADCFC;font-size:13px}
+header .sp{flex:1}
+button{font:inherit;cursor:pointer}
+.hbtn{background:transparent;color:#fff;border:1px solid #8E9BB8;border-radius:6px;padding:4px 10px;font-size:13px}
+.hbtn:hover{background:#2C3A5C}
+.tabs{display:flex;gap:6px;background:var(--navy);padding:0 14px}
+.tabs button{border:none;background:#2C3A5C;color:#CADCFC;font-weight:700;font-size:15px;padding:8px 16px;border-radius:9px 9px 0 0}
+.tabs button .n{display:inline-block;width:20px;height:20px;line-height:20px;border-radius:50%;background:#49597E;color:#fff;font-size:13px;text-align:center;margin-right:7px}
+.tabs button.on{background:#fff;color:var(--navy)}
+.tabs button.on .n{background:var(--amber)}
+.app{display:grid;grid-template-columns:268px minmax(0,1fr);grid-template-areas:"ctl tiles" "ctl scene" "ctl graph";gap:10px;padding:10px;max-width:1240px;margin:0 auto}
+.app[hidden]{display:none}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.ctl{grid-area:ctl;background:var(--card);border:none;padding:10px 12px}
+.tiles{grid-area:tiles;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.scene{grid-area:scene}.graph{grid-area:graph}
+.tile{background:var(--card);border-radius:10px;padding:7px 10px;min-width:0}
+.tile .k{font-size:12px;color:var(--gray);font-weight:700;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .v{font-size:23px;font-weight:700;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .v small{font-size:15px;font-weight:700;color:var(--gray);margin-left:2px}
+.tile .s{font-size:12px;color:var(--gray);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.hi .v{color:var(--blue)}
+.tile.bad .v{color:var(--red)}
+.tile.good .v{color:var(--green)}
+.tile.warn .v{color:var(--amberd)}
+h2{font-size:13px;margin:12px 0 6px;color:var(--amberd);text-transform:uppercase;letter-spacing:.6px}
+h2:first-child{margin-top:2px}
+h3{font-size:15px;margin:0 0 6px;color:var(--navy)}
+.row{margin:0 0 10px}
+.lab{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-weight:700;color:var(--navy);margin-bottom:3px}
+.lab .val{font-weight:700;color:var(--blue);white-space:nowrap}
+.note{font-size:12px;color:var(--gray);margin-top:3px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:none;background:#fff;padding:6px 4px;color:var(--navy);font-weight:700;line-height:1.15}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button small{display:block;font-weight:400;font-size:11.5px;color:var(--gray)}
+.seg button.on{background:var(--navy);color:#fff}
+.seg button.on small{color:#CADCFC}
+.seg3{grid-template-columns:1fr 1fr 1fr}
+.seg5{grid-template-columns:repeat(5,1fr)}
+.sl{display:flex;align-items:center;gap:4px}
+.sl input[type=range]{flex:1;min-width:0}
+.nb{width:26px;height:26px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--navy);font-weight:700;padding:0;line-height:1;flex:none}
+.nb:hover{background:#E1E7F2}
+input[type=range]{accent-color:var(--navy);height:22px}
+.sbtn{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:6px;padding:4px 9px;font-weight:700;font-size:13px}
+.sbtn:hover{background:#E1E7F2}
+.sbtn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.ghead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ghead .opts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+canvas{display:block;width:100%}
+.cv-scene{height:300px}#cv-b,#cv-c{height:262px}.cv-scope{height:230px}.cv-bar{height:74px;margin-top:8px}
+.foot{grid-column:1/-1;font-size:12px;color:var(--gray);padding:0 2px}
+.pause{float:right;margin-top:-2px}
+@media (max-width:1060px){.app{grid-template-columns:238px minmax(0,1fr)}.tile .v{font-size:20px}}
+@media (max-width:880px){.app{grid-template-columns:1fr;grid-template-areas:"tiles" "ctl" "scene" "graph"}.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.cv-scene{height:320px}#cv-b,#cv-c{height:262px}.tabs button{font-size:13.5px;padding:7px 9px}}
+@media (max-width:660px){#cv-b,#cv-c{height:380px}}
+@media (max-width:480px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}header .sub{display:none}.tabs button .n{display:none}}
+</style>
+</head>
+<body>
+<header><h1>Charger Lab</h1><span class="sub">NST1030 · From 120 V AC to 5 V DC</span><span class="sp"></span><button class="hbtn" id="reset" title="Put this tab back to its starting settings">Reset</button></header>
+<nav class="tabs" role="tablist" aria-label="Parts of the lab">
+  <button id="tab-1" role="tab" class="on"><span class="n">1</span>Rectifier</button>
+  <button id="tab-2" role="tab"><span class="n">2</span>Power supply</button>
+  <button id="tab-3" role="tab"><span class="n">3</span>Modern charger</button>
+</nav>
+
+<!-- ================================================================ TAB 1 -->
+<div class="app" id="app-1">
+  <aside class="card ctl" aria-label="Rectifier controls">
+    <h2>Function generator</h2>
+    <div class="row">
+      <div class="lab"><span>Frequency</span><span class="val" id="a-f-v"></span></div>
+      <div class="sl"><button class="nb" id="a-f-m" aria-label="Lower frequency">&#9664;</button><input type="range" id="a-f" min="0" step="1" aria-label="Frequency"><button class="nb" id="a-f-p" aria-label="Higher frequency">&#9654;</button></div>
+      <div class="note" id="a-f-n"></div>
+    </div>
+    <h2>Rectifier</h2>
+    <div class="row"><div class="seg seg3" role="group" aria-label="Rectifier"><button id="a-none">None<small>plain wires</small></button><button id="a-half">1 diode<small>half-wave</small></button><button id="a-bridge" class="on">4 diodes<small>bridge</small></button></div>
+      <div class="note" id="a-mode-n"></div></div>
+    <h2>Load</h2>
+    <div class="note">A small DC fan. Current one way spins it one way; current the other way spins it backwards.</div>
+    <div class="note" style="margin-top:8px">Every diode points up: current can go up through it, never down.</div>
+  </aside>
+  <div class="tiles" aria-live="polite">
+    <div class="tile"><div class="k">Input now</div><div class="v" id="a1"></div><div class="s">from the generator</div></div>
+    <div class="tile warn"><div class="k">Diodes on</div><div class="v" id="a2"></div><div class="s" id="a2s"></div></div>
+    <div class="tile hi"><div class="k">Output now</div><div class="v" id="a3"></div><div class="s">across the fan</div></div>
+    <div class="tile"><div class="k">Fan current</div><div class="v" id="a4"></div><div class="s" id="a4s"></div></div>
+    <div class="tile"><div class="k">Bumps per second</div><div class="v" id="a5"></div><div class="s" id="a5s"></div></div>
+  </div>
+  <section class="card scene"><h3>Inside the rectifier <button class="sbtn pause" id="pause-1">Pause</button></h3><canvas class="cv-scene" id="cv-a" aria-label="Animation of a rectifier circuit with four diodes, a function generator and a fan"></canvas></section>
+  <section class="card graph"><h3 id="a-scope-t">Input and output</h3><canvas class="cv-scope" id="cv-a2" aria-label="Graph of input and output voltage against time"></canvas></section>
+  <div class="foot">Function generator: 10 V peak. Each diode lets current through only one way and uses about 0.7 V while it conducts. A wall outlet does this 60 times every second.</div>
+</div>
+
+<!-- ================================================================ TAB 2 -->
+<div class="app" id="app-2" hidden>
+  <aside class="card ctl" aria-label="Power supply controls">
+    <h2>1 · Transformer</h2>
+    <div class="row">
+      <div class="lab"><span>Secondary turns</span><span class="val" id="b-n-v"></span></div>
+      <div class="sl"><button class="nb" id="b-n-m" aria-label="Fewer secondary turns">&#9664;</button><input type="range" id="b-n" min="0" step="1" aria-label="Secondary turns"><button class="nb" id="b-n-p" aria-label="More secondary turns">&#9654;</button></div>
+      <div class="note">The primary has 240 turns on the 120 V outlet.</div>
+    </div>
+    <h2>2 · Rectifier</h2>
+    <div class="row"><div class="seg seg3" role="group" aria-label="Rectifier"><button id="b-none" class="on">None<small>plain wires</small></button><button id="b-half">1 diode<small>half-wave</small></button><button id="b-bridge">4 diodes<small>bridge</small></button></div></div>
+    <h2>3 · Capacitor</h2>
+    <div class="row">
+      <div class="lab"><span>Capacitor size</span><span class="val" id="b-c-v"></span></div>
+      <div class="sl"><button class="nb" id="b-c-m" aria-label="Smaller capacitor">&#9664;</button><input type="range" id="b-c" min="0" step="1" aria-label="Capacitor size"><button class="nb" id="b-c-p" aria-label="Bigger capacitor">&#9654;</button></div>
+      <div class="note">µF = microfarads: how much charge it can store.</div>
+    </div>
+    <h2>4 · Regulator</h2>
+    <div class="row"><div class="seg" role="group" aria-label="Regulator"><button id="b-roff" class="on">Off<small>no regulator</small></button><button id="b-ron">On<small>holds 5 V</small></button></div>
+      <div class="note">Needs at least 7 V coming in. Burns the extra voltage as heat.</div></div>
+    <h2>Load</h2>
+    <div class="row">
+      <div class="lab"><span>Current drawn</span><span class="val" id="b-i-v"></span></div>
+      <div class="sl"><button class="nb" id="b-i-m" aria-label="Less current">&#9664;</button><input type="range" id="b-i" min="0" step="1" aria-label="Current drawn"><button class="nb" id="b-i-p" aria-label="More current">&#9654;</button></div>
+      <div class="note">An Arduino Uno draws about 50 mA. A servo or a string of LEDs adds more.</div>
+    </div>
+  </aside>
+  <div class="tiles" aria-live="polite">
+    <div class="tile"><div class="k">Transformer out</div><div class="v" id="b1"></div><div class="s" id="b1s"></div></div>
+    <div class="tile hi"><div class="k">Lowest</div><div class="v" id="b2"></div><div class="s">reaching the Arduino</div></div>
+    <div class="tile hi"><div class="k">Highest</div><div class="v" id="b3"></div><div class="s">reaching the Arduino</div></div>
+    <div class="tile"><div class="k">Ripple</div><div class="v" id="b4"></div><div class="s">highest minus lowest</div></div>
+    <div class="tile" id="b5t"><div class="k">Arduino</div><div class="v" id="b5"></div><div class="s" id="b5s"></div></div>
+  </div>
+  <section class="card scene"><h3>From the wall outlet to the Arduino <button class="sbtn pause" id="pause-2">Pause</button></h3><canvas class="cv-scene" id="cv-b" aria-label="Diagram of the power supply stages, each with a small graph of its output"></canvas></section>
+  <section class="card graph">
+    <div class="ghead"><h3>Voltage at each stage: three cycles of the outlet (50 ms)</h3><div class="opts"><button class="sbtn on" id="b-zfull">Whole wave</button><button class="sbtn" id="b-zoom">Zoom on 4 to 6 V</button></div></div>
+    <canvas class="cv-scope" id="cv-b2" aria-label="Graph of the voltage after each stage against time"></canvas>
+    <canvas class="cv-bar" id="cv-b3" aria-label="Bar showing where the power goes"></canvas>
+  </section>
+  <div class="foot">Teaching model: ideal transformer, 0.7 V per diode, a load that draws a steady current, and a 5 V regulator that needs 2 V to spare. The Arduino's chip is rated for 4.5 to 5.5 V; USB promises 4.75 to 5.25 V.</div>
+</div>
+
+<!-- ================================================================ TAB 3 -->
+<div class="app" id="app-3" hidden>
+  <aside class="card ctl" aria-label="Modern charger controls">
+    <h2>The switch</h2>
+    <div class="row">
+      <div class="lab"><span>Switch speed</span><span class="val" id="c-f-v"></span></div>
+      <div class="sl"><button class="nb" id="c-f-m" aria-label="Slower switching">&#9664;</button><input type="range" id="c-f" min="0" step="1" aria-label="Switch speed"><button class="nb" id="c-f-p" aria-label="Faster switching">&#9654;</button></div>
+      <div class="note">A transistor (Lecture 8) switches the current on and off.</div>
+    </div>
+    <h2>The phone</h2>
+    <div class="row">
+      <div class="lab"><span>Power drawn</span><span class="val" id="c-p-v"></span></div>
+      <div class="sl"><button class="nb" id="c-p-m" aria-label="Less power">&#9664;</button><input type="range" id="c-p" min="0" step="1" aria-label="Power drawn by the phone"><button class="nb" id="c-p-p" aria-label="More power">&#9654;</button></div>
+      <div class="note" id="c-p-n"></div>
+    </div>
+    <h2>Probe</h2>
+    <div class="row"><div class="seg seg5" role="group" aria-label="Probe point"><button id="c-pA">A</button><button id="c-pB">B</button><button id="c-pC" class="on">C</button><button id="c-pD">D</button><button id="c-pE">E</button></div>
+      <div class="note" id="c-probe-n"></div></div>
+  </aside>
+  <div class="tiles" aria-live="polite">
+    <div class="tile hi"><div class="k" id="c1k">Probe</div><div class="v" id="c1"></div><div class="s" id="c1s"></div></div>
+    <div class="tile"><div class="k">Switch flips</div><div class="v" id="c2"></div><div class="s">times a second</div></div>
+    <div class="tile warn"><div class="k">Switch on</div><div class="v" id="c3"></div><div class="s">of each flip</div></div>
+    <div class="tile"><div class="k">Turns needed</div><div class="v" id="c4"></div><div class="s">on this small core</div></div>
+    <div class="tile good"><div class="k">To the phone</div><div class="v" id="c5"></div><div class="s">held steady by the control chip</div></div>
+  </div>
+  <section class="card scene"><h3>Inside a modern USB charger <button class="sbtn pause" id="pause-3">Pause</button></h3><canvas class="cv-scene" id="cv-c" aria-label="Diagram of a switch-mode charger with probe points A to E"></canvas></section>
+  <section class="card graph"><h3 id="c-scope-t">Probe</h3><canvas class="cv-scope" id="cv-c2" aria-label="Graph of the voltage at the chosen probe point"></canvas></section>
+  <div class="foot">Teaching model of a 10 W USB charger. Real chargers switch somewhere between tens of thousands and a few million times a second. "Turns needed" compares one small core at different switch speeds: the faster the magnetism changes, the fewer turns it takes to make the same voltage (Faraday's law).</div>
+</div>
+
+<script>
+/* Charger Lab model (Lecture 13: Powering Electronics). Shared by the simulation, the worksheet key and the deck so every number agrees.
+   Works in the browser (global CHARGER) and in Node (module.exports). A teaching model: ideal transformer, 0.7 V diodes,
+   a constant-current load, and a 5 V regulator that needs 2 V of headroom. */
+(function (root) {
+  "use strict";
+
+  var MAINS_RMS = 120, F = 60, NP = 240, VD = 0.7, REG_OUT = 5, REG_HEAD = 2;
+  var MAINS_PK = MAINS_RMS * Math.SQRT2;                 // about 170 V
+  var SEC = []; for (var n = 2; n <= 40; n++) SEC.push(n);  // secondary turns (primary: 240)
+  var CAPS = [0, 100, 220, 470, 1000, 2200, 4700, 10000];   // microfarads
+  var LOADS = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0];        // amps drawn by the load
+  var ARD = { min: 4.5, max: 5.5, usbLo: 4.75, usbHi: 5.25, reset: 2.7 };
+
+  // ---------------------------------------------------------------- 1. slow-motion rectifier (function generator, a small DC fan)
+  var GEN_PK = 10;                                   // function generator: 10 V peak
+  var FREQS = [0.25, 0.5, 1, 2, 5];                  // Hz
+  function rectify(v, mode) {                         // mode: "none" | "half" | "bridge"
+    if (mode === "none") return v;
+    if (mode === "half") return v > VD ? v - VD : 0;
+    var a = Math.abs(v); return a > 2 * VD ? a - 2 * VD : 0;
+  }
+  function diodesOn(v, mode) {
+    if (mode === "half") return v > VD ? ["D1"] : [];
+    if (mode === "bridge") return v > 2 * VD ? ["D1", "D4"] : v < -2 * VD ? ["D2", "D3"] : [];
+    return [];
+  }
+  function bridgeSummary(mode, f) {
+    return { peakIn: GEN_PK, peakOut: rectify(GEN_PK, mode), lowestOut: mode === "none" ? -GEN_PK : 0,
+      pulses: mode === "none" ? 0 : mode === "half" ? f : 2 * f, reversals: mode === "none" ? 2 * f : 0 };
+  }
+
+  // ---------------------------------------------------------------- 2. linear power supply: transformer -> rectifier -> capacitor -> regulator -> Arduino
+  function regulate(v) { return v >= REG_OUT + REG_HEAD ? REG_OUT : Math.max(0, v - REG_HEAD); }
+  // s = { ns (secondary turns), rect: "none"|"half"|"bridge", cap (µF), reg (bool), load (A) }
+  function supply(s, opts) {
+    opts = opts || {};
+    var Vrms = MAINS_RMS * s.ns / NP, Vpk = Math.SQRT2 * Vrms, C = s.cap * 1e-6, I = s.load;
+    var N = opts.steps || 1200, cycles = 8, keep = 3, dt = 1 / (F * N), every = opts.every || 4;
+    var nd = s.rect === "bridge" ? 2 : s.rect === "half" ? 1 : 0;
+    var smooth = s.rect !== "none" && C > 0;
+    var node = rectify(Vpk, s.rect);
+    var tr = { t: [], vs: [], vr: [], vn: [], vo: [] };
+    var mx = -1e9, mn = 1e9, nmx = -1e9, nmn = 1e9, sumOut = 0, sumReg = 0, sumOn = 0, cnt = 0;
+    for (var k = 0; k < cycles * N; k++) {
+      var t = k * dt, vs = Vpk * Math.sin(2 * Math.PI * F * t), r = rectify(vs, s.rect);
+      if (!smooth) node = r; else node = Math.max(r, node - I * dt / C, 0);
+      var vo = s.reg ? regulate(node) : node;
+      if (k >= (cycles - keep) * N) {
+        var on = Math.abs(node) > 0.05 ? 1 : 0;
+        if (vo > mx) mx = vo; if (vo < mn) mn = vo; if (node > nmx) nmx = node; if (node < nmn) nmn = node;
+        sumOut += Math.max(vo, 0) * I * on; sumReg += (s.reg ? Math.max(node - vo, 0) : 0) * I * on; sumOn += on; cnt++;
+        if ((k - (cycles - keep) * N) % every === 0) { tr.t.push((k - (cycles - keep) * N) * dt); tr.vs.push(vs); tr.vr.push(r); tr.vn.push(node); tr.vo.push(vo); }
+      }
+    }
+    var Pout = sumOut / cnt, Preg = sumReg / cnt, Pdi = nd * VD * I * sumOn / cnt, Pin = Pout + Preg + Pdi;
+    var pps = s.rect === "bridge" ? 120 : 60;
+    return { Vrms: Vrms, Vpk: Vpk, nodeMax: nmx, nodeMin: nmn, max: mx, min: mn, ripple: mx - mn,
+      Pout: Pout, Preg: Preg, Pdiode: Pdi, Pin: Pin, eff: Pin > 0 ? Pout / Pin : 0, pps: pps,
+      status: status(mx, mn, pps), trace: tr };
+  }
+  function status(mx, mn, pps) {
+    if (mn < -0.5) return { code: "reversed", word: "Reversed", sub: "AC pushes backwards through the chip", ok: false, harm: true };
+    if (mx > ARD.max) return { code: "high", word: "Too high", sub: "over the chip's 5.5 V limit", ok: false, harm: true };
+    if (mx < ARD.min) return { code: "off", word: "Off", sub: "never reaches the 4.5 V it needs", ok: false };
+    if (mn < ARD.reset) return { code: "resets", word: "Resets", sub: "drops near 0 V " + pps + " times a second", ok: false };
+    if (mn < ARD.min) return { code: "glitchy", word: "Glitchy", sub: "dips below 4.5 V " + pps + " times a second", ok: false };
+    if (mn >= ARD.usbLo && mx <= ARD.usbHi) return { code: "runs", word: "Runs", sub: "steady, inside 4.75 to 5.25 V", ok: true };
+    return { code: "wobbly", word: "Wobbly", sub: "runs, but outside 4.75 to 5.25 V", ok: true };
+  }
+
+  // ---------------------------------------------------------------- 3. modern (switch-mode) charger
+  var SW = [60, 1000, 10000, 50000, 100000, 200000];  // switch flips per second
+  var WATTS = [0, 1, 2.5, 5, 10];                     // what the phone draws
+  var M = { bulkC: 33e-6, eta: 0.85, ratio: 20, turnsAt100k: 60, dutyAt10W: 0.3, idleDuty: 0.01 };
+  function turnsNeeded(f) { return Math.round(M.turnsAt100k * 100000 / f); }   // same small core: turns go as 1/f (sentence 2)
+  function duty(P) { return P <= 0 ? M.idleDuty : M.dutyAt10W * Math.sqrt(P / 10); }
+  // bulk capacitor after the first bridge: rectified 120 V AC, drained by the switch
+  function bulk(P, opts) {
+    opts = opts || {};
+    var N = 1200, cycles = 8, keep = 3, dt = 1 / (F * N), every = opts.every || 6;
+    var vpk = MAINS_PK - 2 * VD, v = vpk, mx = -1e9, mn = 1e9, sum = 0, cnt = 0, tr = { t: [], vin: [], v: [] };
+    for (var k = 0; k < cycles * N; k++) {
+      var t = k * dt, vin = MAINS_PK * Math.sin(2 * Math.PI * F * t), r = rectify(vin, "bridge");
+      var I = P > 0 ? P / M.eta / Math.max(v, 20) : 0;
+      v = Math.max(r, v - I * dt / M.bulkC, 0);
+      if (k >= (cycles - keep) * N) {
+        if (v > mx) mx = v; if (v < mn) mn = v; sum += v; cnt++;
+        if ((k - (cycles - keep) * N) % every === 0) { tr.t.push((k - (cycles - keep) * N) * dt); tr.vin.push(vin); tr.v.push(v); }
+      }
+    }
+    return { max: mx, min: mn, avg: sum / cnt, trace: tr };
+  }
+  function smps(s) {   // s = { f, P }
+    var b = bulk(s.P), D = duty(s.P);
+    return { bulkMax: b.max, bulkMin: b.min, bulkAvg: b.avg, duty: D, turns: turnsNeeded(s.f), turnsPrimaryAt60: turnsNeeded(60),
+      pulse: b.avg, pulseSec: b.avg / M.ratio, out: 5.0, Iout: s.P / 5, bulkTrace: b.trace };
+  }
+
+  var api = { MAINS_RMS: MAINS_RMS, MAINS_PK: MAINS_PK, F: F, NP: NP, VD: VD, REG_OUT: REG_OUT, REG_HEAD: REG_HEAD, ARD: ARD,
+    SEC: SEC, CAPS: CAPS, LOADS: LOADS, GEN_PK: GEN_PK, FREQS: FREQS, SW: SW, WATTS: WATTS, M: M,
+    rectify: rectify, diodesOn: diodesOn, bridgeSummary: bridgeSummary, regulate: regulate, supply: supply, status: status,
+    turnsNeeded: turnsNeeded, duty: duty, bulk: bulk, smps: smps };
+  if (typeof module !== "undefined" && module.exports) module.exports = api; else root.CHARGER = api;
+})(typeof window !== "undefined" ? window : this);
+
+(function () {
+  "use strict";
+  const C = { navy: "#1F2A44", amber: "#E8A317", amberd: "#B07A0B", blue: "#2E86AB", red: "#C8553D", green: "#4C9A6A", card: "#EEF1F8", line: "#D3DAE6", gray: "#5F6673", body: "#3B4252", copper: "#B8733A", copperd: "#8A5326", iron: "#9AA3B2", teal: "#1B7F8E", heat: "#E8611F" };
+  const $ = id => document.getElementById(id);
+  const M = CHARGER;
+  const DEF = {
+    a: { f: M.FREQS.indexOf(0.5), mode: "bridge" },
+    b: { n: M.SEC.indexOf(9), rect: "none", c: 0, reg: false, i: M.LOADS.indexOf(0.05) },
+    c: { f: M.SW.indexOf(100000), p: M.WATTS.indexOf(10), probe: "C" },
+  };
+  const copy = o => JSON.parse(JSON.stringify(o));
+  let S = copy(DEF), tab = 1, paused = false, zoom = false;
+  let RB = null, RC = null;
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  // ---------- formatting
+  const comma = n => n.toLocaleString("en-US");
+  const f2 = v => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
+  function fCap(uf) { return uf === 0 ? "none" : comma(uf) + " µF"; }
+  function fI(a) { return a < 1 ? Math.round(a * 1000) + " mA" : a.toFixed(1) + " A"; }
+  function fHz(f) { return f >= 1 ? comma(f) : String(f); }
+  function fTime(s) { return s >= 1 ? +s.toFixed(2) + " s" : s >= 0.001 ? +(s * 1000).toFixed(2) + " ms" : +(s * 1e6).toFixed(2) + " µs"; }
+  const SIG = v => (v > 0.005 ? "+" : v < -0.005 ? "−" : "") + Math.abs(v).toFixed(1);
+
+  // ---------- canvas helpers
+  function fit(cv) {
+    const b = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(20, Math.round(b.width)), h = Math.max(20, Math.round(b.height));
+    if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+    const x = cv.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); return { x, w, h };
+  }
+  function font(x, px, bold) { x.font = (bold ? "700 " : "400 ") + px + "px Calibri, Carlito, 'Segoe UI', system-ui, sans-serif"; }
+  function rr(x, X, Y, W, H, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + W, Y, X + W, Y + H, r); x.arcTo(X + W, Y + H, X, Y + H, r); x.arcTo(X, Y + H, X, Y, r); x.arcTo(X, Y, X + W, Y, r); x.closePath(); }
+  function head(x, x1, y1, ang, col, s) { x.beginPath(); x.moveTo(x1, y1); x.lineTo(x1 - s * Math.cos(ang - 0.45), y1 - s * Math.sin(ang - 0.45)); x.lineTo(x1 - s * Math.cos(ang + 0.45), y1 - s * Math.sin(ang + 0.45)); x.closePath(); x.fillStyle = col; x.fill(); }
+  function arrow(x, x0, y0, x1, y1, col, lw, s) { x.strokeStyle = col; x.lineWidth = lw; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); head(x, x1, y1, Math.atan2(y1 - y0, x1 - x0), col, s || 7); }
+  function label(x, t, X, Y, o) { o = o || {}; font(x, o.px || 12, o.bold); x.fillStyle = o.col || C.gray; x.textAlign = o.align || "left"; x.textBaseline = o.base || "middle";
+    if (o.bg) { const tw = x.measureText(t).width, bx = o.align === "center" ? X - tw / 2 : o.align === "right" ? X - tw : X; x.save(); x.fillStyle = "rgba(255,255,255,.9)"; x.fillRect(bx - 3, Y - (o.px || 12) * 0.62, tw + 6, (o.px || 12) * 1.25); x.restore(); x.fillStyle = o.col || C.gray; }
+    x.fillText(t, X, Y); }
+  function fitText(x, t, maxW, px, bold) { let p = px; font(x, p, bold); while (p > 9 && x.measureText(t).width > maxW) { p -= 0.5; font(x, p, bold); } return p; }
+
+  // ---------- generic stepped slider
+  function stepper(id, get, set, max) {
+    const el = $(id); el.max = max;
+    el.addEventListener("input", () => { set(+el.value); update(); });
+    $(id + "-m").onclick = () => { set(clamp(get() - 1, 0, max)); update(); };
+    $(id + "-p").onclick = () => { set(clamp(get() + 1, 0, max)); update(); };
+  }
+  stepper("a-f", () => S.a.f, v => S.a.f = v, M.FREQS.length - 1);
+  stepper("b-n", () => S.b.n, v => S.b.n = v, M.SEC.length - 1);
+  stepper("b-c", () => S.b.c, v => S.b.c = v, M.CAPS.length - 1);
+  stepper("b-i", () => S.b.i, v => S.b.i = v, M.LOADS.length - 1);
+  stepper("c-f", () => S.c.f, v => S.c.f = v, M.SW.length - 1);
+  stepper("c-p", () => S.c.p, v => S.c.p = v, M.WATTS.length - 1);
+  ["none", "half", "bridge"].forEach(m => { $("a-" + m).onclick = () => { S.a.mode = m; update(); }; $("b-" + m).onclick = () => { S.b.rect = m; update(); }; });
+  $("b-roff").onclick = () => { S.b.reg = false; update(); };
+  $("b-ron").onclick = () => { S.b.reg = true; update(); };
+  $("b-zfull").onclick = () => { zoom = false; update(); };
+  $("b-zoom").onclick = () => { zoom = true; update(); };
+  "ABCDE".split("").forEach(p => { $("c-p" + p).onclick = () => { S.c.probe = p; update(); }; });
+  [1, 2, 3].forEach(n => {
+    $("tab-" + n).onclick = () => { tab = n; [1, 2, 3].forEach(k => { $("app-" + k).hidden = k !== n; $("tab-" + k).classList.toggle("on", k === n); $("tab-" + k).setAttribute("aria-selected", k === n); }); update(); };
+    $("pause-" + n).onclick = () => { paused = !paused; [1, 2, 3].forEach(k => $("pause-" + k).textContent = paused ? "Play" : "Pause"); };
+  });
+  $("reset").onclick = () => { const k = "abc"[tab - 1]; S[k] = copy(DEF[k]); if (tab === 1) { A.phase = 0; A.w = 0; A.ang = 0; } if (tab === 2) zoom = false; update(); };
+
+  // ================================================================ update
+  function update() { if (tab === 1) updateA(); else if (tab === 2) updateB(); else updateC(); }
+
+  // ================================================================ TAB 1: slow-motion rectifier
+  const A = { phase: 0, w: 0, ang: 0, u: 0 };
+  const modeNote = { none: "No diodes: the fan gets the generator's AC directly.", half: "One diode: only the top halves get through.", bridge: "Four diodes: both halves come out the same way." };
+  function updateA() {
+    const f = M.FREQS[S.a.f];
+    $("a-f").value = S.a.f; $("a-f-v").textContent = f + " Hz";
+    $("a-f-n").textContent = "One full cycle every " + (1 / f >= 1 ? +(1 / f).toFixed(2) + " s" : (1000 / f) + " ms") + ". The wall outlet: 60 every second.";
+    ["none", "half", "bridge"].forEach(m => $("a-" + m).classList.toggle("on", S.a.mode === m));
+    $("a-mode-n").textContent = modeNote[S.a.mode];
+    const sm = M.bridgeSummary(S.a.mode, f);
+    $("a5").innerHTML = S.a.mode === "none" ? "0" : fHz(sm.pulses);
+    $("a5s").textContent = S.a.mode === "none" ? (sm.reversals >= 1 ? "reverses " + (sm.reversals === 1 ? "once" : fHz(sm.reversals) + " times") + " a second" : "reverses every " + (1 / sm.reversals) + " s") : "one-way bumps, peak " + sm.peakOut.toFixed(1) + " V";
+    readA();
+  }
+  function readA() {      // live tiles (called every frame)
+    const v = M.GEN_PK * Math.sin(A.phase), o = M.rectify(v, S.a.mode), on = M.diodesOn(v, S.a.mode);
+    $("a1").innerHTML = SIG(v) + "<small>V</small>";
+    $("a2").textContent = S.a.mode === "none" ? "no diodes" : on.length ? on.join(" + ") : "none";
+    $("a2s").textContent = S.a.mode === "none" ? "plain wires" : on.length ? "carrying current now" : "input too small: all blocked";
+    $("a3").innerHTML = SIG(o) + "<small>V</small>";
+    $("a4").textContent = Math.abs(o) < 0.05 ? "none" : o > 0 ? "forward" : "backward";
+    $("a4s").textContent = S.a.mode === "none" ? "reverses with the input" : "one way only";
+  }
+  function stepA(dt) {
+    const f = M.FREQS[S.a.f];
+    A.phase += 2 * Math.PI * f * dt; if (A.phase > 2 * Math.PI * 1000) A.phase -= 2 * Math.PI * 1000;
+    const o = M.rectify(M.GEN_PK * Math.sin(A.phase), S.a.mode) / M.GEN_PK;
+    A.w += (2.2 * o - A.w) * Math.min(1, dt / 0.35);          // the fan's speed lags behind the current
+    A.ang += A.w * 2 * Math.PI * dt; A.u += dt;
+  }
+  function diodeSym(x, X, Y0, Y1, state, name, left) {     // vertical diode pointing up, from (X,Y0) bottom to (X,Y1) top
+    const ym = (Y0 + Y1) / 2, s = 11, lx = left ? X - 16 : X + 16, al = left ? "right" : "left";
+    if (state === "gone") { x.setLineDash([3, 4]); x.strokeStyle = "#C3C9D4"; x.lineWidth = 1.4; x.beginPath(); x.moveTo(X, Y0); x.lineTo(X, Y1); x.stroke(); x.setLineDash([]); label(x, name + " removed", lx, ym, { px: 11.5, col: "#9AA3B2", align: al }); return; }
+    if (state === "wire") { x.strokeStyle = C.navy; x.lineWidth = 2.4; x.beginPath(); x.moveTo(X, Y0); x.lineTo(X, Y1); x.stroke(); label(x, "plain wire", lx, ym, { px: 11.5, col: C.gray, align: al }); return; }
+    const on = state === "on";
+    x.strokeStyle = C.navy; x.lineWidth = 2.4; x.beginPath(); x.moveTo(X, Y0); x.lineTo(X, ym + s * 0.6); x.moveTo(X, ym - s * 0.6); x.lineTo(X, Y1); x.stroke();
+    if (on) { const g = x.createRadialGradient(X, ym, 2, X, ym, 30); g.addColorStop(0, "rgba(232,163,23,.65)"); g.addColorStop(1, "rgba(232,163,23,0)"); x.fillStyle = g; x.beginPath(); x.arc(X, ym, 30, 0, 7); x.fill(); }
+    x.beginPath(); x.moveTo(X - s, ym + s * 0.6); x.lineTo(X + s, ym + s * 0.6); x.lineTo(X, ym - s * 0.6); x.closePath();
+    x.fillStyle = on ? C.amber : "#fff"; x.fill(); x.strokeStyle = C.navy; x.lineWidth = 2; x.stroke();
+    x.beginPath(); x.moveTo(X - s, ym - s * 0.6); x.lineTo(X + s, ym - s * 0.6); x.lineWidth = 2.6; x.stroke();
+    label(x, name, lx, ym, { px: 13, bold: true, col: on ? C.amberd : C.navy, align: al });
+  }
+  function polyLen(p) { let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return L; }
+  function polyAt(p, u) { const L = polyLen(p); let d = ((u % 1) + 1) % 1 * L; for (let i = 1; i < p.length; i++) { const sl = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (d <= sl) { const t = sl ? d / sl : 0; return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * t, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * t]; } d -= sl; } return p[p.length - 1]; }
+  function fan(x, X, Y, r, ang, col) {
+    x.fillStyle = "#fff"; x.beginPath(); x.arc(X, Y, r + 6, 0, 7); x.fill(); x.strokeStyle = C.navy; x.lineWidth = 2; x.stroke();
+    for (let k = 0; k < 3; k++) { const a = ang + k * 2 * Math.PI / 3; x.save(); x.translate(X, Y); x.rotate(a); x.beginPath(); x.ellipse(r * 0.5, 0, r * 0.5, r * 0.2, 0.35, 0, 7); x.fillStyle = col; x.fill(); x.restore(); }
+    x.fillStyle = C.navy; x.beginPath(); x.arc(X, Y, 4, 0, 7); x.fill();
+  }
+  function drawA(x, w, h) {
+    x.clearRect(0, 0, w, h);
+    const mode = S.a.mode, v = M.GEN_PK * Math.sin(A.phase), o = M.rectify(v, mode), on = M.diodesOn(v, mode);
+    const narrow = w < 600;
+    const yT = 46, yB = h - 52, yM = (yT + yB) / 2, xL = w * (narrow ? 0.2 : 0.27), xR = w * (narrow ? 0.56 : 0.53), xF = w * (narrow ? 0.84 : 0.8);
+    // rails
+    x.strokeStyle = C.navy; x.lineWidth = 2.4; x.beginPath(); x.moveTo(xL, yT); x.lineTo(xF, yT); x.lineTo(xF, yM - 38); x.moveTo(xF, yM + 38); x.lineTo(xF, yB); x.lineTo(xL, yB); x.stroke();
+    label(x, "+ side", xF + 10, yT, { px: 12, bold: true, col: C.navy });
+    label(x, "− side", xF + 10, yB, { px: 12, bold: true, col: C.navy });
+    // source between A and B
+    const sx = (xL + xR) / 2;
+    x.strokeStyle = C.navy; x.lineWidth = 2.4; x.beginPath(); x.moveTo(xL, yM); x.lineTo(sx - 22, yM); x.moveTo(sx + 22, yM); x.lineTo(xR, yM); x.stroke();
+    x.fillStyle = "#fff"; x.beginPath(); x.arc(sx, yM, 22, 0, 7); x.fill(); x.strokeStyle = C.navy; x.lineWidth = 2; x.stroke();
+    x.beginPath(); for (let i = 0; i <= 24; i++) { const px = sx - 12 + i, py = yM - Math.sin(i / 24 * 2 * Math.PI) * 7; i ? x.lineTo(px, py) : x.moveTo(px, py); } x.lineWidth = 2; x.stroke();
+    label(x, "function generator", sx, yM + 36, { align: "center", px: 12, bold: true, col: C.navy });
+    label(x, SIG(v) + " V now", sx, yM + 51, { align: "center", px: 12, col: C.blue, bold: true });
+    // which end of the generator is positive
+    if (Math.abs(v) > 0.3) { label(x, v > 0 ? "+" : "−", sx - 32, yM - 14, { align: "center", px: 16, bold: true, col: C.blue }); label(x, v > 0 ? "−" : "+", sx + 32, yM - 14, { align: "center", px: 16, bold: true, col: C.blue }); }
+    // nodes
+    [[xL, yM, "A"], [xR, yM, "B"]].forEach(([X, Y, n]) => { x.fillStyle = C.navy; x.beginPath(); x.arc(X, Y, 4.5, 0, 7); x.fill(); label(x, n, X - (n === "A" ? 10 : -10), Y + (n === "A" ? -14 : 14), { px: 12, bold: true, col: C.navy, align: n === "A" ? "right" : "left" }); });
+    // diodes: D1 A->+ , D3 −->A (left column); D2 B->+ , D4 −->B (right column)
+    const st = (d, present) => present === "wire" ? "wire" : present === "gone" ? "gone" : (on.indexOf(d) >= 0 ? "on" : "off");
+    const lay = mode === "bridge" ? { D1: "d", D2: "d", D3: "d", D4: "d" } : mode === "half" ? { D1: "d", D2: "gone", D3: "gone", D4: "wire" } : { D1: "wire", D2: "gone", D3: "gone", D4: "wire" };
+    diodeSym(x, xL, yM - 4, yT, st("D1", lay.D1), "D1", true);
+    diodeSym(x, xL, yB, yM + 4, st("D3", lay.D3), "D3", true);
+    diodeSym(x, xR, yM - 4, yT, st("D2", lay.D2), "D2");
+    diodeSym(x, xR, yB, yM + 4, st("D4", lay.D4), "D4");
+    // fan
+    const conducting = Math.abs(o) > 0.05;
+    fan(x, xF, yM, 26, A.ang, conducting ? C.blue : "#9AA3B2");
+    label(x, "DC fan", xF + 40, yM - 8, { px: 12.5, bold: true, col: C.navy });
+    label(x, SIG(o) + " V", xF + 40, yM + 9, { px: 12.5, bold: true, col: C.blue });
+    if (conducting) { const down = o > 0; arrow(x, xF - 44, down ? yM - 22 : yM + 22, xF - 44, down ? yM + 22 : yM - 22, down ? C.green : C.red, 2.6, 9); label(x, down ? "one way" : "backwards", xF - 52, yM, { align: "right", px: 12, bold: true, col: down ? C.green : C.red }); }
+    // current path (electric current, + to −)
+    let path = null;
+    if (conducting) {
+      if (mode === "bridge") path = v > 0 ? [[xL, yM], [xL, yT], [xF, yT], [xF, yB], [xR, yB], [xR, yM], [xL, yM]] : [[xR, yM], [xR, yT], [xF, yT], [xF, yB], [xL, yB], [xL, yM], [xR, yM]];
+      else if (mode === "half") path = [[xL, yM], [xL, yT], [xF, yT], [xF, yB], [xR, yB], [xR, yM], [xL, yM]];
+      else path = v > 0 ? [[xL, yM], [xL, yT], [xF, yT], [xF, yB], [xR, yB], [xR, yM], [xL, yM]] : [[xR, yM], [xR, yB], [xF, yB], [xF, yT], [xL, yT], [xL, yM], [xR, yM]];
+    }
+    if (path) { const n = 16, sp = 0.15 + 0.35 * Math.abs(o) / M.GEN_PK; for (let k = 0; k < n; k++) { const p = polyAt(path, A.u * sp + k / n); x.fillStyle = "#fff"; x.beginPath(); x.arc(p[0], p[1], 5, 0, 7); x.fill(); x.fillStyle = C.amber; x.beginPath(); x.arc(p[0], p[1], 3.6, 0, 7); x.fill(); } }
+    label(x, "Dots show the current's path. " + (mode === "none" ? "With plain wires it reverses through the fan." : mode === "half" ? "On the bottom half, D1 blocks it: no current." : "Top half: D1 and D4. Bottom half: D2 and D3."), w / 2, h - 12, { align: "center", px: 12, col: C.gray });
+  }
+  function drawA2() {
+    const { x, w, h } = fit($("cv-a2")); x.clearRect(0, 0, w, h);
+    const f = M.FREQS[S.a.f], win = 2 / f, mode = S.a.mode;
+    const ml = 46, mr = 12, mt = 10, mb = 36, pw = w - ml - mr, ph = h - mt - mb, ymax = 12;
+    const X = s => ml + s * pw, Y = v => mt + ph / 2 - v / ymax * ph / 2;
+    x.strokeStyle = "#E6EAF1"; x.lineWidth = 1; font(x, 12, false); x.fillStyle = C.gray; x.textAlign = "right"; x.textBaseline = "middle";
+    [-10, -5, 0, 5, 10].forEach(t => { x.beginPath(); x.moveTo(ml, Y(t)); x.lineTo(ml + pw, Y(t)); x.stroke(); x.fillText((t > 0 ? "+" : t < 0 ? "−" : "") + Math.abs(t), ml - 6, Y(t)); });
+    x.strokeStyle = C.navy; x.lineWidth = 1.3; x.beginPath(); x.moveTo(ml, mt); x.lineTo(ml, mt + ph); x.moveTo(ml, Y(0)); x.lineTo(ml + pw, Y(0)); x.stroke();
+    font(x, 12, true); x.fillStyle = C.navy; x.save(); x.translate(12, mt + ph / 2); x.rotate(-Math.PI / 2); x.textAlign = "center"; x.fillText("Volts", 0, 0); x.restore();
+    label(x, "time: the last " + (win >= 1 ? +win.toFixed(1) + " s" : win * 1000 + " ms") + " (two cycles), now at the right", ml + pw / 2, mt + ph + 22, { align: "center", px: 12, bold: true, col: C.navy });
+    const N = 360;
+    [["in", C.blue, 2.2], ["out", C.amberd, 3]].forEach(([k, col, lw]) => {
+      x.strokeStyle = col; x.lineWidth = lw; x.beginPath();
+      for (let i = 0; i <= N; i++) { const s = i / N, ph0 = A.phase - 2 * Math.PI * f * win * (1 - s), vi = M.GEN_PK * Math.sin(ph0), vv = k === "in" ? vi : M.rectify(vi, mode); i ? x.lineTo(X(s), Y(vv)) : x.moveTo(X(s), Y(vv)); }
+      x.stroke();
+    });
+    label(x, "input (generator)", ml + 10, mt + 9, { px: 12, bold: true, col: C.blue, bg: true });
+    label(x, "output (across the fan)", ml + 130, mt + 9, { px: 12, bold: true, col: C.amberd, bg: true });
+  }
+
+  // ================================================================ TAB 2: power supply
+  function bState() { return { ns: M.SEC[S.b.n], rect: S.b.rect, cap: M.CAPS[S.b.c], reg: S.b.reg, load: M.LOADS[S.b.i] }; }
+  function updateB() {
+    const st = bState(), r = M.supply(st, { steps: 1200, every: 4 }); RB = { st, r };
+    $("b-n").value = S.b.n; $("b-n-v").textContent = st.ns + " turns: " + (+r.Vrms.toFixed(2)) + " V AC";
+    ["none", "half", "bridge"].forEach(m => $("b-" + m).classList.toggle("on", S.b.rect === m));
+    $("b-c").value = S.b.c; $("b-c-v").textContent = fCap(st.cap);
+    $("b-roff").classList.toggle("on", !st.reg); $("b-ron").classList.toggle("on", st.reg);
+    $("b-i").value = S.b.i; $("b-i-v").textContent = fI(st.load);
+    $("b-zfull").classList.toggle("on", !zoom); $("b-zoom").classList.toggle("on", zoom);
+    $("b1").innerHTML = (+r.Vrms.toFixed(2)) + "<small>V AC</small>"; $("b1s").textContent = "swings ±" + r.Vpk.toFixed(2) + " V";
+    $("b2").innerHTML = (r.min < -0.005 ? "−" : "") + Math.abs(r.min).toFixed(2) + "<small>V</small>";
+    $("b3").innerHTML = r.max.toFixed(2) + "<small>V</small>";
+    $("b4").innerHTML = r.ripple.toFixed(2) + "<small>V</small>";
+    const s = r.status; $("b5").textContent = s.word; $("b5s").textContent = s.sub;
+    $("b5t").className = "tile " + (s.code === "runs" ? "good" : s.ok ? "warn" : "bad");
+    drawB2(); drawB3();
+  }
+  const Bz = { t: 0 };
+  function mini(x, X, Y, W, H, ys, o) {        // small trace inside a box; o: {lo, hi, col, cursor}
+    x.fillStyle = "#F6F8FC"; rr(x, X, Y, W, H, 5); x.fill(); x.strokeStyle = "#E1E6EF"; x.lineWidth = 1; x.stroke();
+    const lo = o.lo, hi = o.hi, Yv = v => Y + H - 5 - (v - lo) / (hi - lo) * (H - 10);
+    if (lo < 0 && hi > 0) { x.strokeStyle = "#C9D0DC"; x.beginPath(); x.moveTo(X + 3, Yv(0)); x.lineTo(X + W - 3, Yv(0)); x.stroke(); }
+    if (o.band) { x.fillStyle = "rgba(76,154,106,.14)"; const y0 = Yv(Math.min(hi, o.band[1])), y1 = Yv(Math.max(lo, o.band[0])); x.fillRect(X + 2, y0, W - 4, y1 - y0); }
+    x.strokeStyle = o.col; x.lineWidth = 2; x.beginPath();
+    const n = ys.length; for (let i = 0; i < n; i++) { const px = X + 3 + (W - 6) * i / (n - 1), py = Yv(clamp(ys[i], lo, hi)); i ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke();
+    if (o.cursor != null) { const cx = X + 3 + (W - 6) * o.cursor; x.strokeStyle = "rgba(31,42,68,.35)"; x.lineWidth = 1; x.beginPath(); x.moveTo(cx, Y + 2); x.lineTo(cx, Y + H - 2); x.stroke(); }
+  }
+  function rangeTxt(ys) { let a = Infinity, b = -Infinity; ys.forEach(v => { if (v < a) a = v; if (v > b) b = v; }); if (b - a < 0.02) return f2(b) + " V steady"; return (a < -0.05 ? "±" + f2(b) : f2(Math.max(a, 0)) + " to " + f2(b)) + " V"; }
+  function smoke(x, X, Y, t) { for (let k = 0; k < 4; k++) { const a = ((t * 0.45 + k / 4) % 1); x.globalAlpha = 0.45 * (1 - a); x.fillStyle = "#7A808C"; x.beginPath(); x.arc(X + Math.sin(k * 2.1 + t) * 6 + a * 8, Y - a * 40, 5 + a * 9, 0, 7); x.fill(); } x.globalAlpha = 1; }
+  function arduino(x, X, Y, W, H, st, live, t) {
+    x.fillStyle = C.teal; rr(x, X, Y, W, H, 6); x.fill();
+    x.fillStyle = "#14363D"; x.fillRect(X + W * 0.28, Y + H * 0.38, W * 0.44, H * 0.3);
+    for (let k = 0; k < 7; k++) { x.fillStyle = "#E8EDF3"; x.fillRect(X + W * 0.3 + k * W * 0.058, Y + H * 0.33, W * 0.03, H * 0.05); x.fillRect(X + W * 0.3 + k * W * 0.058, Y + H * 0.68, W * 0.03, H * 0.05); }
+    for (let k = 0; k < 10; k++) { x.fillStyle = "#0E2A30"; x.fillRect(X + 8 + k * (W - 16) / 10, Y + 5, (W - 16) / 10 - 2, 6); }
+    const lit = live >= 4.5 && !st.harm;
+    const ledCol = st.harm ? "#555" : lit ? (st.code === "runs" ? "#5BE37D" : st.code === "wobbly" ? "#FFC94D" : "#5BE37D") : "#2B4D54";
+    if (lit) { const g = x.createRadialGradient(X + W - 16, Y + H - 14, 1, X + W - 16, Y + H - 14, 14); g.addColorStop(0, "rgba(91,227,125,.8)"); g.addColorStop(1, "rgba(91,227,125,0)"); x.fillStyle = g; x.beginPath(); x.arc(X + W - 16, Y + H - 14, 14, 0, 7); x.fill(); }
+    x.fillStyle = ledCol; x.beginPath(); x.arc(X + W - 16, Y + H - 14, 4.5, 0, 7); x.fill();
+    label(x, "ON", X + W - 28, Y + H - 14, { align: "right", px: 10, bold: true, col: "#CFE8EC" });
+    if (st.harm) smoke(x, X + W / 2, Y, t);
+  }
+  function drawB(x, w, h) {
+    x.clearRect(0, 0, w, h);
+    const st = RB.st, r = RB.r, tr = r.trace, n = tr.t.length;
+    const u = (Bz.t * 0.4) % 1, idx = Math.min(n - 1, Math.floor(u * n));
+    const two = w < 640, cols = two ? 3 : 6, gap = two ? 12 : 10, bw = (w - 8 - gap * (cols - 1)) / cols;
+    const top = 26, foot = two ? 8 : 24, rowH = two ? (h - top - foot) / 2 : h - top - foot;
+    const bh = two ? 46 : 56, mh = rowH - bh - (two ? 44 : 40);
+    const stages = [
+      { key: "out", title: "Wall outlet", sub: "120 V AC", ys: tr.vs.map(v => v * M.NP / st.ns), col: C.blue, present: true },
+      { key: "tr", title: "Transformer", sub: "240 : " + st.ns + " turns", ys: tr.vs, col: C.blue, present: true },
+      { key: "re", title: "Rectifier", sub: st.rect === "none" ? "none" : st.rect === "half" ? "1 diode" : "4 diodes", ys: tr.vr, col: C.amberd, present: st.rect !== "none" },
+      { key: "ca", title: "Capacitor", sub: fCap(st.cap), ys: tr.vn, col: C.navy, present: st.cap > 0 },
+      { key: "rg", title: "Regulator", sub: st.reg ? "5 V" : "off", ys: tr.vo, col: C.green, present: st.reg },
+    ];
+    const pos = i => { const c = i % cols, rI = Math.floor(i / cols); return [4 + c * (bw + gap), top + rI * rowH]; };
+    let hi = 1; stages.slice(1).forEach(s => s.ys.forEach(v => { if (Math.abs(v) > hi) hi = Math.abs(v); }));
+    stages.forEach((s, i) => {
+      const [X, Y] = pos(i);
+      if (s.present) { x.fillStyle = C.card; rr(x, X, Y, bw, bh, 8); x.fill(); x.strokeStyle = C.navy; x.lineWidth = 1.4; x.stroke(); }
+      else { x.setLineDash([4, 4]); x.strokeStyle = "#B7BFCC"; x.lineWidth = 1.3; rr(x, X, Y, bw, bh, 8); x.stroke(); x.setLineDash([]); }
+      const tp = fitText(x, s.title, bw - 10, 13.5, true); label(x, s.title, X + bw / 2, Y + bh * 0.36, { align: "center", px: tp, bold: true, col: s.present ? C.navy : "#9AA3B2" });
+      const sub = s.present ? s.sub : "none: wire passes through";
+      label(x, sub, X + bw / 2, Y + bh * 0.72, { align: "center", px: fitText(x, sub, bw - 8, 12, false), col: s.present ? C.gray : "#9AA3B2" });
+      if (!two || i % cols !== cols - 1) { const ax = X + bw + 1, ay = Y + bh / 2; arrow(x, ax, ay, ax + gap - 2, ay, C.navy, 1.8, 6); }
+      const my = Y + bh + 6, lo = s.key === "out" ? -175 : (s.ys.some(v => v < -0.05) ? -hi * 1.08 : 0), tp2 = s.key === "out" ? 175 : hi * 1.08;
+      mini(x, X, my, bw, mh, s.ys, { lo: lo, hi: tp2, col: s.col, cursor: u, band: s.key === "rg" || (s.key === "ca" && !st.reg) ? [4.75, 5.25] : null });
+      const rt = s.key === "out" ? "±170 V" : rangeTxt(s.ys);
+      label(x, rt, X + bw / 2, my + mh + 11, { align: "center", px: fitText(x, rt, bw - 4, 12.5, true), bold: true, col: s.col });
+      if (s.key === "rg" && st.reg) { const ht = "heat: " + r.Preg.toFixed(2) + " W"; label(x, ht, X + bw / 2, my + mh + 27, { align: "center", px: fitText(x, ht, bw, 12, true), bold: true, col: C.heat }); }
+    });
+    // the Arduino
+    const [AX, AY] = pos(5), live = tr.vo[idx], abh = bh + 14;
+    arduino(x, AX + 6, AY, bw - 12, abh, r.status, live, Bz.t);
+    const sc = r.status.code === "runs" ? C.green : r.status.ok ? C.amberd : C.red;
+    label(x, r.status.word, AX + bw / 2, AY + abh + 16, { align: "center", px: 16, bold: true, col: sc });
+    const sub = r.status.sub, words = sub.split(" "), half = Math.ceil(words.length / 2);
+    const l1 = words.slice(0, half).join(" "), l2 = words.slice(half).join(" ");
+    const px = Math.min(fitText(x, l1, bw, 12, false), fitText(x, l2, bw, 12, false));
+    label(x, l1, AX + bw / 2, AY + abh + 34, { align: "center", px, col: C.gray }); label(x, l2, AX + bw / 2, AY + abh + 49, { align: "center", px, col: C.gray });
+    if (st.cap > 0 && st.rect === "none") label(x, "A capacitor can't smooth AC: it just follows it.", w / 2, h - 10, { align: "center", px: 12.5, bold: true, col: C.red, bg: true });
+    else if (!two) label(x, "Each small graph shows what leaves that stage; the moving line is 'now', slowed 50 times. Green band: 4.75 to 5.25 V.", w / 2, h - 10, { align: "center", px: 12, col: C.gray });
+  }
+  function scope(cv, o) {
+    const { x, w, h } = fit(cv); x.clearRect(0, 0, w, h);
+    const ml = 52, mr = 12, mt = 10, mb = 38, pw = w - ml - mr, ph = h - mt - mb;
+    const X = v => ml + (v - o.xmin) / (o.xmax - o.xmin) * pw, Y = v => mt + ph - (v - o.ymin) / (o.ymax - o.ymin) * ph;
+    (o.bands || []).forEach(b => { const y0 = Y(Math.min(o.ymax, b.y1)), y1 = Y(Math.max(o.ymin, b.y0)); if (y1 > y0) { x.fillStyle = b.col; x.fillRect(ml, y0, pw, y1 - y0); } });
+    x.strokeStyle = "#E6EAF1"; x.lineWidth = 1; font(x, 12, false); x.fillStyle = C.gray; x.textAlign = "right"; x.textBaseline = "middle";
+    o.yt.forEach(t => { x.beginPath(); x.moveTo(ml, Y(t)); x.lineTo(ml + pw, Y(t)); x.stroke(); x.fillText((t < 0 ? "−" : "") + Math.abs(t), ml - 6, Y(t)); });
+    x.textAlign = "center"; x.textBaseline = "top";
+    o.xt.forEach(([v, t]) => { x.beginPath(); x.moveTo(X(v), mt); x.lineTo(X(v), mt + ph); x.stroke(); x.fillText(t, X(v), mt + ph + 5); });
+    x.strokeStyle = C.navy; x.lineWidth = 1.3; x.beginPath(); x.moveTo(ml, mt); x.lineTo(ml, mt + ph); x.lineTo(ml + pw, mt + ph); x.stroke();
+    if (o.ymin < 0) { x.beginPath(); x.moveTo(ml, Y(0)); x.lineTo(ml + pw, Y(0)); x.stroke(); }
+    font(x, 12, true); x.fillStyle = C.navy; x.textAlign = "center"; x.fillText(o.xlabel, ml + pw / 2, mt + ph + 21);
+    x.save(); x.translate(12, mt + ph / 2); x.rotate(-Math.PI / 2); x.textBaseline = "middle"; x.fillText(o.ylabel, 0, 0); x.restore();
+    (o.hlines || []).forEach(L => { if (L.y < o.ymin || L.y > o.ymax) return; x.setLineDash([5, 4]); x.strokeStyle = L.col; x.lineWidth = 1.3; x.beginPath(); x.moveTo(ml, Y(L.y)); x.lineTo(ml + pw, Y(L.y)); x.stroke(); x.setLineDash([]); label(x, L.t, ml + pw - 4, Y(L.y) + (L.below ? 9 : -8), { align: "right", col: L.col, bold: true, px: 11.5, bg: true }); });
+    x.save(); x.beginPath(); x.rect(ml, mt - 2, pw + 2, ph + 4); x.clip();
+    o.traces.forEach(c => { x.strokeStyle = c.col; x.lineWidth = c.w; x.setLineDash(c.dash || []); x.beginPath(); c.xs.forEach((a, j) => j ? x.lineTo(X(a), Y(c.ys[j])) : x.moveTo(X(a), Y(c.ys[j]))); x.stroke(); x.setLineDash([]); });
+    x.restore();
+    if (o.legend) { let lx = ml + 8; o.legend.forEach(([t, c]) => { font(x, 12, true); const tw = x.measureText(t).width; if (lx + tw + 22 > ml + pw) return; x.fillStyle = "rgba(255,255,255,.9)"; x.fillRect(lx - 2, mt + 2, tw + 24, 16); x.strokeStyle = c; x.lineWidth = 3; x.beginPath(); x.moveTo(lx, mt + 10); x.lineTo(lx + 14, mt + 10); x.stroke(); label(x, t, lx + 18, mt + 10, { px: 12, bold: true, col: c }); lx += tw + 32; }); }
+    if (o.msg) label(x, o.msg, ml + pw / 2, mt + ph / 2, { align: "center", px: 13.5, bold: true, col: C.red, bg: true });
+  }
+  function drawB2() {
+    if (!RB) return; const st = RB.st, r = RB.r, tr = r.trace, ms = tr.t.map(t => t * 1000);
+    const traces = [{ xs: ms, ys: tr.vs, col: C.blue, w: 1.8, name: "transformer" }];
+    if (st.rect !== "none") traces.push({ xs: ms, ys: tr.vr, col: C.amberd, w: 1.8, dash: st.cap > 0 ? [5, 4] : null, name: "after the rectifier" });
+    if (st.rect !== "none" && st.cap > 0) traces.push({ xs: ms, ys: tr.vn, col: C.navy, w: 2.2, name: "after the capacitor" });
+    traces.push({ xs: ms, ys: tr.vo, col: C.green, w: 3.4, name: "to the Arduino" });
+    let ymin, ymax, yt;
+    if (zoom) { ymin = 4; ymax = 6; yt = [4, 4.5, 5, 5.5, 6]; }
+    else { const top = Math.max(6, r.Vpk) * 1.08, s = top <= 8 ? 2 : top <= 16 ? 4 : top <= 30 ? 5 : 10; ymax = Math.ceil(top / s) * s; ymin = -ymax; yt = []; for (let v = ymin; v <= ymax + 1e-9; v += s) yt.push(+v.toFixed(2)); }
+    scope($("cv-b2"), { xmin: 0, xmax: 50, ymin, ymax, yt, xt: [0, 10, 20, 30, 40, 50].map(v => [v, String(v)]), xlabel: "time (ms)", ylabel: "Volts",
+      bands: [{ y0: 4.75, y1: 5.25, col: "rgba(76,154,106,.16)" }],
+      hlines: [{ y: 5.5, t: "5.5 V: the chip's limit", col: C.red }, { y: 4.5, t: "4.5 V: needed to run", col: C.gray, below: true }],
+      traces, legend: traces.map(t => [t.name, t.col]).reverse() });
+  }
+  function drawB3() {
+    if (!RB) return; const r = RB.r, { x, w, h } = fit($("cv-b3")); x.clearRect(0, 0, w, h);
+    if (!r.status.ok) { label(x, "Where the power goes: shown once the Arduino runs.", 0, 12, { px: 12.5, col: C.gray }); return; }
+    const tot = r.Pin, segs = [{ t: "to the Arduino", v: r.Pout, c: C.green }, { t: "heat in the regulator", v: r.Preg, c: C.heat }, { t: "heat in the diodes", v: r.Pdiode, c: C.amber }];
+    label(x, "Where the power goes: " + tot.toFixed(2) + " W from the transformer, " + Math.round(100 * r.eff) + "% reaches the Arduino", 0, 9, { px: 12.5, bold: true, col: C.navy });
+    const y = 20, bh = 18; let cx = 0; segs.forEach(s => { const ww = w * s.v / tot; x.fillStyle = s.c; x.fillRect(cx, y, ww, bh); cx += ww; });
+    x.strokeStyle = C.navy; x.lineWidth = 1; x.strokeRect(0.5, y + 0.5, w - 1, bh - 1);
+    segs.forEach((s, i) => { const lx = i * w / 3; x.fillStyle = s.c; x.fillRect(lx, y + bh + 9, 11, 11); label(x, s.v.toFixed(2) + " W " + s.t, lx + 16, y + bh + 15, { px: fitText(x, s.v.toFixed(2) + " W " + s.t, w / 3 - 20, 12.5, true), bold: true, col: C.navy }); });
+  }
+
+  // ================================================================ TAB 3: modern charger
+  const PROBES = { A: "after the wall outlet", B: "after rectifying and smoothing", C: "after the switch", D: "after the small transformer", E: "to the phone" };
+  const wattsNote = { 0: "nothing plugged in", 1: "phone almost full", 2.5: "slow charging", 5: "charging", 10: "fast charging" };
+  function cState() { return { f: M.SW[S.c.f], P: M.WATTS[S.c.p], probe: S.c.probe }; }
+  function updateC() {
+    const st = cState(), r = M.smps(st); RC = { st, r };
+    $("c-f").value = S.c.f; $("c-f-v").textContent = comma(st.f) + " / s";
+    $("c-p").value = S.c.p; $("c-p-v").textContent = st.P + " W"; $("c-p-n").textContent = wattsNote[st.P] + (st.P > 0 ? ": " + (st.P / 5).toFixed(1) + " A at 5 V" : "");
+    "ABCDE".split("").forEach(p => $("c-p" + p).classList.toggle("on", st.probe === p));
+    $("c-probe-n").textContent = "Probe " + st.probe + ": " + PROBES[st.probe] + ".";
+    $("c1k").textContent = "Probe " + st.probe;
+    const pv = { A: ["±170", "V AC", "120 V outlet, peaks"], B: [Math.round(r.bulkMin) + "–" + Math.round(r.bulkMax), "V DC", "bumpy but one-way"],
+      C: ["0 / " + Math.round(r.bulkAvg), "V", "pulses: on, off, on"], D: ["0 / " + r.pulseSec.toFixed(1), "V", "smaller pulses"], E: ["5.00", "V DC", "smooth and steady"] }[st.probe];
+    $("c1").innerHTML = pv[0] + "<small>" + pv[1] + "</small>"; $("c1s").textContent = pv[2];
+    $("c2").textContent = comma(st.f);
+    $("c3").innerHTML = Math.round(100 * r.duty) + "<small>%</small>";
+    $("c4").textContent = comma(r.turns);
+    $("c5").innerHTML = "5.00<small>V DC</small>";
+    $("c-scope-t").textContent = "Probe " + st.probe + ": " + PROBES[st.probe];
+    drawC2();
+  }
+  function probeWave(p, n) {      // [xs, ys, xmax, unitLabel] for one probe point
+    const st = RC.st, r = RC.r;
+    if (p === "A" || p === "B") { const tr = r.bulkTrace; return { xs: tr.t.map(t => t * 1000), ys: p === "A" ? tr.vin : tr.v, xmax: 50, unit: "ms", tscale: 1000 }; }
+    const T = 1 / st.f, span = 3 * T, xs = [], ys = [], N = n || 600, amp = p === "C" ? r.bulkAvg : p === "D" ? r.pulseSec : 5;
+    const sc = span >= 0.001 ? 1000 : 1e6, unit = sc === 1000 ? "ms" : "µs";
+    for (let i = 0; i <= N; i++) { const t = span * i / N, ph = (t / T) % 1; xs.push(t * sc); ys.push(p === "E" ? 5 + 0.03 * Math.sin(2 * Math.PI * t / T) : (ph < r.duty ? amp : 0)); }
+    return { xs, ys, xmax: span * sc, unit, tscale: sc };
+  }
+  function probeMark(x, px, py, p, sel) {
+    x.fillStyle = sel ? C.amber : "#fff"; x.beginPath(); x.arc(px, py, 10, 0, 7); x.fill(); x.strokeStyle = sel ? C.amberd : C.navy; x.lineWidth = 1.5; x.stroke();
+    label(x, p, px, py + 0.5, { align: "center", px: 12, bold: true, col: sel ? "#fff" : C.navy });
+  }
+  function drawC(x, w, h) {
+    x.clearRect(0, 0, w, h);
+    const st = RC.st, r = RC.r, two = w < 640, u = (Cz.t * 0.4) % 1;
+    const cols = two ? 3 : 6, gap = two ? 14 : 16, bw = (w - 8 - gap * (cols - 1)) / cols;
+    const top = 30, rowH = two ? (h - top - 8) / 2 : 0, bh = two ? 52 : 62, mh = two ? 46 : clamp(h - top - bh - 6 - 64, 50, 90);
+    const blocks = [
+      { t: "Wall outlet", s: "120 V AC" }, { t: "Rectify + smooth", s: "4 diodes, capacitor" }, { t: "Switch", s: "a transistor" },
+      { t: "Transformer", s: "" }, { t: "Rectify + smooth", s: "diode, capacitor" }, { t: "Phone", s: st.P + " W" },
+    ];
+    const pos = i => { const c = i % cols, rI = Math.floor(i / cols); return [4 + c * (bw + gap), top + rI * rowH]; };
+    blocks.forEach((b, i) => {
+      const [X, Y] = pos(i);
+      x.fillStyle = i === 5 ? "#E3F0E8" : C.card; rr(x, X, Y, bw, bh, 8); x.fill(); x.strokeStyle = C.navy; x.lineWidth = 1.4; x.stroke();
+      const tp = fitText(x, b.t, bw - 8, 13.5, true);
+      if (i === 3) {            // transformer drawn bigger when more turns are needed
+        label(x, b.t, X + bw / 2, Y + 12, { align: "center", px: tp, bold: true, col: C.navy });
+        const z = clamp(5 + 4 * Math.log10(r.turns / 30), 5, 16), cx = X + bw / 2, cy = Y + bh * 0.53;
+        x.fillStyle = "#C5CCD8"; rr(x, cx - z * 1.3, cy - z * 0.8, 2.6 * z, 1.6 * z, 2); x.fill(); x.strokeStyle = C.navy; x.lineWidth = 1; x.stroke();
+        x.fillStyle = C.card; x.fillRect(cx - z * 0.6, cy - z * 0.35, z * 1.2, z * 0.7);
+        const tt = comma(r.turns) + " turns"; label(x, tt, X + bw / 2, Y + bh - 9, { align: "center", px: fitText(x, tt, bw - 6, 12, true), bold: true, col: r.turns > 1000 ? C.red : C.navy });
+      } else {
+        label(x, b.t, X + bw / 2, Y + bh * 0.36, { align: "center", px: tp, bold: true, col: C.navy });
+        label(x, b.s, X + bw / 2, Y + bh * 0.7, { align: "center", px: fitText(x, b.s, bw - 8, 12, false), col: C.gray });
+      }
+      if (i === 2) { const onNow = ((Cz.t * 2.5) % 1) < r.duty; x.fillStyle = onNow ? C.amber : "#B7BFCC"; x.beginPath(); x.arc(X + bw - 11, Y + 11, 5, 0, 7); x.fill(); }
+      if (i < 5) {
+        const p = "ABCDE"[i], sel = p === st.probe;
+        if (!two || i % cols !== cols - 1) {
+          const ax = X + bw + 1, ay = Y + bh / 2, px = ax + (gap - 2) / 2, py = Y - 14;
+          arrow(x, ax, ay, ax + gap - 2, ay, C.navy, 1.8, 6);
+          x.strokeStyle = sel ? C.amberd : "#B7BFCC"; x.lineWidth = 1; x.beginPath(); x.moveTo(px, py + 10); x.lineTo(px, ay - 3); x.stroke();
+          probeMark(x, px, py, p, sel);
+        } else probeMark(x, X + bw - 4, Y - 14, p, sel);
+        const pw = probeWave(p, 160), lo = i === 0 ? -180 : 0, hi = i === 0 ? 180 : i <= 2 ? 180 : i === 3 ? 10 : 6;
+        mini(x, X, Y + bh + 6, bw, mh, pw.ys, { lo, hi, col: i === 0 ? C.blue : i === 4 ? C.green : C.amberd, cursor: u });
+      } else {
+        // phone battery filling
+        const bx = X + bw / 2 - 20, by = Y + bh + 16; x.strokeStyle = C.navy; x.lineWidth = 1.6; x.strokeRect(bx, by, 40, 20); x.fillStyle = C.navy; x.fillRect(bx + 40, by + 6, 4, 8);
+        if (st.P > 0) { const fl = (Cz.t * (0.1 + st.P / 25)) % 1; x.fillStyle = C.green; x.fillRect(bx + 2, by + 2, 36 * (0.2 + 0.8 * fl), 16); }
+        label(x, st.P > 0 ? (st.P / 5).toFixed(1) + " A at 5 V" : "not charging", X + bw / 2, by + 34, { align: "center", px: 12, bold: true, col: st.P > 0 ? C.green : C.gray });
+      }
+    });
+    if (!two) {
+      const [X4, Y4] = pos(4), [X2] = pos(2), yb = Y4 + bh + 6 + mh, fy = yb + 16;
+      x.strokeStyle = C.green; x.lineWidth = 1.8; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(X4 + bw / 2, yb + 2); x.lineTo(X4 + bw / 2, fy); x.lineTo(X2 + bw / 2, fy); x.stroke(); x.setLineDash([]);
+      arrow(x, X2 + bw / 2, fy, X2 + bw / 2, yb + 4, C.green, 1.8, 7);
+      label(x, "control chip: watches the 5 V output and sets how long the switch stays on (" + Math.round(100 * r.duty) + "% now)", (X2 + X4 + bw) / 2, fy + 14, { align: "center", px: 12.5, bold: true, col: C.green });
+      label(x, "Same jobs as an old adapter, in a new order: rectify first, then switch fast so the transformer can be tiny.", w / 2, h - 10, { align: "center", px: 12, col: C.gray });
+    }
+  }
+  function drawC2() {
+    if (!RC) return; const st = RC.st, r = RC.r, p = st.probe, pw = probeWave(p, 900);
+    const lo = p === "A" ? -200 : 0, hi = p === "A" ? 200 : p <= "C" ? 200 : p === "D" ? 10 : 6;
+    const yt = p === "A" ? [-200, -100, 0, 100, 200] : p <= "C" ? [0, 50, 100, 150, 200] : p === "D" ? [0, 2, 4, 6, 8, 10] : [0, 1, 2, 3, 4, 5, 6];
+    const xm = pw.xmax, xt = [0, 1, 2, 3, 4, 5].map(k => [xm * k / 5, String(+(xm * k / 5).toPrecision(3))]);
+    scope($("cv-c2"), { xmin: 0, xmax: xm, ymin: lo, ymax: hi, yt, xt, xlabel: "time (" + pw.unit + ")" + (p >= "C" ? ": three flips of the switch" : ": three cycles of the outlet"), ylabel: "Volts",
+      traces: [{ xs: pw.xs, ys: pw.ys, col: p === "A" ? C.blue : p === "E" ? C.green : C.amberd, w: 2.6 }],
+      hlines: p === "E" ? [{ y: 5, t: "5.00 V", col: C.green }] : null });
+  }
+  const Cz = { t: 0 };
+
+  // ================================================================ animation loop
+  let last = 0;
+  function frame(t) {
+    const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t;
+    if (!document.hidden) {
+      const run = !paused && !reduce;
+      if (tab === 1) { if (run) stepA(dt); readA(); const f = fit($("cv-a")); drawA(f.x, f.w, f.h); drawA2(); }
+      if (tab === 2 && RB) { if (run) Bz.t += dt; const f = fit($("cv-b")); drawB(f.x, f.w, f.h); }
+      if (tab === 3 && RC) { if (run) Cz.t += dt; const f = fit($("cv-c")); drawC(f.x, f.w, f.h); }
+    }
+    requestAnimationFrame(frame);
+  }
+  let rT = null;
+  const redraw = () => { clearTimeout(rT); rT = setTimeout(update, 60); };
+  window.addEventListener("resize", redraw);
+  if (window.ResizeObserver) new ResizeObserver(redraw).observe(document.body);
+  // test hook: lets the worksheet key and screenshots set a state directly
+  window.CL = { set: (n, patch) => { $("tab-" + n).click(); Object.assign(S["abc"[n - 1]], patch); if (patch.zoom != null) zoom = patch.zoom; if (patch.phase != null) A.phase = patch.phase; if (patch.fanW != null) A.w = patch.fanW; update(); }, state: () => copy(S) };
+  update();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
