@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Race to the ground</title>
+<meta name="claude:search" content="An interactive physics simulation of a hinged rod falling over beside a dropped ball, racing to the floor. Students set the rod's length, starting angle, density profile, extra tip mass, and where the ball is released, then play the race in slow motion with a strobe trail. Graphs show height, torque, angular acceleration, tip acceleration, energy, and fall time versus starting angle. Styled like a printed physics worksheet in deep blue and amber.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday classroom tool that matches the printed handout
+   IDEA the "Race to the Ground" worksheet come alive: same title block, amber rule, numbered amber badges, figure style
+   PICTURE the stage: hinged rod falling beside the dropped particle, drawn like the worksheet figure, with a strobe trail
+   COLOUR white paper, ink #161616, Plex blue #1B3A6B leads, amber #E3A21A for the particle and results
+   TYPE IBM Plex Sans throughout
+   LAYOUT laptop: stage + playback + results left, numbered control panel right, charts below in three columns; phone: title, stage, playback, controls, results, charts */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1424);--paper:light-dark(#ffffff,#111c31);--ink:light-dark(#161616,#e9eef6);--mut:light-dark(#3b4757,#a9b6ca);--blue:light-dark(#1B3A6B,#9dbcf0);--blue2:light-dark(#2d5a9e,#6e9ae0);--bt:light-dark(#EAF0F8,#18284a);--amber:#E3A21A;--amberd:light-dark(#9a6a00,#f2c35a);--at:light-dark(#FCF1D8,#3a2b0a);--line:light-dark(#d3dbe7,#2b3b58);--grid:light-dark(#edf0f5,#18253f);--red:light-dark(#B3261E,#ff8a7f);--teal:light-dark(#0f7a6a,#5fd0bd)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1320px;margin:0 auto}
+header{padding-top:22px}
+.tb{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;justify-content:space-between}
+.eye{color:var(--blue);font-weight:500;font-size:13px;letter-spacing:.04em;text-transform:uppercase;margin:0 0 4px}
+h1{color:var(--blue);font-size:clamp(32px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
+.sub{font-weight:500;font-size:18px;margin:4px 0 0}
+.kfig{display:flex;gap:10px;flex-wrap:wrap}
+.kf{border:1px solid var(--line);border-radius:6px;padding:6px 12px;min-width:7.5em;background:var(--paper)}
+.kf b{display:block;font-size:22px;font-variant-numeric:tabular-nums;color:var(--blue);line-height:1.2;white-space:nowrap}
+.kf.am b{color:var(--amberd)}
+.kf span{font-size:13px;color:var(--mut)}
+.rule{height:3px;background:var(--amber);margin:14px 0 18px;border:0}
+.main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:20px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.stagebox{position:relative;height:clamp(380px,52vw,560px);border:1px solid var(--line);border-radius:8px 8px 0 0;background:var(--paper);overflow:hidden}
+.stagebox svg{position:absolute;inset:0;width:100%;height:100%}
+.banner{position:absolute;left:12px;top:10px;right:150px;font-weight:600;font-size:16px;color:var(--blue);pointer-events:none}
+.banner.win{color:var(--ink)}
+.banner .tagw{display:inline-block;background:var(--at);border-left:4px solid var(--amber);padding:4px 10px;border-radius:0 4px 4px 0}
+.clock{position:absolute;right:12px;top:8px;text-align:right;font-variant-numeric:tabular-nums;pointer-events:none}
+.clock b{font-size:24px;color:var(--blue);display:block;line-height:1.1}
+.clock span{font-size:13px;color:var(--mut)}
+.playbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px;padding:10px 12px;background:var(--bt)}
+.playbar input[type=range]{flex:1 1 180px}
+button{font:inherit;cursor:pointer}
+.btn{min-height:40px;padding:6px 14px;border-radius:6px;border:1px solid var(--blue);background:var(--paper);color:var(--blue);font-weight:600;font-size:15px}
+.btn:hover{background:var(--bt)}
+.btn:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.btn.pri{background:var(--blue);color:var(--paper);min-width:92px}
+.btn.pri:hover{background:var(--blue2)}
+.btn:active{transform:translateY(1px)}
+.seg{display:inline-flex;border:1px solid var(--blue);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--paper);color:var(--blue);padding:6px 10px;min-height:38px;font-size:14px;font-weight:600}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.lbl{font-size:14px;color:var(--mut)}
+.cpanel{padding:4px 16px 14px}
+.sec{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.sec:first-child{border-top:0;margin-top:4px}
+.sh{display:flex;align-items:center;gap:10px;color:var(--blue);font-weight:700;font-size:18px;margin:0 0 6px}
+.badge{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--amber);color:#161616;font-size:15px;font-weight:700;flex:none}
+.ctl{margin:6px 0 8px}
+.ctl label{font-size:15px;font-weight:500;display:block}
+.ctl label i,.mi{font-family:"Times New Roman",serif;font-size:1.08em}
+.crow{display:flex;align-items:center;gap:10px}
+.crow input[type=range]{flex:1}
+.num{display:inline-flex;align-items:center;gap:4px;font-size:14px;color:var(--mut);white-space:nowrap}
+.num input{width:5.4em;font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:5px;padding:4px 6px;font-variant-numeric:tabular-nums}
+.num input:disabled{opacity:.6}
+input[type=range]{-webkit-appearance:none;appearance:none;height:30px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--blue) var(--p,50%),var(--line) var(--p,50%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--blue)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--amber);border:2px solid var(--blue);margin-top:-8px}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--amber);border:2px solid var(--blue)}
+input[type=range]:disabled{opacity:.5}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.chip{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:5px 12px;font-size:14px;min-height:34px}
+.chip:hover{border-color:var(--blue)}
+.chip[aria-pressed=true]{background:var(--bt);border-color:var(--blue);color:var(--blue);font-weight:600}
+.hint{font-size:14px;color:var(--mut);margin:2px 0 0}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;margin:6px 0;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--blue);margin:0}
+.lamfig{position:relative;height:84px;margin:4px 0 2px}
+.lamfig svg{position:absolute;inset:0;width:100%;height:100%}
+.props{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:6px 12px;margin-top:6px}
+.props div{font-size:13px;color:var(--mut)}
+.props b{display:block;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.res{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.card{padding:12px 16px}
+.card h3{display:flex;align-items:center;gap:10px;color:var(--blue);font-size:18px;margin:2px 0 8px}
+.win-line{background:var(--at);border-left:4px solid var(--amber);padding:8px 12px;font-weight:600;margin:0 0 10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--blue);font-weight:600;font-size:14px}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.live{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:2px 14px}
+.live div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:4px 0;font-size:14px}
+.live div span{color:var(--mut)}
+.live div b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:14px;color:var(--mut);margin:8px 0 0}
+.hidden-msg{color:var(--mut);font-style:italic}
+.charts-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:28px 0 10px}
+.charts-h h2{display:flex;align-items:center;gap:10px;color:var(--blue);font-size:22px;margin:0}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+.ch{padding:10px 12px 8px}
+.chh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+.ch h4{margin:0;color:var(--blue);font-size:16px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--ink);margin:4px 0 2px}
+.leg .sw{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}
+.leg .sw.d{border-top-style:dashed}
+.fig{position:relative;height:230px;touch-action:pan-y}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig svg text,.stagebox svg text{font-family:"IBM Plex Sans",system-ui,sans-serif}
+.tt{position:absolute;pointer-events:none;background:var(--paper);border:1px solid var(--blue);border-radius:5px;padding:4px 8px;font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap;z-index:2;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.cap{font-size:13px;color:var(--mut);margin:2px 0 0}
+.seg.sm button{min-height:30px;padding:3px 8px;font-size:13px}
+.try{margin:28px 0 36px}
+.try h2{display:flex;align-items:center;gap:10px;color:var(--blue);font-size:22px;margin:0 0 10px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.tq{border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:var(--paper)}
+.tq b{color:var(--blue)}
+.tq p{margin:4px 0 0;font-size:15px}
+.tq .q{font-size:13px;color:var(--mut)}
+.copyrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+textarea{width:100%;height:120px;font:13px/1.3 ui-monospace,monospace;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+footer{font-size:13px;color:var(--mut);padding-bottom:28px}
+@media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}.res{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stagebox{height:400px}.kf{min-width:0;flex:1 1 30%}.kf b{font-size:18px}.banner{right:110px;font-size:14px}.clock b{font-size:20px}h1{font-size:32px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="tb">
+    <div>
+      <p class="eye">AP Physics C: Mechanics · Unit 5 · Rotation</p>
+      <h1>A Race to the Ground</h1>
+      <p class="sub">A falling particle vs. a falling rod</p>
+    </div>
+    <div class="kfig" id="kfig">
+      <div class="kf"><span>Rod tip lands</span><b id="kTip">–</b></div>
+      <div class="kf am"><span>Particle lands</span><b id="kPar">–</b></div>
+      <div class="kf"><span>Tie angle (level drop)</span><b id="kTie">–</b></div>
+    </div>
+  </div>
+  <hr class="rule">
+</div></header>
+
+<main class="band"><div class="wrap">
+ <div class="main">
+  <div>
+   <div class="stagebox" id="stage">
+     <svg id="stageSvg" role="img" aria-label="Animated rod falling over beside a dropped particle"></svg>
+     <div class="banner" id="banner"></div>
+     <div class="clock"><b id="clockT">t = 0.000 s</b><span id="clockS">slow motion ×0.5</span></div>
+   </div>
+   <div class="playbar">
+     <button class="btn pri" id="play">▶ Play</button>
+     <button class="btn" id="reset" title="Back to t = 0">↺ Reset</button>
+     <button class="btn" id="step" title="Step forward 0.01 s">Step</button>
+     <input type="range" id="scrub" min="0" max="1" step="0.0005" value="0" aria-label="Time">
+     <span class="lbl">Speed</span>
+     <div class="seg" id="speedSeg">
+       <button data-s="0.1">0.1×</button><button data-s="0.25">0.25×</button><button data-s="0.5" aria-pressed="true">0.5×</button><button data-s="1">1×</button>
+     </div>
+   </div>
+
+   <div class="res">
+     <div class="panel card">
+       <h3><span class="badge">!</span>The race</h3>
+       <div id="raceBox"></div>
+     </div>
+     <div class="panel card">
+       <h3><span class="badge">≡</span>Live values <span class="lbl" id="liveT"></span></h3>
+       <div class="live" id="live"></div>
+       <p class="note">Magnitudes. The rod rotates clockwise; θ is measured from the floor.</p>
+     </div>
+   </div>
+  </div>
+
+  <aside class="panel cpanel" aria-label="Controls">
+   <div class="sec">
+     <p class="sh"><span class="badge">1</span>The rod</p>
+     <div class="ctl" data-k="L"><label>Length <i>L</i></label></div>
+     <div class="ctl" data-k="th0"><label>Starting angle <i>θ</i>₀ (from the floor)</label></div>
+     <div class="chips" id="thChips">
+       <button class="chip" data-th="89">89°</button><button class="chip" data-th="70">70°</button><button class="chip" data-th="45">45°</button><button class="chip" data-th="30">30°</button><button class="chip" data-th="tie">Tie angle</button>
+     </div>
+     <p class="hint">At exactly 90° the rod balances forever (Question 7), so the slider stops at 89.9°.</p>
+   </div>
+   <div class="sec">
+     <p class="sh"><span class="badge">2</span>Density along the rod</p>
+     <div class="chips" id="denChips">
+       <button class="chip" data-p="uni">Uniform</button><button class="chip" data-p="cx">λ = Cx</button><button class="chip" data-p="base">Heavy base</button><button class="chip" data-p="tipc">Heavy toward tip</button><button class="chip" data-p="bead">Tip mass</button>
+     </div>
+     <div class="lamfig" id="lamfig"><svg id="lamSvg" aria-label="Linear density along the rod"></svg></div>
+     <p class="hint"><span class="mi">λ</span>(<span class="mi">s</span>) = <span class="mi">λ</span><sub>hinge</sub> + (<span class="mi">λ</span><sub>tip</sub> − <span class="mi">λ</span><sub>hinge</sub>)(<span class="mi">s</span>/<span class="mi">L</span>)<sup><span class="mi">n</span></sup>, with <span class="mi">s</span> measured from the hinge.</p>
+     <div class="ctl" data-k="lb"><label>Density at the hinge <i>λ</i><sub>hinge</sub></label></div>
+     <div class="ctl" data-k="lt"><label>Density at the tip <i>λ</i><sub>tip</sub></label></div>
+     <div class="ctl" data-k="n"><label>Profile shape <i>n</i> (1 = straight line)</label></div>
+     <div class="ctl" data-k="mt"><label>Extra point mass at the tip</label></div>
+     <div class="props" id="props"></div>
+   </div>
+   <div class="sec">
+     <p class="sh"><span class="badge">3</span>The dropped particle</p>
+     <label class="chk"><input type="checkbox" id="level" checked> Release level with the rod's tip</label>
+     <div class="ctl" data-k="h"><label>Release height <i>h</i></label></div>
+     <div class="ctl" data-k="d"><label>Distance to the left of the hinge</label></div>
+   </div>
+   <div class="sec">
+     <p class="sh"><span class="badge">4</span>Display</p>
+     <div class="ctl" data-k="g"><label>Gravitational field <i>g</i></label></div>
+     <label class="chk"><input type="checkbox" id="strobe" checked> Strobe trail</label>
+     <label class="chk"><input type="checkbox" id="vec" checked> Velocity and hinge-force arrows</label>
+     <label class="chk"><input type="checkbox" id="agmark" checked><span>Mark the point where <i class="mi">a</i><sub>t</sub> = <i class="mi">g</i></span></label>
+     <label class="chk"><input type="checkbox" id="predict"> Predict mode: hide results until both land</label>
+   </div>
+  </aside>
+ </div>
+
+ <div class="charts-h">
+   <h2><span class="badge">5</span>Graphs</h2>
+   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="lbl">Horizontal axis</span>
+     <div class="seg" id="axSeg"><button data-a="t" aria-pressed="true">Time <i class="mi">t</i></button><button data-a="th">Angle <i class="mi">θ</i></button></div>
+   </div>
+ </div>
+ <div class="charts">
+   <div class="panel ch"><div class="chh"><h4>The race</h4><div class="seg sm" id="raceSeg"><button data-r="h" aria-pressed="true">Height</button><button data-r="v">Speed</button></div></div>
+     <div class="leg"><span><i class="sw" style="border-color:var(--blue)"></i>End of rod</span><span><i class="sw" style="border-color:var(--amber)"></i>Particle</span></div>
+     <div class="fig" id="cRace"><svg></svg></div><p class="cap">Always plotted against time. Drag on any graph to scrub.</p></div>
+   <div class="panel ch"><div class="chh"><h4>Torque about the hinge</h4></div>
+     <div class="leg"><span><i class="sw" style="border-color:var(--blue)"></i><i class="mi">τ</i> = <i class="mi">Mg x</i><sub>cm</sub> cos <i class="mi">θ</i></span></div>
+     <div class="fig" id="cTau"><svg></svg></div><p class="cap">Only gravity makes a torque; the hinge force acts at the axis.</p></div>
+   <div class="panel ch"><div class="chh"><h4>Angular motion</h4><div class="seg sm" id="angSeg"><button data-g="a" aria-pressed="true">α</button><button data-g="w">ω</button></div></div>
+     <div class="leg" id="angLeg"></div>
+     <div class="fig" id="cAng"><svg></svg></div><p class="cap"><i class="mi">α</i> = <i class="mi">τ</i>/<i class="mi">I</i>. <i class="mi">I</i> stays the same, so <i class="mi">α</i> follows the torque.</p></div>
+   <div class="panel ch"><div class="chh"><h4>Acceleration of the rod's tip</h4></div>
+     <div class="leg"><span><i class="sw" style="border-color:var(--blue)"></i>Tangential <i class="mi">a</i><sub>t</sub></span><span><i class="sw" style="border-color:var(--teal)"></i>Downward (vertical) <i class="mi">a</i><sub>↓</sub></span><span><i class="sw d" style="border-color:var(--mut)"></i>Total |<i class="mi">a</i>|</span><span><i class="sw d" style="border-color:var(--amber)"></i><i class="mi">g</i> (particle)</span></div>
+     <div class="fig" id="cAcc"><svg></svg></div><p class="cap">The particle's acceleration is always <i class="mi">g</i>. Where the tip's curve is above the amber line, the tip is out-accelerating it.</p></div>
+   <div class="panel ch"><div class="chh"><h4>Energy of the rod</h4></div>
+     <div class="leg"><span><i class="sw" style="border-color:var(--blue)"></i>Potential <i class="mi">U</i></span><span><i class="sw" style="border-color:var(--amber)"></i>Rotational <i class="mi">K</i></span><span><i class="sw d" style="border-color:var(--ink)"></i>Total <i class="mi">E</i></span></div>
+     <div class="fig" id="cEn"><svg></svg></div><p class="cap">The hinge does no work, so <i class="mi">E</i> stays constant.</p></div>
+   <div class="panel ch"><div class="chh"><h4>Fall time vs. starting angle</h4></div>
+     <div class="leg"><span><i class="sw" style="border-color:var(--blue)"></i>Rod tip</span><span><i class="sw" style="border-color:var(--amber)"></i>Particle level with tip</span><span><i class="sw d" style="border-color:var(--mut)"></i><i class="mi">a</i><sub>t</sub> = <i class="mi">g</i> estimate</span></div>
+     <div class="fig" id="cFall"><svg></svg></div><p class="cap">Click the graph to set the starting angle. Below the tie angle, the rod wins.</p></div>
+ </div>
+
+ <section class="try">
+   <h2><span class="badge">6</span>Try this</h2>
+   <div class="tgrid">
+     <div class="tq"><b>Who lands first?</b><p>Start at 89°, then 30°. Does the winner change? Why is the nearly vertical rod so slow to get going?</p><span class="q">Worksheet Q1, Q7</span></div>
+     <div class="tq"><b>Impact speeds</b><p>From 89.9°, compare the two impact speeds in the race card. Check the ratio against √(3/2) ≈ 1.22 for a uniform rod.</p><span class="q">Worksheet Q2–Q4</span></div>
+     <div class="tq"><b>Torque and α</b><p>Switch the graphs to angle θ. What shape do τ(θ) and α(θ) have? Where do they peak?</p><span class="q">Worksheet Q5–Q6</span></div>
+     <div class="tq"><b>Find the tie</b><p>Press "Tie angle." Compare it with the dashed <i class="mi">a</i><sub>t</sub> = <i class="mi">g</i> estimate on the fall-time graph. Why is the estimate a little high?</p><span class="q">Worksheet Q8</span></div>
+     <div class="tq"><b>Heavier rod</b><p>Double both densities. Which numbers change, and which don't? What does that tell you about mass versus how mass is spread out?</p></div>
+     <div class="tq"><b>Move the mass</b><p>Try "Heavy base", then "Tip mass." How do <i class="mi">x</i><sub>cm</sub>, <i class="mi">I</i>, and the tie angle change? What happens as nearly all the mass sits at the tip?</p></div>
+   </div>
+   <div class="panel card" style="margin-top:14px">
+     <div class="copyrow"><button class="btn" id="copyBtn">Copy data table</button><span class="lbl" id="copyMsg">Tab-separated, ready to paste into Sheets, Excel, or Desmos.</span></div>
+     <textarea id="copyTa" hidden readonly aria-label="Data table"></textarea>
+   </div>
+ </section>
+ <footer>Model: rigid rod on a frictionless hinge, released from rest; no air resistance. Rotational inertia and center of mass are computed by slicing the rod into 400 pieces (Simpson's rule). Motion is integrated with RK4 (Δt = 0.2 ms).</footer>
+</div></main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const DEG=Math.PI/180;
+const CTL={
+  L:{min:.2,max:3,step:.01,val:1,unit:'m',dec:2},
+  th0:{min:1,max:89.9,step:.1,val:89,unit:'°',dec:1},
+  lb:{min:0,max:5,step:.01,val:1,unit:'kg/m',dec:2},
+  lt:{min:0,max:5,step:.01,val:1,unit:'kg/m',dec:2},
+  n:{min:.25,max:5,step:.05,val:1,unit:'',dec:2},
+  mt:{min:0,max:2,step:.01,val:0,unit:'kg',dec:2},
+  h:{min:.05,max:4,step:.01,val:1,unit:'m',dec:2},
+  d:{min:.1,max:3,step:.01,val:.6,unit:'m',dec:2},
+  g:{min:1,max:25,step:.01,val:9.8,unit:'m/s²',dec:2}
+};
+const P={};for(const k in CTL)P[k]=CTL[k].val;
+const UI={level:true,strobe:true,vec:true,agmark:true,predict:false,ax:'t',race:'h',ang:'a',speed:.5};
+let R=null,S=null,FT=null,tNow=0,playing=false,lastTs=0,dirty=true;
+
+/* ---------- controls ---------- */
+function paint(k){const c=CTL[k],r=$(k+'_r');r.style.setProperty('--p',((+r.value-c.min)/(c.max-c.min)*100)+'%');}
+function setCtl(k,v){const c=CTL[k];v=Math.min(c.max,Math.max(c.min,v));P[k]=v;$(k).value=(+v).toFixed(c.dec);$(k+'_r').value=v;paint(k);}
+document.querySelectorAll('.ctl[data-k]').forEach(box=>{
+  const k=box.dataset.k,c=CTL[k],lab=box.querySelector('label');
+  const row=document.createElement('div');row.className='crow';
+  row.innerHTML=`<input type="range" id="${k}_r" min="${c.min}" max="${c.max}" step="${c.step}" value="${c.val}"><span class="num"><input type="number" id="${k}" min="${c.min}" max="${c.max}" step="${c.step}" value="${(+c.val).toFixed(c.dec)}">${c.unit?`<span>${c.unit}</span>`:''}</span>`;
+  box.appendChild(row);lab.htmlFor=k;
+  const r=$(k+'_r'),num=$(k);r.setAttribute('aria-label',lab.textContent);
+  r.addEventListener('input',()=>{num.value=(+r.value).toFixed(c.dec);P[k]=+r.value;paint(k);changed(k);});
+  num.addEventListener('change',()=>{let v=parseFloat(num.value);if(!isFinite(v))v=P[k];setCtl(k,v);changed(k);});
+  paint(k);
+});
+function hp(){return UI.level?P.L*Math.sin(P.th0*DEG):P.h;}
+function syncH(){const on=UI.level;$('h').disabled=on;$('h_r').disabled=on;if(on){const v=Math.min(CTL.h.max,Math.max(CTL.h.min,hp()));$('h').value=v.toFixed(2);$('h_r').value=v;paint('h');}}
+function changed(k){if(['lb','lt','n','mt'].includes(k))markPreset();syncH();dirty=true;tNow=0;stop();requestAnimationFrame(frame);}
+$('level').addEventListener('change',e=>{UI.level=e.target.checked;if(!UI.level)P.h=+$('h').value;changed('level');});
+['strobe','vec','agmark'].forEach(id=>$(id).addEventListener('change',e=>{UI[id]=e.target.checked;render();}));
+$('predict').addEventListener('change',e=>{UI.predict=e.target.checked;render();});
+const PRE={uni:{lb:1,lt:1,n:1,mt:0},cx:{lb:0,lt:2,n:1,mt:0},base:{lb:2,lt:.2,n:1,mt:0},tipc:{lb:.2,lt:4,n:4,mt:0},bead:{lb:1,lt:1,n:1,mt:.5}};
+function markPreset(){document.querySelectorAll('#denChips .chip').forEach(b=>{const p=PRE[b.dataset.p];b.setAttribute('aria-pressed',String(['lb','lt','n','mt'].every(k=>Math.abs(P[k]-p[k])<1e-9)));});}
+document.querySelectorAll('#denChips .chip').forEach(b=>b.addEventListener('click',()=>{const p=PRE[b.dataset.p];for(const k in p)setCtl(k,p[k]);changed('lb');}));
+document.querySelectorAll('#thChips .chip').forEach(b=>b.addEventListener('click',()=>{let v=b.dataset.th;if(v==='tie'){if(!R)return;const x=crossover();if(x==null||x<=1)return;v=x;}setCtl('th0',+v);changed('th0');}));
+function segs(id,attr,cb){const g=$(id);g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));cb(b.dataset[attr]);}));}
+segs('speedSeg','s',v=>{UI.speed=+v;render();});
+segs('axSeg','a',v=>{UI.ax=v;drawCharts();});
+segs('raceSeg','r',v=>{UI.race=v;drawCharts();});
+segs('angSeg','g',v=>{UI.ang=v;drawCharts();});
+
+/* ---------- physics ---------- */
+function lam(s){const L=P.L;return P.lb+(P.lt-P.lb)*Math.pow(s/L,P.n);}
+function props(){
+  const L=P.L,N=400,hs=L/N;let M=0,S1=0,S2=0;
+  for(let i=0;i<=N;i++){const s=i*hs,w=(i===0||i===N)?1:(i%2?4:2),l=Math.max(0,lam(s));M+=w*l;S1+=w*l*s;S2+=w*l*s*s;}
+  M*=hs/3;S1*=hs/3;S2*=hs/3;const Mr=M;
+  M+=P.mt;S1+=P.mt*L;S2+=P.mt*L*L;
+  let bad=false;if(M<1e-6){bad=true;M=1;S1=L/2;S2=L*L/3;}
+  return {M,Mr,xcm:S1/M,I:S2,rs:S2/S1,bad};
+}
+function rk(th,w,dt,c){
+  const f=x=>-c*Math.cos(x);
+  const a1=f(th),v1=w,a2=f(th+.5*dt*v1),v2=w+.5*dt*a1,a3=f(th+.5*dt*v2),v3=w+.5*dt*a2,a4=f(th+dt*v3),v4=w+dt*a3;
+  return [th+dt/6*(v1+2*v2+2*v3+v4),w+dt/6*(a1+2*a2+2*a3+a4)];
+}
+function unitFall(th0){let th=th0,w=0,t=0;const dt=.001;for(let i=0;i<40000;i++){const [nt,nw]=rk(th,w,dt,1);if(nt<=0)return t+dt*th/(th-nt);th=nt;w=nw;t+=dt;}return Infinity;}
+function buildFT(){const a=[];for(let d=1;d<=89;d+=1)a.push(d);a.push(89.5,89.9);FT=a.map(d=>({th:d,F:unitFall(d*DEG)}));}
+function crossover(){
+  const q=2*P.L/R.rs,G=d=>{const F=unitFall(d*DEG);return F*F-q*Math.sin(d*DEG);};
+  const g0=FT[0].F**2-q*Math.sin(FT[0].th*DEG);if(g0>1e-6)return 0;
+  let lo=null,hi=null;
+  for(let i=1;i<FT.length;i++){const a=FT[i-1],b=FT[i];const ga=a.F**2-q*Math.sin(a.th*DEG),gb=b.F**2-q*Math.sin(b.th*DEG);if(ga<=0&&gb>0){lo=a.th;hi=b.th;break;}}
+  if(lo==null)return null;
+  for(let j=0;j<22;j++){const m=(lo+hi)/2;if(G(m)>0)hi=m;else lo=m;}
+  return (lo+hi)/2;
+}
+function simulate(){
+  const c=P.g*R.M*R.xcm/R.I,th0=P.th0*DEG,dt=.0002,rec=10;
+  const T=[0],TH=[th0],W=[0];let th=th0,w=0,t=0,i=0,tr=Infinity;
+  while(t<120){
+    const [nt,nw]=rk(th,w,dt,c);
+    if(nt<=0){const fr=th/(th-nt);t+=dt*fr;T.push(t);TH.push(0);W.push(w+(nw-w)*fr);tr=t;break;}
+    th=nt;w=nw;t+=dt;i++;if(i%rec===0){T.push(t);TH.push(th);W.push(w);}
+  }
+  const h=hp(),tp=Math.sqrt(2*h/P.g);
+  return {T,TH,W,c,tr,h,tp,te:Math.max(tr,tp)+.25};
+}
+function idxAt(t){const T=S.T;if(t<=0)return 0;if(t>=T[T.length-1])return T.length-1;let lo=0,hi=T.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(T[m]<=t)lo=m;else hi=m;}return lo;}
+function stateAt(t){
+  const T=S.T,n=T.length-1;let th,w;
+  if(t>=S.tr){th=0;w=S.W[n];}else{const i=idxAt(t),j=Math.min(n,i+1),f=T[j]>T[i]?(t-T[i])/(T[j]-T[i]):0;th=S.TH[i]+(S.TH[j]-S.TH[i])*f;w=S.W[i]+(S.W[j]-S.W[i])*f;}
+  return derive(th,w,t>=S.tr);
+}
+function derive(th,w,landed){
+  const L=P.L,g=P.g,c=S.c,cs=Math.cos(th),sn=Math.sin(th),al=c*cs,om=Math.abs(w);
+  const at=L*al,ac=L*w*w,ad=L*(c*cs*cs+sn*w*w);
+  const ux=cs,uy=sn,nx=-sn,ny=cs,as=-al; // signed angular acceleration
+  const ax=R.xcm*(as*nx-w*w*ux),ay=R.xcm*(as*ny-w*w*uy);
+  return {th,w:om,al,tau:R.I*al,at,ac,ad,amag:L*Math.hypot(al,w*w),v:L*om,U:R.M*g*R.xcm*sn,K:.5*R.I*w*w,Hx:R.M*ax,Hy:R.M*ay+R.M*g,landed};
+}
+function part(t){const tt=Math.min(t,S.tp);return {y:Math.max(0,S.h-.5*P.g*tt*tt),v:P.g*tt,landed:t>=S.tp};}
+
+/* ---------- formatting ---------- */
+const f3=v=>(Math.abs(v)<5e-4?0:v).toFixed(3),f2=v=>(+v).toFixed(2),f1=v=>(+v).toFixed(1);
+function fs(v){const a=Math.abs(v);return a>=100?v.toFixed(0):a>=10?v.toFixed(1):a>=1?v.toFixed(2):v.toFixed(3);}
+
+/* ---------- recompute ---------- */
+function recompute(){
+  R=props();S=simulate();R.tie=crossover();
+  R.est=Math.acos(Math.min(1,R.rs/P.L))/DEG;
+  $('scrub').max=S.te;dirty=false;
+  drawLam();drawProps();drawCharts();
+}
+
+/* ---------- density mini-plot & properties ---------- */
+function drawLam(){
+  const el=$('lamfig'),W=el.clientWidth,H=el.clientHeight;if(W<20)return;
+  const l=8,r=W-8,t=22,b=H-22,L=P.L;let mx=Math.max(P.lb,P.lt,.01);
+  const pts=[];for(let i=0;i<=80;i++){const s=i/80*L;pts.push([l+(r-l)*i/80,b-(b-t)*Math.max(0,lam(s))/mx]);}
+  const area=`M${l},${b} `+pts.map(p=>`L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')+` L${r},${b} Z`;
+  const line='M'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L');
+  let tip='';if(P.mt>0){const rr=Math.min(11,4+P.mt*5);tip=`<circle cx="${r-rr}" cy="${b-rr-1}" r="${rr}" fill="var(--amber)" stroke="var(--ink)" stroke-width="1"/><text x="${r-2*rr-6}" y="${b-rr+4}" text-anchor="end" font-size="13" fill="var(--ink)">+${f2(P.mt)} kg</text>`;}
+  $('lamSvg').innerHTML=`<path d="${area}" fill="var(--bt)"/><path d="${line}" fill="none" stroke="var(--blue)" stroke-width="2"/><line x1="${l}" x2="${r}" y1="${b}" y2="${b}" stroke="var(--ink)" stroke-width="1"/>${tip}<text x="${l}" y="${H-5}" font-size="13" fill="var(--mut)">hinge (s = 0)</text><text x="${r}" y="${H-5}" font-size="13" text-anchor="end" fill="var(--mut)">tip (s = L)</text><text x="${l}" y="13" font-size="13" fill="var(--mut)">λ max ${f2(mx)} kg/m</text>`;
+}
+function drawProps(){
+  const L=P.L;
+  $('props').innerHTML=(R.bad?'<div style="grid-column:1/-1;color:var(--red)"><b style="color:var(--red)">No mass</b>Add some density; showing a uniform rod.</div>':'')+
+  [['Total mass M',f3(R.M)+' kg'],['Center of mass x<sub>cm</sub>',f3(R.xcm)+' m'],['I about hinge',fs(R.I)+' kg·m²'],['I ÷ ML²',f3(R.I/(R.M*L*L))],['x<sub>cm</sub> ÷ L',f3(R.xcm/L)]].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('');
+}
+
+/* ---------- stage ---------- */
+function render(){
+  if(dirty)recompute();
+  drawStage();drawPanels();updateChartsCursor();
+  $('scrub').value=tNow;$('scrub').style.setProperty('--p',(tNow/S.te*100)+'%');
+  $('clockT').textContent='t = '+tNow.toFixed(3)+' s';
+  $('clockS').textContent=UI.speed===1?'real time':'slow motion ×'+UI.speed;
+}
+function arrow(x1,y1,x2,y2,col,w,lab,lx,ly){
+  const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy);if(len<4)return '';
+  const ux=dx/len,uy=dy/len,hl=Math.min(11,len*.45),hw=hl*.55;
+  const bx=x2-ux*hl,by=y2-uy*hl;
+  return `<line x1="${x1}" y1="${y1}" x2="${bx}" y2="${by}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/><path d="M${x2},${y2} L${bx-uy*hw},${by+ux*hw} L${bx+uy*hw},${by-ux*hw} Z" fill="${col}"/>`+(lab?`<text x="${lx}" y="${ly}" font-size="14" fill="${col}" font-style="italic">${lab}</text>`:'');
+}
+function drawStage(){
+  const el=$('stage'),W=el.clientWidth,H=el.clientHeight;if(W<50)return;
+  const L=P.L,h=S.h,d=P.d,Lr=Math.max(L,h);
+  const xL=-d-.32*Lr,xR=L+.1*Lr,yT=Lr*1.08;
+  const top=58,bot=70,lp=44,s=Math.min((W-36-lp)/(xR-xL),(H-top-bot)/yT);
+  const ox=lp+(W-lp-s*(xR-xL))/2-s*xL,oy=H-bot,X=x=>ox+s*x,Y=y=>oy-s*y;
+  const st=stateAt(tNow),pa=part(tNow),th=st.th;
+  const tk=Math.max(9,Math.min(16,s*L*.04));
+  let o='';
+  // defs: gradient by density, hatch
+  const mx=Math.max(P.lb,P.lt,.01);let stops='';
+  for(let i=0;i<=10;i++){const sp=i/10*L,op=.14+.7*Math.max(0,lam(sp))/mx;stops+=`<stop offset="${i*10}%" style="stop-color:var(--blue2);stop-opacity:${op.toFixed(3)}"/>`;}
+  o+=`<defs><linearGradient id="rg" x1="0" x2="1" y1="0" y2="0">${stops}</linearGradient><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="var(--mut)" stroke-width="1.2"/></pattern></defs>`;
+  // ruler
+  const rx=X(-d-.2*Lr);const rt=nice(0,yT,6);
+  o+=`<line x1="${rx}" y1="${Y(0)}" x2="${rx}" y2="${Y(rt.t[rt.t.length-1])}" stroke="var(--line)" stroke-width="1.5"/>`;
+  rt.t.forEach(v=>{o+=`<line x1="${rx-5}" x2="${rx+5}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--mut)"/>`+(v>0?`<text x="${rx-8}" y="${Y(v)+4}" font-size="13" text-anchor="end" fill="var(--mut)">${+v.toFixed(2)} m</text>`:'');});
+  // floor
+  o+=`<rect x="0" y="${Y(0)}" width="${W}" height="9" fill="url(#hatch)" opacity=".35"/><line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-width="1.6"/>`;
+  // tip path
+  const th0=P.th0*DEG;
+  o+=`<path d="M${X(L*Math.cos(th0))},${Y(L*Math.sin(th0))} A${L*s},${L*s} 0 0 1 ${X(L)},${Y(0)}" fill="none" stroke="var(--blue2)" stroke-width="1.3" stroke-dasharray="5 5" opacity=".75"/>`;
+  // particle guides
+  const px=X(-d);
+  o+=`<line x1="${px}" x2="${px}" y1="${Y(h)}" y2="${Y(0)}" stroke="var(--mut)" stroke-dasharray="3 4" opacity=".6"/>`;
+  if(Math.abs(h-L*Math.sin(th0))<1e-6)o+=`<line x1="${px+9}" x2="${X(L*Math.cos(th0))-9}" y1="${Y(h)}" y2="${Y(h)}" stroke="var(--mut)" stroke-dasharray="1.5 4" opacity=".8"/>`;
+  // strobe
+  if(UI.strobe){
+    const span=Math.max(S.tr===Infinity?S.te:S.tr,S.tp),stp=niceStep(span/9);
+    for(let tt=stp;tt<tNow-1e-9&&tt<=span;tt+=stp){
+      if(tt<S.tr){const g=stateAt(tt);o+=`<g transform="translate(${X(0)},${Y(0)}) rotate(${-g.th/DEG})" opacity=".2"><rect x="0" y="${-tk/2}" width="${L*s}" height="${tk}" rx="2" fill="var(--blue2)"/></g>`;}
+      if(tt<S.tp){const q=part(tt);o+=`<circle cx="${px}" cy="${Y(q.y)}" r="7" fill="var(--amber)" opacity=".38"/>`;}
+    }
+  }
+  // angle arc
+  if(th>.02){const ra=38;o+=`<path d="M${X(0)+ra},${Y(0)} A${ra},${ra} 0 0 0 ${X(0)+ra*Math.cos(th)},${Y(0)-ra*Math.sin(th)}" fill="none" stroke="var(--ink)" stroke-width="1.2"/>`;
+    const am=th/2;o+=`<text x="${X(0)+(ra+10)*Math.cos(am)}" y="${Y(0)-(ra+10)*Math.sin(am)+5}" font-size="14" fill="var(--ink)">θ = ${f1(th/DEG)}°</text>`;}
+  // rod
+  o+=`<g transform="translate(${X(0)},${Y(0)}) rotate(${-th/DEG})"><rect x="0" y="${-tk/2}" width="${L*s}" height="${tk}" rx="2.5" fill="url(#rg)" stroke="var(--blue)" stroke-width="1.6"/>`;
+  // CM symbol
+  const cx=R.xcm*s,cr=Math.min(6,tk*.42);
+  o+=`<circle cx="${cx}" cy="0" r="${cr}" fill="var(--paper)" stroke="var(--ink)" stroke-width="1"/><path d="M${cx},0 L${cx+cr},0 A${cr},${cr} 0 0 1 ${cx},${cr} Z M${cx},0 L${cx-cr},0 A${cr},${cr} 0 0 1 ${cx},${-cr} Z" fill="var(--ink)"/>`;
+  // a_t = g mark
+  let agr=null;
+  if(UI.agmark&&!st.landed&&st.al>1e-9){agr=P.g/st.al;if(agr<=L*.995){const xg=agr*s;o+=`<line x1="${xg}" x2="${xg}" y1="${-tk/2-7}" y2="${tk/2+7}" stroke="var(--amber)" stroke-width="3" stroke-linecap="round"/><rect x="${xg}" y="${-tk/2}" width="${L*s-xg}" height="${tk}" fill="var(--amber)" opacity=".28"/>`;}else agr=null;}
+  if(P.mt>0){const rr=Math.min(13,5+P.mt*6);o+=`<circle cx="${L*s}" cy="0" r="${rr}" fill="var(--blue)" stroke="var(--ink)" stroke-width="1"/>`;}
+  o+=`</g>`;
+  // hinge
+  o+=`<rect x="${X(0)-15}" y="${Y(0)}" width="30" height="12" fill="url(#hatch)"/><circle cx="${X(0)}" cy="${Y(0)}" r="5.5" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/>`;
+  // tip dot
+  const tx=X(L*Math.cos(th)),ty=Y(L*Math.sin(th));
+  o+=`<circle cx="${tx}" cy="${ty}" r="6" fill="var(--blue)" stroke="var(--paper)" stroke-width="1.5"/>`;
+  // labels
+  const lx=X(R.xcm*Math.cos(th)),ly=Y(R.xcm*Math.sin(th));
+  o+=`<text x="${lx-Math.sin(th)*16-(th>1.2?28:0)}" y="${ly-Math.cos(th)*16+4}" font-size="13" fill="var(--ink)" font-weight="600">CM</text>`;
+  if(agr){const gx=X(agr*Math.cos(th)),gy=Y(agr*Math.sin(th));o+=`<text x="${gx+Math.sin(th)*16+4}" y="${gy+Math.cos(th)*16+10}" font-size="13" fill="var(--amberd)" font-weight="600">a<tspan baseline-shift="sub" font-size="10">t</tspan> = g here; faster beyond</text>`;}
+  o+=`<text x="${px}" y="${Y(h)-16}" font-size="14" font-weight="700" text-anchor="middle" fill="var(--ink)">Particle</text>`;
+  o+=`<text x="${tx+(th>1.3?0:8)}" y="${ty-14}" font-size="14" font-weight="700" text-anchor="${th>1.3?'middle':'start'}" fill="var(--ink)">End of rod</text>`;
+  o+=`<text x="${X(0)}" y="${Y(0)+30}" font-size="13" text-anchor="middle" fill="var(--mut)">hinge</text>`;
+  // particle
+  o+=`<circle cx="${px}" cy="${Y(pa.y)}" r="8" fill="var(--amber)" stroke="var(--ink)" stroke-width="1.2"/>`;
+  // vectors
+  if(UI.vec){
+    const vmax=Math.max(S.tr<Infinity?P.L*Math.abs(S.W[S.W.length-1]):1,Math.sqrt(2*P.g*h),1e-6),kv=Math.min(110,H*.25)/Math.abs(vmax);
+    if(!pa.landed&&pa.v>0)o+=arrow(px,Y(pa.y)+9,px,Y(pa.y)+9+pa.v*kv,'var(--amberd)',2.6,'v',px+8,Y(pa.y)+9+pa.v*kv*.6);
+    if(!st.landed&&st.v>0){const vx=Math.sin(th),vy=Math.cos(th);o+=arrow(tx,ty,tx+vx*st.v*kv,ty+vy*st.v*kv,'var(--blue)',2.6,'v',tx+vx*st.v*kv+6,ty+vy*st.v*kv+4);}
+    if(!st.landed){const Hm=Math.hypot(st.Hx,st.Hy),kh=55/(R.M*P.g*1.6);if(Hm>1e-6)o+=arrow(X(0),Y(0),X(0)+st.Hx*kh,Y(0)-st.Hy*kh,'var(--teal)',2.2,'F<tspan baseline-shift="sub" font-size="10">hinge</tspan>',X(0)+st.Hx*kh-52,Y(0)-st.Hy*kh-4);}
+  }
+  // landing tags
+  const hide=UI.predict&&tNow<S.te-.25;
+  if(st.landed)o+=`<text x="${X(L)}" y="${Y(0)+30}" font-size="13" text-anchor="middle" fill="var(--blue)" font-weight="600">lands ${f3(S.tr)} s</text>`;
+  if(pa.landed)o+=`<text x="${px}" y="${Y(0)+30}" font-size="13" text-anchor="middle" fill="var(--amberd)" font-weight="600">lands ${f3(S.tp)} s</text>`;
+  $('stageSvg').innerHTML=o;
+  // banner
+  const bn=$('banner');
+  if(tNow>=Math.min(S.tr,S.tp)-1e-9){const a=S.tr,b=S.tp,dt=Math.abs(a-b);
+    if(hide&&!(st.landed&&pa.landed))bn.innerHTML='Racing…';
+    else bn.innerHTML=`<span class="tagw">${dt<.0005?'A tie!':(a<b?'Rod tip wins':'Particle wins')}${dt<.0005?'':' by '+f3(dt)+' s'}</span>`;
+  }else bn.textContent=tNow>0?'Racing…':(playing?'':'Press Play to drop both at once');
+}
+function niceStep(x){const p=10**Math.floor(Math.log10(x)),m=x/p;return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p;}
+function nice(min,max,n){const span=max-min||1,st=niceStep(span/n),out=[];for(let v=Math.ceil(min/st-1e-9)*st;v<=max+1e-9;v+=st)out.push(+v.toFixed(10));return {t:out,st};}
+
+/* ---------- panels ---------- */
+function drawPanels(){
+  const hide=UI.predict&&tNow<S.te-.25;
+  const vt=S.tr<Infinity?P.L*Math.abs(S.W[S.W.length-1]):NaN,vp=Math.sqrt(2*P.g*S.h);
+  const tie=R.tie,winner=Math.abs(S.tr-S.tp)<.0005?'A tie':(S.tr<S.tp?'The rod tip lands first':'The particle lands first');
+  $('kTip').textContent=hide?'?':f3(S.tr)+' s';$('kPar').textContent=hide?'?':f3(S.tp)+' s';
+  $('kTie').textContent=hide?'?':(tie==null?'–':tie===0?'never':f1(tie)+'°');
+  if(hide){$('raceBox').innerHTML='<p class="hidden-msg">Hidden in predict mode. Make your prediction, then play the race to the end.</p>';}
+  else $('raceBox').innerHTML=`<p class="win-line">${winner}${Math.abs(S.tr-S.tp)<.0005?'':', by '+f3(Math.abs(S.tr-S.tp))+' s'}.</p>
+  <div style="overflow-x:auto"><table><thead><tr><th></th><th style="text-align:right">End of rod</th><th style="text-align:right">Particle</th></tr></thead><tbody>
+  <tr><td>Drop height</td><td class="n">${f3(P.L*Math.sin(P.th0*DEG))} m</td><td class="n">${f3(S.h)} m</td></tr>
+  <tr><td>Lands at</td><td class="n">${f3(S.tr)} s</td><td class="n">${f3(S.tp)} s</td></tr>
+  <tr><td>Impact speed</td><td class="n">${f3(vt)} m/s</td><td class="n">${f3(vp)} m/s</td></tr>
+  <tr><td>Speed ratio (tip ÷ particle)</td><td class="n" colspan="2">${f3(vt/vp)}</td></tr>
+  </tbody></table></div>
+  <p class="note"><b style="color:var(--ink)">Tie angle</b> for a particle level with the tip: ${tie==null?'not found':tie===0?'none, the particle always wins':'<b style="color:var(--ink)">'+f2(tie)+'°</b> (numerical)'}. Simple estimate from <i class="mi">a</i><sub>t</sub> ≥ <i class="mi">g</i> at release, cos <i class="mi">θ</i><sub>0</sub> ≥ <i class="mi">I</i>/(<i class="mi">M x</i><sub>cm</sub><i class="mi">L</i>): ${f2(R.est)}°.</p>
+  <p class="note">Only the shape of the mass distribution sets the times. Doubling every density leaves them all the same.</p>`;
+  const st=stateAt(tNow),pa=part(tNow);
+  $('liveT').textContent='at t = '+tNow.toFixed(3)+' s';
+  const rows=[['θ',f1(st.th/DEG)+'°'],['ω',f3(st.w)+' rad/s'],['α',f2(st.landed?0:st.al)+' rad/s²'],['τ',f3(st.landed?0:st.tau)+' N·m'],['Tip speed',f3(st.v)+' m/s'],['a<sub>t</sub> (tip)',f2(st.landed?0:st.at)+' m/s²'],['a<sub>c</sub> (tip)',f2(st.ac)+' m/s²'],['a<sub>↓</sub> (tip)',f2(st.landed?0:st.ad)+' m/s²'],['U',f3(st.U)+' J'],['K<sub>rot</sub>',f3(st.K)+' J'],['Hinge F<sub>x</sub>',f2(st.landed?0:st.Hx)+' N'],['Hinge F<sub>y</sub>',f2(st.landed?R.M*P.g:st.Hy)+' N'],['Particle height',f3(pa.y)+' m'],['Particle speed',f3(pa.v)+' m/s']];
+  $('live').innerHTML=rows.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
+}
+
+/* ---------- charts ---------- */
+const CH=[];
+function mkChart(id,build,mode){const el=$(id),o={el,svg:el.querySelector('svg'),build,mode};const ro=new ResizeObserver(()=>{if(S)drawChart(o);});ro.observe(el);CH.push(o);
+  const tip=document.createElement('div');tip.className='tt';tip.hidden=true;el.appendChild(tip);o.tip=tip;
+  let down=false;
+  el.addEventListener('pointerdown',e=>{down=true;el.setPointerCapture(e.pointerId);act(e,true);});
+  el.addEventListener('pointermove',e=>{act(e,down);});
+  el.addEventListener('pointerup',()=>{down=false;});
+  el.addEventListener('pointerleave',()=>{tip.hidden=true;});
+  function act(e,setting){const sp=o.spec;if(!sp)return;const rc=el.getBoundingClientRect(),mx=e.clientX-rc.left,my=e.clientY-rc.top;
+    if(mx<sp.l||mx>sp.r){tip.hidden=true;return;}
+    const xv=sp.inv(mx);
+    if(setting){
+      if(o.mode==='fall'){setCtl('th0',Math.round(Math.min(89.9,Math.max(1,xv))*10)/10);changed('th0');}
+      else if(sp.xKind==='t'){tNow=Math.min(S.te,Math.max(0,xv));stop();render();}
+      else{let best=0,bd=1e9;for(let i=0;i<S.TH.length;i++){const dd=Math.abs(S.TH[i]/DEG-xv);if(dd<bd){bd=dd;best=i;}}tNow=S.T[best];stop();render();}
+    }
+    // tooltip
+    const k=nearest(sp.x,xv);let html=`<b>${sp.xName} = ${fs(sp.x[k])}${sp.xUnit}</b>`;
+    sp.series.forEach(se=>{if(se.y[k]!=null&&isFinite(se.y[k]))html+=`<br><span style="color:${se.c}">■</span> ${se.name}: ${fs(se.y[k])} ${se.u||''}`;});
+    tip.innerHTML=html;tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=Math.min(rc.width-tw-4,Math.max(4,mx+12))+'px';tip.style.top=Math.max(2,my-50)+'px';
+  }
+  return o;
+}
+function nearest(arr,v){let b=0,bd=Infinity;const st=Math.max(1,Math.floor(arr.length/1500));for(let i=0;i<arr.length;i+=st){const d=Math.abs(arr[i]-v);if(d<bd){bd=d;b=i;}}return b;}
+function drawChart(o){
+  const sp=o.build();if(!sp)return;o.spec=sp;
+  const W=o.el.clientWidth,H=o.el.clientHeight;if(W<40)return;
+  const l=56,r=W-12,t=10,b=H-38;sp.l=l;sp.r=r;
+  const xMin=sp.xMin,xMax=sp.xMax,rev=!!sp.rev;
+  const X=v=>l+(rev?(xMax-v):(v-xMin))/(xMax-xMin||1)*(r-l);
+  sp.inv=px=>rev?xMax-(px-l)/(r-l)*(xMax-xMin):xMin+(px-l)/(r-l)*(xMax-xMin);
+  let yMin=sp.yMin??Infinity,yMax=sp.yMax??-Infinity;
+  if(sp.yMin==null||sp.yMax==null){sp.series.forEach(se=>se.y.forEach(v=>{if(v!=null&&isFinite(v)){if(sp.yMin==null)yMin=Math.min(yMin,v);if(sp.yMax==null)yMax=Math.max(yMax,v);}}));(sp.refs||[]).forEach(rf=>{if(sp.yMax==null)yMax=Math.max(yMax,rf.y);});
+    if(sp.yMin==null)yMin=Math.min(0,yMin);if(sp.yMax==null)yMax=yMax+(yMax-yMin)*.08;}
+  if(!(yMax>yMin)){yMax=yMin+1;}
+  const Y=v=>b-(v-yMin)/(yMax-yMin)*(b-t);
+  const xt=nice(xMin,xMax,W<420?4:6),yt=nice(yMin,yMax,5);
+  let s=`<defs><clipPath id="cp${o.el.id}"><rect x="${l}" y="${t-2}" width="${r-l}" height="${b-t+4}"/></clipPath></defs>`;
+  yt.t.forEach(v=>{s+=`<line x1="${l}" x2="${r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${l-6}" y="${Y(v)+4}" font-size="13" text-anchor="end" fill="var(--mut)">${+v.toFixed(6)}</text>`;});
+  xt.t.forEach(v=>{s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${b}" y2="${b+4}" stroke="var(--mut)"/><text x="${X(v)}" y="${b+18}" font-size="13" text-anchor="middle" fill="var(--mut)">${+v.toFixed(6)}</text>`;});
+  s+=`<line x1="${l}" x2="${r}" y1="${Y(Math.max(yMin,Math.min(yMax,0)))}" y2="${Y(Math.max(yMin,Math.min(yMax,0)))}" stroke="var(--ink)" stroke-width="1"/><line x1="${l}" x2="${l}" y1="${t}" y2="${b}" stroke="var(--ink)" stroke-width="1"/>`;
+  s+=`<text x="${(l+r)/2}" y="${H-3}" font-size="13" text-anchor="middle" fill="var(--ink)">${sp.xLab}</text>`;
+  s+=`<text transform="translate(13,${(t+b)/2}) rotate(-90)" font-size="13" text-anchor="middle" fill="var(--ink)">${sp.yLab}</text>`;
+  (sp.vls||[]).forEach(v=>{if(v.x<Math.min(xMin,xMax)||v.x>Math.max(xMin,xMax))return;s+=`<line x1="${X(v.x)}" x2="${X(v.x)}" y1="${t}" y2="${b}" stroke="${v.c}" stroke-width="${v.w||1.3}" stroke-dasharray="${v.dash||''}"/>`+(v.lab?`<text x="${X(v.x)+(v.anchor==='end'?-5:5)}" y="${t+14+(v.dy||0)}" font-size="13" text-anchor="${v.anchor||'start'}" fill="${v.tc||v.c}" style="paint-order:stroke;stroke:var(--paper);stroke-width:4px">${v.lab}</text>`:'');});
+  (sp.refs||[]).forEach(rf=>{s+=`<line x1="${l}" x2="${r}" y1="${Y(rf.y)}" y2="${Y(rf.y)}" stroke="${rf.c}" stroke-width="1.6" stroke-dasharray="6 4"/><text x="${r-4}" y="${Y(rf.y)-5}" font-size="13" text-anchor="end" fill="${rf.tc||rf.c}" style="paint-order:stroke;stroke:var(--paper);stroke-width:4px">${rf.lab}</text>`;});
+  const cut=sp.cut;
+  sp.series.forEach(se=>{const n=sp.x.length,stp=Math.max(1,Math.floor(n/(W*1.2)));let d='',pen=false;
+    for(let i=0;i<n;i+=stp){const xv=sp.x[i],yv=se.y[i];if(yv==null||!isFinite(yv)){pen=false;continue;}if(cut!=null&&(rev?xv<cut:xv>cut))break;d+=(pen?'L':'M')+X(xv).toFixed(1)+','+Y(yv).toFixed(1);pen=true;}
+    const li=n-1;if(se.y[li]!=null&&isFinite(se.y[li])&&!(cut!=null&&(rev?sp.x[li]<cut:sp.x[li]>cut)))d+='L'+X(sp.x[li]).toFixed(1)+','+Y(se.y[li]).toFixed(1);
+    s+=`<path d="${d}" fill="none" stroke="${se.c}" stroke-width="${se.w||2.4}" stroke-dasharray="${se.dash||''}" stroke-linejoin="round" clip-path="url(#cp${o.el.id})"/>`;});
+  (sp.dots||[]).forEach(dt=>{if(dt.y==null||!isFinite(dt.y)||dt.y>yMax||dt.y<yMin)return;s+=`<circle cx="${X(dt.x)}" cy="${Y(dt.y)}" r="${dt.r||5}" fill="${dt.c}" stroke="var(--paper)" stroke-width="1.5"/>`+(dt.lab?`<text x="${X(dt.x)+(dt.anchor==='end'?-9:9)}" y="${Y(dt.y)+(dt.dy||-8)}" font-size="13" text-anchor="${dt.anchor||'start'}" fill="${dt.tc||dt.c}" font-weight="600" style="paint-order:stroke;stroke:var(--paper);stroke-width:4px">${dt.lab}</text>`:'');});
+  s+=`<g class="cur"></g>`;
+  o.svg.innerHTML=s;o.X=X;o.Y=Y;o.b=b;o.t=t;
+  drawCursor(o);
+}
+function drawCursor(o){
+  const sp=o.spec;if(!sp||!o.X)return;const g=o.svg.querySelector('.cur');if(!g)return;
+  let x=null;if(o.mode==='fall')x=null;else if(sp.xKind==='t')x=tNow;else{const st=stateAt(tNow);x=st.th/DEG;}
+  if(x==null){g.innerHTML='';return;}
+  let h=`<line x1="${o.X(x)}" x2="${o.X(x)}" y1="${o.t}" y2="${o.b}" stroke="var(--ink)" stroke-width="1" opacity=".55"/>`;
+  const cst=stateAt(tNow),cpa=part(tNow);sp.series.forEach(se=>{if(!se.curv)return;const v=se.curv(cst,cpa);if(v==null||!isFinite(v))return;h+=`<circle cx="${o.X(x)}" cy="${o.Y(v)}" r="4.5" fill="${se.c}" stroke="var(--paper)" stroke-width="1.5"/>`;});
+  g.innerHTML=h;
+}
+function updateChartsCursor(){
+  if(UI.predict){CH.forEach(o=>{if(o.mode!=='fall')drawChart(o);});}
+  else CH.forEach(drawCursor);
+}
+function drawCharts(){if(!S)return;CH.forEach(drawChart);}
+function xs(){if(UI.ax==='t'){return {x:S.T,xMin:0,xMax:S.te,rev:false,xLab:'Time t (s)',xKind:'t',xName:'t',xUnit:' s'};}
+  return {x:S.TH.map(v=>v/DEG),xMin:0,xMax:P.th0,rev:true,xLab:'Angle θ (degrees), rod falling →',xKind:'th',xName:'θ',xUnit:'°'};}
+function cutv(xk){if(!UI.predict)return null;return xk==='t'?tNow:stateAt(tNow).th/DEG;}
+const cs=th=>Math.cos(th);
+mkChart('cRace',()=>{
+  const n=400,T=[],A=[],B=[];for(let i=0;i<=n;i++){const t=i/n*S.te;T.push(t);const st=stateAt(t),pa=part(t);
+    if(UI.race==='h'){A.push(P.L*Math.sin(st.th));B.push(pa.y);}else{A.push(st.landed?0:st.v);B.push(pa.landed?0:pa.v);}}
+  const isH=UI.race==='h',st=stateAt(tNow),pa=part(tNow);
+  return {x:T,xMin:0,xMax:S.te,xLab:'Time t (s)',xKind:'t',xName:'t',xUnit:' s',yLab:isH?'Height (m)':'Speed (m/s)',cut:cutv('t'),
+    series:[{y:A,c:'var(--blue)',name:'End of rod',u:isH?'m':'m/s',curv:(st)=>isH?P.L*Math.sin(st.th):(st.landed?0:st.v)},{y:B,c:'var(--amber)',name:'Particle',u:isH?'m':'m/s',curv:(st,pa)=>isH?pa.y:(pa.landed?0:pa.v)}],
+    vls:(UI.predict&&tNow<S.te-.25)?[]:[{x:S.tr,c:'var(--blue)',dash:'3 3',lab:'tip '+f3(S.tr)+' s',anchor:S.tr<S.tp?'end':'start',dy:0},{x:S.tp,c:'var(--amber)',tc:'var(--amberd)',dash:'3 3',lab:'particle '+f3(S.tp)+' s',anchor:S.tp<S.tr?'end':'start',dy:18}]};
+});
+mkChart('cTau',()=>{const a=xs(),Y=S.TH.map(th=>R.I*S.c*cs(th));const st=stateAt(tNow);
+  return {...a,yLab:'Torque τ (N·m)',cut:cutv(a.xKind),series:[{y:Y,c:'var(--blue)',name:'τ',u:'N·m',curv:(st)=>st.landed?null:st.tau}],refs:[{y:R.M*P.g*R.xcm,c:'var(--mut)',lab:'max = Mg·x_cm (rod horizontal)'}]};
+});
+mkChart('cAng',()=>{const a=xs(),isA=UI.ang==='a',st=stateAt(tNow);
+  $('angLeg').innerHTML=isA?'<span><i class="sw" style="border-color:var(--blue)"></i>Angular acceleration <i class="mi">α</i></span>':'<span><i class="sw" style="border-color:var(--blue)"></i>Angular speed <i class="mi">ω</i></span>';
+  const Y=isA?S.TH.map(th=>S.c*cs(th)):S.W.map(w=>Math.abs(w));
+  return {...a,yLab:isA?'α (rad/s²)':'ω (rad/s)',cut:cutv(a.xKind),series:[{y:Y,c:'var(--blue)',name:isA?'α':'ω',u:isA?'rad/s²':'rad/s',curv:(st)=>st.landed?null:(isA?st.al:st.w)}]};
+});
+mkChart('cAcc',()=>{const a=xs(),L=P.L,c=S.c,st=stateAt(tNow);
+  const AT=S.TH.map(th=>L*c*cs(th)),AD=S.TH.map((th,i)=>L*(c*cs(th)**2+Math.sin(th)*S.W[i]**2)),AM=S.TH.map((th,i)=>L*Math.hypot(c*cs(th),S.W[i]**2));
+  return {...a,yLab:'Tip acceleration (m/s²)',cut:cutv(a.xKind),series:[{y:AM,c:'var(--mut)',dash:'5 4',w:1.8,name:'|a|',u:'m/s²'},{y:AT,c:'var(--blue)',name:'a_t',u:'m/s²',curv:(st)=>st.landed?null:st.at},{y:AD,c:'var(--teal)',name:'a↓',u:'m/s²',curv:(st)=>st.landed?null:st.ad}],refs:[{y:P.g,c:'var(--amber)',tc:'var(--amberd)',lab:'g = '+f2(P.g)+' m/s²'}]};
+});
+mkChart('cEn',()=>{const a=xs(),st=stateAt(tNow);
+  const U=S.TH.map(th=>R.M*P.g*R.xcm*Math.sin(th)),K=S.W.map(w=>.5*R.I*w*w),E=U.map((u,i)=>u+K[i]);
+  return {...a,yLab:'Energy (J)',cut:cutv(a.xKind),series:[{y:E,c:'var(--ink)',dash:'6 4',w:1.8,name:'E',u:'J'},{y:U,c:'var(--blue)',name:'U',u:'J',curv:(st)=>st.U},{y:K,c:'var(--amber)',name:'K_rot',u:'J',curv:(st)=>st.K}]};
+});
+mkChart('cFall',()=>{
+  const sc=1/Math.sqrt(S.c),x=FT.map(p=>p.th),A=FT.map(p=>p.F*sc),B=FT.map(p=>Math.sqrt(2*P.L*Math.sin(p.th*DEG)/P.g));
+  const yMax=Math.max(...B)*2.4;const hide=UI.predict&&tNow<S.te-.25;
+  const v=[{x:P.th0,c:'var(--ink)',w:1.2,lab:'θ₀ = '+f1(P.th0)+'°',anchor:P.th0>60?'end':'start',dy:0}];
+  if(!hide)v.push({x:R.est,c:'var(--mut)',dash:'5 4',lab:'a_t = g: '+f1(R.est)+'°',anchor:R.est>45?'end':'start',dy:36});
+  const dots=[];if(!hide&&R.tie&&R.tie>1){dots.push({x:R.tie,y:Math.sqrt(2*P.L*Math.sin(R.tie*DEG)/P.g),c:'var(--red)',lab:'tie '+f1(R.tie)+'°',anchor:'end',dy:-10});}
+  return {x,xMin:0,xMax:90,xLab:'Starting angle θ₀ (degrees)',xKind:'th0',xName:'θ₀',xUnit:'°',yMin:0,yMax,yLab:'Time to land (s)',series:[{y:A,c:'var(--blue)',name:'Rod tip',u:'s'},{y:B,c:'var(--amber)',name:'Particle',u:'s'}],vls:v,dots};
+},'fall');
+
+/* ---------- playback ---------- */
+function stop(){playing=false;$('play').textContent='▶ Play';}
+function frame(ts){
+  if(playing){const dt=Math.min(.05,(ts-lastTs)/1000);lastTs=ts;tNow+=dt*UI.speed;if(tNow>=S.te){tNow=S.te;stop();}}
+  render();if(playing)requestAnimationFrame(frame);
+}
+$('play').addEventListener('click',()=>{if(playing){stop();return;}if(dirty)recompute();if(tNow>=S.te-1e-6)tNow=0;playing=true;$('play').textContent='❚❚ Pause';lastTs=performance.now();requestAnimationFrame(frame);});
+$('reset').addEventListener('click',()=>{stop();tNow=0;render();});
+$('step').addEventListener('click',()=>{stop();tNow=Math.min(S.te,tNow+.01);render();});
+$('scrub').addEventListener('input',e=>{stop();tNow=+e.target.value;render();});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();$('play').click();}});
+const roS=new ResizeObserver(()=>{if(S){drawStage();drawLam();}});roS.observe($('stage'));
+
+/* ---------- copy ---------- */
+$('copyBtn').addEventListener('click',async()=>{
+  const n=S.T.length,stp=Math.max(1,Math.ceil(n/2000));let rows=['t (s)\tθ (deg)\tω (rad/s)\tα (rad/s²)\tτ (N·m)\ttip height (m)\ttip speed (m/s)\ta_t (m/s²)\ta_c (m/s²)\ta_down (m/s²)\tU (J)\tK_rot (J)\tE (J)\tparticle height (m)\tparticle speed (m/s)'];
+  for(let i=0;i<n;i+=stp){const t=S.T[i],d=derive(S.TH[i],S.W[i],false),p=part(t);rows.push([t.toFixed(4),(d.th/DEG).toFixed(3),d.w.toFixed(4),d.al.toFixed(4),d.tau.toFixed(4),(P.L*Math.sin(d.th)).toFixed(4),d.v.toFixed(4),d.at.toFixed(4),d.ac.toFixed(4),d.ad.toFixed(4),d.U.toFixed(4),d.K.toFixed(4),(d.U+d.K).toFixed(4),p.y.toFixed(4),p.v.toFixed(4)].join('\t'));}
+  const txt=rows.join('\n');
+  try{await navigator.clipboard.writeText(txt);$('copyMsg').textContent='Copied '+(rows.length-1)+' rows. Paste into Sheets, Excel, or Desmos.';$('copyTa').hidden=true;}
+  catch(err){const ta=$('copyTa');ta.value=txt;ta.hidden=false;ta.select();$('copyMsg').textContent='Copying was blocked here. The table is selected below; press Ctrl+C (⌘C).';}
+});
+
+/* ---------- boot ---------- */
+buildFT();syncH();markPreset();recompute();render();
+}
+</script>
+
+</body>
+</html>
