@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head>
+<body>
+<title>Rolling and slipping lab</title>
+<meta name="claude:search" content="An interactive physics simulation of a wheel, ball or hoop rolling with and without slipping on level ground and on ramps. Set the moment of inertia factor beta (I = βMR²), initial velocity and spin, friction, and ramp angle, then watch velocity vectors, strobe dots and live graphs of velocity, energy, friction, angular momentum and a v versus ωR phase plot. Includes presets such as backspin, dead stop and rolling up a ramp.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffffff;--ink:#14202e;--muted:#5b6573;--line:#d9dde3;--panel:#f3f4f6;--band:#1846a3;--bandink:#ffffff;--stage:#fbfaf6;--ground:#ddd5c3;--surface:#6d6250;--grid:#e4e7eb;--blue:#1d63d1;--red:#d7322a;--purple:#7d3cc8;--orange:#d97100;--green:#14915a;--mass:#2c3a4d;--body:#c9d3e0;--spoke:rgba(255,255,255,.75);--chip:#e8ecf2}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101318;--ink:#e8ecf1;--muted:#9aa4b2;--line:#2c323b;--panel:#181c22;--band:#173a85;--stage:#14181e;--ground:#3a352b;--surface:#b3a283;--grid:#252a32;--blue:#64a0ff;--red:#ff6b61;--purple:#bb90ff;--orange:#ffa53d;--green:#41c98a;--mass:#d6dde8;--body:#3b4656;--spoke:rgba(0,0,0,.55);--chip:#232831}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101318;--ink:#e8ecf1;--muted:#9aa4b2;--line:#2c323b;--panel:#181c22;--band:#173a85;--stage:#14181e;--ground:#3a352b;--surface:#b3a283;--grid:#252a32;--blue:#64a0ff;--red:#ff6b61;--purple:#bb90ff;--orange:#ffa53d;--green:#41c98a;--mass:#d6dde8;--body:#3b4656;--spoke:rgba(0,0,0,.55);--chip:#232831}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;line-height:1.1;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--band);color:var(--bandink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + clamp(20px,3vw,36px));padding-bottom:clamp(18px,2.5vw,30px)}
+header h1{font-size:clamp(30px,4.4vw,46px);font-weight:700}
+header p{margin:8px 0 0;max-width:70ch;opacity:.9}
+.lab{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.lab{grid-template-columns:minmax(0,1fr) 340px}}
+.stagebar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font-weight:600;background:var(--chip)}
+.pill i{width:10px;height:10px;border-radius:50%;background:var(--purple)}
+.pill.roll i{background:var(--green)}
+.clock{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600}
+#stage{display:block;width:100%;height:clamp(250px,36vw,430px);border-radius:12px;background:var(--stage);border:1px solid var(--line);touch-action:pan-y}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;font-size:14px;color:var(--muted)}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key b{display:inline-block;width:18px;height:4px;border-radius:2px}
+.key .dt{width:8px;height:8px;border-radius:50%}
+.transport{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+button,select,input[type=number]{font:inherit;color:var(--ink)}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+button:hover{border-color:var(--muted)}
+button.go{background:var(--band);color:#fff;border-color:var(--band);min-width:96px}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+select{min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+.readouts{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin-top:14px}
+.readouts div{background:var(--panel);border-radius:10px;padding:8px 10px}
+.readouts small{display:block;color:var(--muted);font-size:13px}
+.readouts strong{font-size:18px;font-variant-numeric:tabular-nums}
+aside.panel{background:var(--panel);border-radius:14px;padding:16px;align-self:start}
+aside h3{font-size:15px;margin:18px 0 8px}
+aside h3:first-child{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:36px;padding:0 10px;font-size:14px;background:var(--bg)}
+.chips button.on{background:var(--band);color:#fff;border-color:var(--band)}
+.presets button{min-height:40px}
+.ctl{margin:10px 0}
+.ctl label{display:block;font-size:14px;font-weight:600}
+.ctl .row{display:flex;gap:8px;align-items:center}
+.ctl input[type=range]{flex:1;accent-color:var(--band);height:32px}
+.ctl input[type=number]{width:78px;min-height:36px;padding:2px 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+.ctl .u{width:38px;font-size:13px;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin:2px 0 0}
+.checks label{display:flex;gap:8px;align-items:center;min-height:36px;font-size:15px}
+.checks input{width:20px;height:20px;accent-color:var(--band)}
+.full{width:100%;margin-top:4px}
+section.graphs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px;margin-top:28px}
+.gcard{border:1px solid var(--line);border-radius:14px;padding:12px}
+.gcard select{width:100%}
+.lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--muted);margin:8px 0 4px;min-height:20px}
+.lg span{display:inline-flex;gap:5px;align-items:center}
+.lg b{width:14px;height:3px;border-radius:2px;display:inline-block}
+.gcard canvas{display:block;width:100%;height:220px}
+h2{font-size:clamp(24px,3vw,32px);margin:40px 0 14px}
+.theory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.theory div{background:var(--panel);border-radius:14px;padding:14px 16px}
+.theory h3{font-size:17px;margin-bottom:6px}
+.theory p{margin:6px 0}
+.big{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.ok{color:var(--green);font-weight:600}.bad{color:var(--red);font-weight:600}
+.eq{font-family:"Source Sans 3",serif;font-style:italic}
+ol.try{padding-left:22px;max-width:80ch}ol.try li{margin:6px 0}
+footer{color:var(--muted);font-size:14px}
+</style>
+
+<header class="band"><div class="wrap">
+<h1>Rolling with and without slipping</h1>
+<p>Launch a wheel with any speed and spin, on level ground or a ramp. Friction acts at the contact point until v = ωR, and then the object rolls without slipping.</p>
+</div></header>
+
+<main class="band"><div class="wrap">
+<div class="lab">
+<section>
+  <div class="stagebar"><span class="pill" id="pill"><i></i><span id="status">Slipping</span></span><span class="clock" id="clock">t = 0.00 s</span></div>
+  <canvas id="stage" aria-label="Animation of the rolling object"></canvas>
+  <div class="key">
+    <span><b style="background:var(--blue)"></b>v of center</span>
+    <span><b style="background:var(--red)"></b>bottom point from spin (ωR)</span>
+    <span><b style="background:var(--purple)"></b>contact point v − ωR</span>
+    <span><b style="background:var(--orange)"></b>friction on object</span>
+    <span><b class="dt" style="background:var(--red)"></b>center every 0.2 s</span>
+  </div>
+  <div class="transport">
+    <button class="go" id="play">Play</button>
+    <button id="step">Step</button>
+    <button id="reset">Reset</button>
+    <label for="speed" style="font-size:14px;color:var(--muted)">Speed</label>
+    <select id="speed"><option value="1">1×</option><option value="0.5">½×</option><option value="0.25">¼×</option><option value="0.1">0.1×</option></select>
+  </div>
+  <div class="readouts" id="readouts"></div>
+</section>
+
+<aside class="panel">
+  <h3>Presets</h3>
+  <div class="chips presets" id="presets"></div>
+  <p class="note" id="pnote"></p>
+
+  <h3>Object</h3>
+  <div class="chips" id="shapes"></div>
+  <div class="ctl" data-c="beta"></div>
+  <p class="note" id="betanote"></p>
+  <div class="ctl" data-c="R"></div>
+  <div class="ctl" data-c="M"></div>
+
+  <h3>Launch</h3>
+  <div class="ctl" data-c="v0"></div>
+  <div class="ctl" data-c="w0"></div>
+  <p class="note" id="w0note"></p>
+  <button class="full" id="match">Start rolling: set ω₀ = v₀ / R</button>
+
+  <h3>Surface</h3>
+  <label for="layout" style="font-size:14px;font-weight:600">Track</label>
+  <select id="layout" class="full">
+    <option value="level">Level floor</option>
+    <option value="ramp">Ramp only (slopes down to the right)</option>
+    <option value="up">Floor, then ramp up</option>
+    <option value="down">Ramp down, then floor</option>
+  </select>
+  <div class="ctl" data-c="th"></div>
+  <div class="ctl" data-c="d"></div>
+  <div class="ctl" data-c="mu"></div>
+
+  <h3>Display</h3>
+  <div class="checks">
+    <label><input type="checkbox" id="o_vec" checked>Vectors</label>
+    <label><input type="checkbox" id="o_dots" checked>Strobe dots</label>
+    <label><input type="checkbox" id="o_follow" checked>Camera follows object</label>
+    <label><input type="checkbox" id="o_pause">Pause when rolling begins</label>
+  </div>
+</aside>
+</div>
+
+<section class="graphs" id="graphs">
+  <div class="gcard"><select id="g0" aria-label="Graph 1"></select><div class="lg"></div><canvas></canvas></div>
+  <div class="gcard"><select id="g1" aria-label="Graph 2"></select><div class="lg"></div><canvas></canvas></div>
+  <div class="gcard"><select id="g2" aria-label="Graph 3"></select><div class="lg"></div><canvas></canvas></div>
+  <div class="gcard"><select id="g3" aria-label="Graph 4"></select><div class="lg"></div><canvas></canvas></div>
+</section>
+
+<h2>What the theory predicts for these settings</h2>
+<div class="theory" id="theory"></div>
+
+<h2>Things to try</h2>
+<ol class="try">
+  <li>Set μ = 0. Does the spin ever change? Does the object ever start rolling?</li>
+  <li>Compare v₀ = 4 m/s with no spin against v₀ = 0 with ω₀R = 4 m/s. Check both final speeds against v<sub>f</sub> = (v₀ + βω₀R)/(1 + β).</li>
+  <li>Pick ω₀R = −v₀/β. Why does the object end up at rest? Look at the angular-momentum graph.</li>
+  <li>In the phase plot, the slipping part of the path is a straight line. Measure its slope, then change β. What is the slope in terms of β?</li>
+  <li>On level ground, change μ and watch the thermal energy graph. Does the energy lost depend on μ, or only on the time it takes?</li>
+  <li>Use “Icy ramp”. Raise μ until the object stops slipping, and compare with θ<sub>max</sub> from tan θ<sub>max</sub> = μ(1 + β)/β.</li>
+  <li>Watch angular momentum about the contact line on the floor, then on a ramp. Why is it constant only on level ground?</li>
+  <li>Roll a hoop (β = 1) and a solid sphere (β = ⅖) up the same ramp at the same speed. Which goes higher, and by what factor?</li>
+</ol>
+<footer><p>Model: rigid round object, radius R, I = βMR², g = 9.8 m/s², one coefficient μ for static and kinetic friction, no rolling resistance. ω is positive clockwise, so rolling to the right without slipping means v = ωR. At the corner of a ramp the speed along the track is kept.</p></footer>
+</div></main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const g=9.8,DT=0.001,SAMP=0.01,STROBE=0.2,TMAX=30;
+const BASE={M:1,R:.25,beta:.5,mu:.2,layout:'level',th:20,d:3,v0:0,w0:0};
+const P={...BASE,beta:.4,v0:5};
+const O={vec:true,dots:true,follow:true,pause:false,speed:1};
+
+const CTL={
+ beta:{l:'β, where I = βMR²',min:.05,max:1.5,st:.01,u:''},
+ R:{l:'Radius R',min:.1,max:.5,st:.01,u:'m'},
+ M:{l:'Mass M',min:.1,max:10,st:.1,u:'kg'},
+ v0:{l:'Initial velocity v₀',min:-8,max:8,st:.1,u:'m/s'},
+ w0:{l:'Initial ω₀ (clockwise +)',min:-40,max:40,st:.5,u:'rad/s'},
+ th:{l:'Ramp angle θ',min:1,max:40,st:1,u:'°'},
+ d:{l:'Start distance from the corner',min:.5,max:8,st:.1,u:'m'},
+ mu:{l:'Friction coefficient μ',min:0,max:1,st:.01,u:''}
+};
+const SHAPES=[['Hoop',1],['Disk',.5],['Sphere',.4],['Shell',2/3]];
+const PRE=[
+ {n:'Bowling ball',d:'Thrown sliding with no spin. Friction slows it and spins it up until v = ωR.',p:{beta:.4,mu:.2,v0:5,w0:0}},
+ {n:'Dead stop',d:'Backspin with ω₀R = −v₀/β: angular momentum about the floor is zero, so it ends at rest.',p:{beta:.5,mu:.3,v0:2,w0:-16}},
+ {n:'Backspin return',d:'Lots of backspin: it slides forward, stops, and rolls back toward you.',p:{beta:.5,mu:.3,v0:3,w0:-36}},
+ {n:'Spinning start',d:'A hoop set down spinning with no forward speed launches itself.',p:{beta:1,mu:.4,v0:0,w0:24}},
+ {n:'Already rolling',d:'Starts with v = ωR on level ground: no friction is needed, so nothing changes.',p:{beta:.5,mu:.2,v0:2,w0:8}},
+ {n:'Frictionless',d:'μ = 0: the floor can exert no torque, so v and ω each stay constant.',p:{beta:.5,mu:0,v0:2,w0:0}},
+ {n:'Down a ramp',d:'Released from rest on a 20° ramp. It rolls without slipping onto the floor.',p:{layout:'down',th:20,d:4,beta:.5,mu:.5}},
+ {n:'Icy ramp',d:'30° ramp with μ = 0.1: the needed static friction is larger than μN, so it slips as it rolls.',p:{layout:'ramp',th:30,beta:.5,mu:.1}},
+ {n:'Up and back',d:'A sphere rolls onto a 15° ramp, stops, and rolls back. Friction points up the ramp both ways.',p:{layout:'up',th:15,d:2,beta:.4,mu:.5,v0:3,w0:12}},
+ {n:'Spool, β > 1',d:'A spool rolling on its narrow axle has I > MR², so it accelerates slowly down the ramp.',p:{layout:'down',th:12,d:4,beta:1.5,R:.1,mu:.5}}
+];
+const GR={
+ vel:{n:'Velocities v, ωR and v − ωR',u:'m/s',s:[['v','v (center)','blue'],['wR','ωR','red'],['u','v − ωR (contact)','purple']]},
+ energy:{n:'Energy',u:'J',s:[['Kt','K translational','blue'],['Kr','K rotational','red'],['U','U gravity','green'],['E','K + U','ink'],['Q','Thermal (friction)','orange']]},
+ force:{n:'Forces along the surface',u:'N',s:[['f','Friction f','orange'],['Fg','Gravity −Mg sin θ','green'],['Fn','Net force Ma','ink']]},
+ phase:{n:'Phase plot: v against ωR',u:'m/s',phase:1},
+ angmom:{n:'Angular momentum about the contact line',u:'kg·m²/s',s:[['Lo','MvR (center moving)','blue'],['Ls','Iω (spin)','red'],['L','Total','ink']]},
+ omega:{n:'Angular velocity ω',u:'rad/s',s:[['w','ω','red']]},
+ accel:{n:'Accelerations a and αR',u:'m/s²',s:[['a','a (center)','blue'],['aR','αR','red']]},
+ pos:{n:'Distance moved and arc rolled',u:'m',s:[['ds','Δs (center)','blue'],['arc','Rφ (arc rolled)','red']]},
+ mom:{n:'Linear momentum p = Mv',u:'kg·m/s',s:[['p','p','blue']]}
+};
+const DEF=['vel','energy','force','phase'];
+
+const fx=(x,d=2)=>{const t=(Math.abs(x)<.5*10**-d?0:x).toFixed(d);return t.replace('-','−')};
+const cols=()=>{const cs=getComputedStyle(document.documentElement),o={};for(const k of['stage','ground','surface','grid','ink','muted','blue','red','purple','orange','green','mass','body','spoke','line'])o[k]=cs.getPropertyValue('--'+k).trim();return o};
+
+/* geometry: center path made of two straight pieces that meet at s = 0 */
+let G;
+function geom(){const th=P.th*Math.PI/180;let t1=0,t2=0,s0=0;
+ if(P.layout==='ramp'){t1=t2=-th}
+ else if(P.layout==='up'){t2=th;s0=-P.d}
+ else if(P.layout==='down'){t1=-th;s0=-P.d}
+ const det=Math.sin(t2-t1),R=P.R;
+ const K=Math.abs(det)<1e-9?{x:-Math.sin(t1)*R,y:Math.cos(t1)*R}:{x:R*(Math.cos(t2)-Math.cos(t1))/det,y:R*(Math.sin(t2)-Math.sin(t1))/det};
+ G={t1,t2,K,s0};}
+const thAt=s=>s<0?G.t1:G.t2;
+const cen=s=>{const t=thAt(s);return{x:G.K.x+s*Math.cos(t),y:G.K.y+s*Math.sin(t)}};
+
+/* physics */
+let S,hist,dots,events,E0,nextD,running=false,stopFlag=false,ended=false,dirty=true,camFix;
+function forces(th,u,mode){const M=P.M,b=P.beta,sn=Math.sin(th),N=M*g*Math.cos(th);
+ if(mode==='roll'){const fr=M*g*sn*b/(1+b);if(Math.abs(fr)<=P.mu*N+1e-9)return{mode:'roll',f:fr,a:-g*sn/(1+b)};u=0}
+ const dir=Math.abs(u)>1e-9?Math.sign(u):-Math.sign(sn);
+ const f=-P.mu*N*dir;return{mode:'slip',f,a:-g*sn+f/M};}
+function trans(type){S.mode=type;events.push({t:S.t,type});if(type==='roll'&&O.pause&&S.t>0)stopFlag=true}
+function sub(dt){const R=P.R,b=P.beta,M=P.M;let k=0;
+ while(dt>1e-12&&k++<5){const th=thAt(S.s),u=S.v-S.w*R;
+  const F=forces(th,u,Math.abs(u)<1e-9?'roll':'slip');
+  if(F.mode==='roll'){const ds=S.v*dt+.5*F.a*dt*dt;S.s+=ds;S.phi+=ds/R;S.v+=F.a*dt;S.w=S.v/R;S.f=F.f;S.a=F.a;S.al=F.a/R;S.t+=dt;dt=0;if(S.mode!=='roll')trans('roll')}
+  else{const al=-F.f/(b*M*R),kk=F.a-al*R;let h=dt,hit=false;
+   if(Math.abs(u)>1e-9&&u*kk<0){const tc=-u/kk;if(tc<=dt){h=tc;hit=true}}
+   S.s+=S.v*h+.5*F.a*h*h;S.phi+=S.w*h+.5*al*h*h;S.v+=F.a*h;S.w+=al*h;S.f=F.f;S.a=F.a;S.al=al;S.t+=h;dt-=h;
+   if(S.mode!=='slip')trans('slip');
+   if(hit)S.w=S.v/R}}}
+function rec(){const R=P.R,M=P.M,I=P.beta*M*R*R,th=thAt(S.s),c=cen(S.s);
+ const Kt=.5*M*S.v**2,Kr=.5*I*S.w**2,U=M*g*(c.y-G.K.y),E=Kt+Kr+U;if(E0===null)E0=E;
+ const Fg=-M*g*Math.sin(th);
+ hist.push({t:S.t,v:S.v,w:S.w,wR:S.w*R,u:S.v-S.w*R,Kt,Kr,U,E,Q:Math.max(0,E0-E),f:S.f,Fg,Fn:Fg+S.f,a:S.a,aR:S.al*R,Lo:M*S.v*R,Ls:I*S.w,L:M*S.v*R+I*S.w,ds:S.s-G.s0,arc:R*S.phi,p:M*S.v})}
+function reset(){geom();const s=G.s0;S={t:0,s,v:P.v0,w:P.w0,phi:0,mode:'slip',f:0,a:0,al:0};
+ const u=S.v-S.w*P.R,F=forces(thAt(s),u,Math.abs(u)<1e-9?'roll':'slip');
+ S.mode=F.mode;S.f=F.f;S.a=F.a;S.al=F.mode==='roll'?F.a/P.R:-F.f/(P.beta*P.M*P.R);
+ hist=[];dots=[cen(s)];events=[];E0=null;nextD=STROBE;rec();stopFlag=false;ended=false;
+ const a=cen(s),b=cen(s<0?Math.min(1.5,s+5):s+3);camFix={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+ setRun(false);theory();dirty=true}
+function advance(T){const n=Math.max(1,Math.ceil(T/DT)),h=T/n;
+ for(let i=0;i<n;i++){sub(h);
+  if(S.t>=hist[hist.length-1].t+SAMP-1e-9)rec();
+  if(S.t>=nextD-1e-9){dots.push(cen(S.s));nextD+=STROBE}
+  const still=S.mode==='roll'&&Math.abs(S.v)<1e-6&&Math.abs(Math.sin(thAt(S.s)))<1e-12;
+  if(stopFlag||S.t>=TMAX||Math.abs(S.s)>90||still){rec();if(!stopFlag)ended=true;stopFlag=false;setRun(false);break}}
+ dirty=true}
+
+/* controls */
+for(const el of document.querySelectorAll('[data-c]')){const k=el.dataset.c,c=CTL[k];
+ el.innerHTML=`<label for="r_${k}" id="l_${k}">${c.l}</label><div class="row"><input type="range" id="r_${k}" min="${c.min}" max="${c.max}" step="${c.st}"><input type="number" id="n_${k}" min="${c.min}" max="${c.max}" step="${c.st}" aria-label="${c.l}"><span class="u">${c.u}</span></div>`;
+ const r=$('r_'+k),nm=$('n_'+k);
+ r.oninput=()=>{P[k]=+r.value;nm.value=r.value;changed()};
+ nm.onchange=()=>{let v=+nm.value;if(!isFinite(v))v=P[k];v=Math.min(c.max,Math.max(c.min,v));P[k]=v;changed()}}
+$('shapes').innerHTML=SHAPES.map(([n,b],i)=>`<button data-i="${i}">${n} ${b===2/3?'⅔':b===.4?'⅖':b===.5?'½':'1'}</button>`).join('');
+$('shapes').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.beta=SHAPES[+b.dataset.i][1];changed()};
+$('presets').innerHTML=PRE.map((p,i)=>`<button data-i="${i}">${p.n}</button>`).join('');
+$('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=PRE[+b.dataset.i];Object.assign(P,BASE,p.p);
+ [...$('presets').children].forEach(x=>x.classList.toggle('on',x===b));$('pnote').textContent=p.d;sync();reset();setRun(true)};
+$('match').onclick=()=>{P.w0=P.v0/P.R;changed()};
+$('layout').onchange=()=>{P.layout=$('layout').value;changed()};
+function changed(){[...$('presets').children].forEach(x=>x.classList.remove('on'));$('pnote').textContent='';sync();reset()}
+function sync(){for(const k in CTL){const r=$('r_'+k);if(!r)continue;r.value=P[k];$('n_'+k).value=+(+P[k]).toFixed(k==='w0'?3:2)}
+ $('layout').value=P.layout;const lv=P.layout==='level';
+ document.querySelector('[data-c=th]').hidden=lv;document.querySelector('[data-c=d]').hidden=lv||P.layout==='ramp';
+ $('l_d').textContent=P.layout==='up'?'Start distance before the ramp':'Start distance up the ramp';
+ [...$('shapes').children].forEach((b,i)=>b.classList.toggle('on',Math.abs(SHAPES[i][1]-P.beta)<.005));
+ const b=P.beta;$('betanote').textContent=b>1?'β > 1: mass sits beyond the contact radius, like a spool rolling on its axle.':b>.5?'Mass pushed toward the rim (β → 1 is a thin hoop).':b<.5?'Mass concentrated near the center (β → 0 is a point mass).':'Uniform solid disk or cylinder.';
+ $('w0note').textContent=`ω₀R = ${fx(P.w0*P.R)} m/s, so the contact point starts at v₀ − ω₀R = ${fx(P.v0-P.w0*P.R)} m/s.`}
+const opt=(id,k)=>{$(id).onchange=()=>{O[k]=$(id).checked;dirty=true}};
+opt('o_vec','vec');opt('o_dots','dots');opt('o_follow','follow');opt('o_pause','pause');
+$('speed').onchange=()=>{O.speed=+$('speed').value};
+function setRun(on){running=on;$('play').textContent=on?'Pause':'Play'}
+$('play').onclick=()=>{if(!running&&ended)reset();setRun(!running)};
+$('step').onclick=()=>{if(ended)return;setRun(false);advance(1/30)};
+$('reset').onclick=()=>reset();
+addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|SELECT|BUTTON|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('play').click()}});
+
+/* stage drawing */
+function fit(cv){const W=cv.clientWidth,H=cv.clientHeight,d=devicePixelRatio||1;if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,W,H}}
+function arrow(x,X,Y,dx,dy,col,lab){const L=Math.hypot(dx,dy);if(L<3)return;const ux=dx/L,uy=dy/L,hs=Math.min(11,L*.6);
+ x.strokeStyle=col;x.fillStyle=col;x.lineWidth=3;x.lineCap='round';x.beginPath();x.moveTo(X,Y);x.lineTo(X+dx-ux*hs*.8,Y+dy-uy*hs*.8);x.stroke();
+ x.beginPath();x.moveTo(X+dx,Y+dy);x.lineTo(X+dx-ux*hs-uy*hs*.5,Y+dy-uy*hs+ux*hs*.5);x.lineTo(X+dx-ux*hs+uy*hs*.5,Y+dy-uy*hs-ux*hs*.5);x.closePath();x.fill();
+ if(lab){x.font='600 13px "Source Sans 3",sans-serif';x.textAlign=ux>=0?'left':'right';x.textBaseline='middle';x.fillText(lab,X+dx+ux*5,Y+dy+uy*5)}}
+function drawStage(){const {x,W,H}=fit($('stage'));const C=cols();
+ const sc=W/(W<500?4.5:6.5),c=cen(S.s),cam=O.follow?c:camFix;
+ const SX=px=>W/2+(px-cam.x)*sc,SY=py=>H*.56-(py-cam.y)*sc;
+ x.fillStyle=C.stage;x.fillRect(0,0,W,H);
+ const L=400,a={x:-L*Math.cos(G.t1),y:-L*Math.sin(G.t1)},b={x:L*Math.cos(G.t2),y:L*Math.sin(G.t2)};
+ x.fillStyle=C.ground;x.beginPath();x.moveTo(SX(a.x),SY(a.y));x.lineTo(SX(0),SY(0));x.lineTo(SX(b.x),SY(b.y));x.lineTo(SX(b.x),SY(b.y)+4e4);x.lineTo(SX(a.x),SY(a.y)+4e4);x.closePath();x.fill();
+ x.strokeStyle=C.surface;x.lineWidth=2.5;x.beginPath();x.moveTo(SX(a.x),SY(a.y));x.lineTo(SX(0),SY(0));x.lineTo(SX(b.x),SY(b.y));x.stroke();
+ // distance ticks along the surface, measured from the corner / start
+ x.fillStyle=C.surface;x.font='13px "Source Sans 3",sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=1.5;
+ const span=W/sc/2+2,k0=Math.round(c.x-span),k1=Math.round(c.x+span);
+ for(let k=-120;k<=120;k+=.5){const t=k<0?G.t1:G.t2,px=k*Math.cos(t),py=k*Math.sin(t);if(px<cam.x-span||px>cam.x+span)continue;
+  const X=SX(px),Y=SY(py),nx=Math.sin(t),ny=Math.cos(t),len=k%1===0?10:5;
+  x.beginPath();x.moveTo(X,Y);x.lineTo(X+nx*len,Y+ny*len);x.stroke();
+  if(k%1===0)x.fillText(k+' m',X+nx*22,Y+ny*22)}
+ // strobe dots
+ if(O.dots){x.fillStyle=C.red;for(const d of dots){const X=SX(d.x),Y=SY(d.y);if(X<-10||X>W+10)continue;x.beginPath();x.arc(X,Y,3,0,7);x.fill()}}
+ // object
+ const X=SX(c.x),Y=SY(c.y),r=P.R*sc,bt=P.beta,th=thAt(S.s);
+ x.save();x.translate(X,Y);
+ if(bt>1){x.globalAlpha=.3;x.fillStyle=C.mass;x.beginPath();x.arc(0,0,r*Math.sqrt(bt),0,7);x.fill();x.globalAlpha=1}
+ x.fillStyle=C.body;x.beginPath();x.arc(0,0,r,0,7);x.fill();
+ x.fillStyle=C.mass;x.beginPath();
+ if(bt<=.5){x.arc(0,0,r*Math.sqrt(2*bt),0,7);x.fill()}
+ else{const ri=Math.min(r*.9,r*Math.sqrt(Math.min(1,2*bt-1)));x.arc(0,0,r,0,Math.PI*2);x.moveTo(ri,0);x.arc(0,0,ri,0,Math.PI*2);x.fill('evenodd')}
+ x.rotate(S.phi);x.lineWidth=2;x.strokeStyle=C.spoke;
+ for(const ang of[Math.PI/3,-Math.PI/3]){x.beginPath();x.moveTo(-r*Math.cos(ang),-r*Math.sin(ang));x.lineTo(r*Math.cos(ang),r*Math.sin(ang));x.stroke()}
+ x.strokeStyle=C.red;x.lineWidth=2.5;x.beginPath();x.moveTo(0,r*.95);x.lineTo(0,-r*.95);x.stroke();
+ x.fillStyle=C.red;x.beginPath();x.arc(0,-r*.78,Math.max(3,r*.11),0,7);x.fill();
+ x.restore();
+ x.strokeStyle=C.ink;x.lineWidth=1.5;x.beginPath();x.arc(X,Y,r,0,7);x.stroke();
+ if(O.vec){const ex=Math.cos(th),ey=-Math.sin(th),nx=-Math.sin(th),ny=-Math.cos(th),kv=sc*.3,cap=W*.42;
+  const cl=v=>Math.max(-cap,Math.min(cap,v*kv));
+  const Cx=X-nx*r,Cy=Y-ny*r,u=S.v-S.w*P.R;
+  arrow(x,X,Y,ex*cl(S.v),ey*cl(S.v),C.blue,'v');
+  arrow(x,Cx+nx*8,Cy+ny*8,ex*cl(S.v),ey*cl(S.v),C.blue,'');
+  arrow(x,Cx+nx*3,Cy+ny*3,-ex*cl(S.w*P.R),-ey*cl(S.w*P.R),C.red,'ωR');
+  if(Math.abs(u)>.005)arrow(x,Cx-nx*10,Cy-ny*10,ex*cl(u),ey*cl(u),C.purple,'v − ωR');
+  else{x.fillStyle=C.purple;x.beginPath();x.arc(Cx-nx*10,Cy-ny*10,4,0,7);x.fill()}
+  const fl=S.f/(P.M*g)*150;arrow(x,Cx-nx*24,Cy-ny*24,ex*fl,ey*fl,C.orange,Math.abs(S.f)>1e-6?'f':'')}
+}
+
+/* graphs */
+const cards=[...document.querySelectorAll('.gcard')].map((el,i)=>{const sel=el.querySelector('select');
+ sel.innerHTML=Object.entries(GR).map(([k,d])=>`<option value="${k}">${d.n}</option>`).join('');sel.value=DEF[i];
+ const c={sel,cv:el.querySelector('canvas'),lg:el.querySelector('.lg'),key:DEF[i]};
+ sel.onchange=()=>{c.key=sel.value;legend(c);plot(c)};return c});
+function legend(c){const d=GR[c.key];c.lg.innerHTML=d.phase?`<span><b style="background:var(--blue)"></b>path of (ωR, v)</span><span><b style="background:var(--green)"></b>v = ωR (rolling)</span><span>units: m/s</span>`:d.s.map(s=>`<span><b style="background:var(--${s[2]})"></b>${s[1]}</span>`).join('')+`<span>units: ${d.u}</span>`}
+function ticks(lo,hi,n){const sp=hi-lo||1,s0=sp/n,m=10**Math.floor(Math.log10(s0)),r=s0/m,st=(r<1.5?1:r<3?2:r<7?5:10)*m;const a=Math.floor(lo/st+1e-9)*st,b=Math.ceil(hi/st-1e-9)*st,o=[];for(let v=a;v<=b+st*1e-6;v+=st)o.push(+v.toPrecision(10));return{lo:a,hi:b,o}}
+function plot(c){const {x,W,H}=fit(c.cv);if(!W)return;const C=cols(),d=GR[c.key];
+ x.clearRect(0,0,W,H);const Lm=52,Rm=14,Tm=10,Bm=30,pw=W-Lm-Rm,ph=H-Tm-Bm;
+ let xt,yt,xs,lines=[];
+ if(d.phase){let lo=0,hi=0;for(const h of hist){lo=Math.min(lo,h.v,h.wR);hi=Math.max(hi,h.v,h.wR)}if(hi-lo<.5){hi+=.5;lo-=.5}
+  xt=ticks(lo,hi,5);yt=xt;lines=[{col:C.blue,pts:hist.map(h=>[h.wR,h.v])}]}
+ else{const tm=Math.max(2,S.t);xt=ticks(0,tm,6);let lo=0,hi=0;for(const h of hist)for(const s of d.s){lo=Math.min(lo,h[s[0]]);hi=Math.max(hi,h[s[0]])}
+  if(hi-lo<1e-6){hi+=1;lo-=1}const pad=(hi-lo)*.06;yt=ticks(lo-(lo<0?pad:0),hi+(hi>0?pad:0),5);
+  lines=d.s.map(s=>({col:C[s[2]],pts:hist.map(h=>[h.t,h[s[0]]])}))}
+ const X=v=>Lm+(v-xt.lo)/(xt.hi-xt.lo)*pw,Y=v=>Tm+ph-(v-yt.lo)/(yt.hi-yt.lo)*ph;
+ x.font='12px "Source Sans 3",sans-serif';x.fillStyle=C.muted;x.strokeStyle=C.grid;x.lineWidth=1;
+ x.textAlign='right';x.textBaseline='middle';for(const v of yt.o){x.beginPath();x.moveTo(Lm,Y(v));x.lineTo(W-Rm,Y(v));x.stroke();x.fillText(fx(v,Math.abs(v)<10&&yt.o.length&&(yt.o[1]-yt.o[0])<1?1:0),Lm-6,Y(v))}
+ x.textAlign='center';x.textBaseline='top';for(const v of xt.o){x.beginPath();x.moveTo(X(v),Tm);x.lineTo(X(v),Tm+ph);x.stroke();x.fillText(fx(v,(xt.o[1]-xt.o[0])<1?1:0),X(v),Tm+ph+5)}
+ x.strokeStyle=C.muted;x.lineWidth=1.2;x.beginPath();x.moveTo(Lm,Y(0));x.lineTo(W-Rm,Y(0));x.stroke();
+ if(d.phase){x.beginPath();x.moveTo(X(0),Tm);x.lineTo(X(0),Tm+ph);x.stroke();
+  x.strokeStyle=C.green;x.setLineDash([6,5]);x.lineWidth=2;x.beginPath();x.moveTo(X(xt.lo),Y(xt.lo));x.lineTo(X(xt.hi),Y(xt.hi));x.stroke();x.setLineDash([]);
+  x.fillStyle=C.muted;x.textAlign='right';x.textBaseline='bottom';x.fillText('ωR (m/s) →',W-Rm,Tm+ph-4);x.textAlign='left';x.textBaseline='top';x.fillText('v (m/s)',Lm+4,Tm+2)}
+ else{x.fillStyle=C.muted;x.textAlign='right';x.textBaseline='bottom';x.fillText('t (s)',W-Rm,Tm+ph-4);
+  for(const e of events){x.strokeStyle=e.type==='roll'?C.green:C.purple;x.setLineDash([4,4]);x.beginPath();x.moveTo(X(e.t),Tm);x.lineTo(X(e.t),Tm+ph);x.stroke();x.setLineDash([]);
+   x.fillStyle=x.strokeStyle;x.textAlign='left';x.textBaseline='top';x.fillText(e.type==='roll'?'rolls':'slips',X(e.t)+4,Tm+2)}}
+ for(const l of lines){x.strokeStyle=l.col;x.lineWidth=2.2;x.lineJoin='round';x.beginPath();l.pts.forEach((p,i)=>i?x.lineTo(X(p[0]),Y(p[1])):x.moveTo(X(p[0]),Y(p[1])));x.stroke();
+  const p=l.pts[l.pts.length-1];if(p){x.fillStyle=l.col;x.beginPath();x.arc(X(p[0]),Y(p[1]),4,0,7);x.fill()}}
+ if(d.phase&&lines[0].pts.length){const p=lines[0].pts[0];x.strokeStyle=C.blue;x.lineWidth=2;x.beginPath();x.arc(X(p[0]),Y(p[1]),5,0,7);x.stroke();x.fillStyle=C.muted;x.textAlign='left';x.textBaseline='top';x.fillText('start',X(p[0])+8,Y(p[1])+4)}}
+
+/* readouts and theory */
+function ui(){const h=hist[hist.length-1],u=S.v-S.w*P.R,roll=S.mode==='roll';
+ $('pill').classList.toggle('roll',roll);
+ $('status').textContent=roll?'Rolling without slipping (v = ωR)':`Slipping: contact point moves ${u>0?'forward':'backward'} at ${fx(Math.abs(u))} m/s`;
+ $('clock').textContent=`t = ${fx(S.t)} s`;
+ const R=[['Δs (along track)',fx(S.s-G.s0),'m'],['v',fx(S.v),'m/s'],['ω',fx(S.w),'rad/s'],['ωR',fx(S.w*P.R),'m/s'],['v − ωR',fx(u),'m/s'],['friction f',fx(S.f),'N'],['a',fx(S.a),'m/s²'],['α',fx(S.al),'rad/s²'],['K trans',fx(h.Kt),'J'],['K rot',fx(h.Kr),'J'],['U',fx(h.U),'J'],['thermal',fx(h.Q),'J']];
+ $('readouts').innerHTML=R.map(r=>`<div><small>${r[0]}</small><strong>${r[1]}</strong> <small style="display:inline">${r[2]}</small></div>`).join('')}
+function theory(){const b=P.beta,R=P.R,mu=P.mu,M=P.M,th=P.th*Math.PI/180,u0=P.v0-P.w0*R;
+ const vf=(P.v0+b*P.w0*R)/(1+b),tr=mu>0?Math.abs(u0)*b/(mu*g*(1+b)):Infinity;
+ const K0=.5*(P.v0**2+b*(P.w0*R)**2),Kf=.5*(1+b)*vf**2,lost=K0>1e-9?1-Kf/K0:0;
+ const out=[`<div><h3>Rolling condition</h3><p>The contact point moves at <span class="eq">v − ωR</span>. Friction acts only to drive this toward zero.</p><p class="big">${fx(u0)} m/s</p><p>${Math.abs(u0)<1e-6?'<span class="ok">Starts rolling without slipping.</span>':'<span class="bad">Starts slipping</span>: kinetic friction μMg cos θ = '+fx(mu*M*g*(P.layout==='ramp'||P.layout==='down'?Math.cos(th):1))+' N.'}</p></div>`];
+ out.push(`<div><h3>On level ground</h3><p>Angular momentum about any point on the floor is conserved, so <span class="eq">v<sub>f</sub> = (v₀ + βω₀R)/(1 + β)</span>.</p><p class="big">v<sub>f</sub> = ${fx(vf)} m/s</p><p>Slipping lasts <span class="eq">t = β|v₀ − ω₀R| / (μg(1 + β))</span> = ${tr===Infinity?(Math.abs(u0)<1e-6?'0':'forever (μ = 0)'):fx(tr)+' s'}. ${Math.abs(u0)>1e-6&&mu>0?`It turns ${fx(lost*100,0)}% of its kinetic energy into thermal energy, whatever μ is.`:''}${P.layout!=='level'?' (Applies to the floor part of this track.)':''}</p></div>`);
+ if(P.layout!=='level'){const sn=Math.sin(th),fn=b/(1+b)*M*g*sn,fa=mu*M*g*Math.cos(th),tm=Math.atan(mu*(1+b)/b)*180/Math.PI,ok=fn<=fa+1e-9;
+  out.push(`<div><h3>On the ramp (θ = ${P.th}°)</h3><p>Rolling without slipping gives <span class="eq">a = g sin θ/(1 + β)</span>.</p><p class="big">a = ${fx(g*sn/(1+b))} m/s²</p><p>Static friction needed: <span class="eq">βMg sin θ/(1 + β)</span> = ${fx(fn)} N. Available: μMg cos θ = ${fx(fa)} N. ${ok?'<span class="ok">Enough, so it can roll without slipping.</span>':'<span class="bad">Not enough, so it slips on the ramp.</span>'}</p><p>Steepest ramp for rolling: <span class="eq">tan θ<sub>max</sub> = μ(1 + β)/β</span>, θ<sub>max</sub> = ${fx(tm,1)}°.</p></div>`);
+  if(P.layout==='up'){const v=Math.abs(P.v0);out.push(`<div><h3>How high it rolls</h3><p>If it reaches the ramp rolling at speed v, all its kinetic energy becomes height: <span class="eq">h = (1 + β)v²/(2g)</span>.</p><p class="big">h = ${fx((1+b)*vf**2/(2*g))} m</p><p>using v = ${fx(vf)} m/s, its rolling speed on the floor. Distance up the ramp: ${fx((1+b)*vf**2/(2*g)/sn)} m.</p></div>`)}}
+ $('theory').innerHTML=out.join('')}
+
+/* loop */
+let last=0;
+function frame(ts){const dt=last?Math.min(.05,(ts-last)/1000):0;last=ts;
+ if(running)advance(dt*O.speed);
+ if(dirty||running){drawStage();cards.forEach(plot);ui();dirty=false}
+ requestAnimationFrame(frame)}
+const ro=new ResizeObserver(()=>{dirty=true});ro.observe($('stage'));cards.forEach(c=>ro.observe(c.cv));
+cards.forEach(legend);sync();
+[...$('presets').children][0].classList.add('on');$('pnote').textContent=PRE[0].d;
+reset();
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)advance(3);else setRun(true);
+requestAnimationFrame(frame);
+}
+</script>
+
+</body>
+</html>
