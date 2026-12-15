@@ -232,6 +232,10 @@ function setup() {
   ro.getRange(1, 1, 1, 2).setFontWeight('bold');
   ro.setColumnWidth(1, 200); ro.setColumnWidth(2, 280);
   buildReports();
+  try {                                                  // a new Sheet starts with an empty "Sheet1"; remove it if nothing was put there
+    var blank = SpreadsheetApp.getActive().getSheetByName('Sheet1');
+    if (blank && blank.getLastRow() === 0 && blank.getLastColumn() === 0) SpreadsheetApp.getActive().deleteSheet(blank);
+  } catch (e) { /* cosmetic */ }
   SpreadsheetApp.getActive().toast('Setup done. Add your students to the Roster tab, then deploy as a web app.', 'Physics C tools', 8);
 }
 
