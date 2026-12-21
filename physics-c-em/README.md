@@ -1,9 +1,11 @@
 # Physics C E&M problem sets
 
-Randomized, auto-graded AP Physics C: Electricity and Magnetism problem sets. Every student gets their own numbers, their own figures, a 2% tolerance, hints for the common mistakes, and a worked solution built from their numbers. Attempts go to a Google Sheet you own.
+Randomized, auto-graded AP Physics C: Electricity and Magnetism problem sets. Every student gets their own numbers, their own figures, a 2% tolerance, hints for the common mistakes, and a worked solution built from their numbers. Students photograph their handwritten work for each problem. Attempts, photos and reports go to a Google Sheet and Drive folder you own.
 
-- **Front end:** a static site (plain HTML/JS, no build step) for GitHub Pages.
-- **Gradebook:** a Google Sheet with a small Apps Script web app behind it.
+There are two ways the same pages run:
+
+- **The real class version** is served by the gradebook Sheet's Apps Script. Students open one link, are signed in with their school Google account (no typing an email, no signing in as a classmate), and everything they do lands in your Sheet. The pages themselves load from this GitHub repository (`dist/`), so pushing a change updates the class version.
+- **The demo** is the GitHub Pages copy (`index.html`). With `sheetsUrl` empty it records nothing, which makes it safe to share for a look around.
 - **Included:** Unit 8 problem set, 7 problems, 33 parts (point charges, a non-uniform rod, a non-uniform charged sphere, a coaxial cable, flux through a disk, a sphere inside a conducting shell, a charged arc).
 - **Answer types:** numbers with units, symbolic expressions ("in terms of Q, a, r and ε₀"), rankings ("B > A = C > D"), and multiple choice with a written reason for each wrong option.
 
@@ -27,11 +29,13 @@ Preview as a student, without writing to the Sheet and with the key showing: `ht
 | `js/problems.js` | The problems: generators, statements, parts, solutions |
 | `js/figures.js` | SVG figures, drawn from each student's numbers |
 | `js/engine.js` | Seeded random numbers, number parsing, grading, hints |
-| `js/app.js`, `css/styles.css` | The interface |
-| `apps-script/Code.gs` | The Google Sheets backend |
+| `js/app.js`, `css/styles.css` | The student page |
+| `js/review.js`, `css/review.css` | The teacher's review page (opened from the Sheet) |
+| `dist/app.html`, `dist/review.html` | Single-file builds of those two pages, which Apps Script serves. Rebuild with `node tools/build-bundles.js` and push |
+| `apps-script/Code.gs` | The Google Sheets backend and host. The only file you paste into Apps Script |
 | `tools/make-manifest.js` | Refreshes the problem list inside `Code.gs` |
 | `tests/` | Checks on the physics, grader, backend, and full page flow |
-| `vendor/`, `fonts/` | KaTeX and IBM Plex, hosted with the site so school filters can't block a CDN |
+| `vendor/`, `fonts/` | KaTeX, IBM Plex and the QR-code generator, hosted with the demo site so school filters can't block a CDN |
 
 ## Put it online with GitHub Pages
 
@@ -41,16 +45,26 @@ Preview as a student, without writing to the Sheet and with the key showing: `ht
 
 GitHub's free plan serves Pages only from a **public** repository. See *Known limits* below before you put real assignments in one.
 
-## Connect the Google Sheet (about 10 minutes)
+## Set up the real class version (about 15 minutes)
 
-1. Create a new Google Sheet (for example "Physics C gradebook"). Use an account your district allows.
-2. **Extensions → Apps Script.** Delete the sample code and paste in `apps-script/Code.gs`. Save.
-3. Pick `setup` in the function menu and click **Run**. Approve the permissions. It creates the tabs: Attempts, Events, Roster, Gradebook, Item analysis.
-4. On the **Roster** tab, enter each student's **Name** and **Email** (one per row). This is the class list. Only these emails can sign in, and the roster never goes in the GitHub repo.
-5. Optional: **Project Settings → Script properties → Add** `TOKEN` with any string, and put the same string in `token` in `config.js`. It deters casual spam. It is not strong security, because `config.js` is public.
-6. **Deploy → New deployment → Web app.** Execute as **Me**. Who has access: **Anyone**. Copy the web app URL.
-7. Paste that URL into `sheetsUrl` in `js/config.js` and push the change.
-8. Sign in as a student on the live site, answer a part, and watch it appear in **Attempts**.
+1. Open your gradebook Sheet ("Physics C E&M gradebook" in your Drive, or any new Sheet).
+2. **Extensions → Apps Script.** Delete the sample code, paste in all of [`apps-script/Code.gs`](https://raw.githubusercontent.com/schmidtb-dev/Simulations/main/physics-c-em/apps-script/Code.gs), and save.
+3. In the function menu at the top choose **setup**, then **Run**. Approve the permissions. If Google warns that the app isn't verified, choose **Advanced → Go to … (unsafe)**: it's your own script. It asks for:
+   - your Sheets, to write the tabs
+   - your Drive, for the "Physics C E&M student work" folder that holds the photos
+   - external requests, to load the pages from GitHub
+   - dialogs, for the review page
+4. On the **Roster** tab, put each student's name in column A and school email in column B. Delete the example row. Add your own school email too while you test.
+5. **Deploy → New deployment**, gear icon → **Web app**. Execute as: **Me**. Who has access: **Anyone within Newton Public Schools** (your district's name appears there). Deploy and copy the **Web app URL**.
+6. Open that URL yourself. You should land straight in the problem set, signed in. Answer a part, upload a photo, and check the **Attempts** and **Work** tabs and the Drive folder.
+7. Reload the Sheet so the **Physics C tools** menu appears, and try **Review student work**.
+8. Post the link for students (**Physics C tools → Get the student link** shows it again). Then remove yourself from the Roster, or leave yourself there and ignore your row.
+
+If you later replace `Code.gs`, use **Deploy → Manage deployments → Edit → Version: New version** so the link stays the same.
+
+**Why not "Anyone"?** "Anyone within Newton Public Schools" makes Google sign students in, and tells the script exactly who they are. "Anyone" would let people in without signing in, so the page would fall back to asking for an email. The GitHub-hosted page can only talk to a deployment set to "Anyone", which is why the class version is served from the Sheet.
+
+**Phones.** The phone upload page is part of the same deployment, so a student's phone browser must be signed in to their school Google account. Google will ask if it isn't. A student who can't do that can still use **Choose a photo** or **Take a photo** on the Chromebook.
 
 ### What the Sheet shows
 
@@ -58,27 +72,47 @@ All report tabs are live formulas over the raw logs, so they update as students 
 
 | Tab | One row per | What's in it |
 | --- | --- | --- |
-| **Students** | student | Score (parts correct) and percent, parts attempted, total tries, tries per correct part, solutions viewed, late attempts, approximate minutes on task, first and last activity |
+| **Students** | student | Score (parts correct) and percent, parts attempted, total tries, tries per correct part, solutions viewed, late attempts, approximate minutes on task, first and last activity. Then the work columns: problems with work uploaded, **score counted** (parts correct only on problems with a photo) and its percent, pastes into answer boxes, flagged tries, and photos you marked "Follow up" |
 | **Gradebook** | student | One column per part: 1 if correct. Class average per part along the bottom |
 | **Tries** | student | One column per part: number of graded tries. Green means they got it; red means they tried but haven't got it yet |
 | **Item analysis** | part | Students who attempted it, students who got it, percent correct, total attempts, attempts per student |
-| **Attempts** | graded try | Raw log: time, student, problem, part, try number, exactly what they typed, how it was read, the expected answer, right or wrong, late or not, seconds on the problem, and the student's own numbers |
-| **Events** | event | Each time a student opens a worked solution |
+| **Attempts** | graded try | Raw log: time, student, problem, part, try number, exactly what they typed, how it was read, the expected answer, right or wrong, late or not, seconds on the problem, the student's own numbers, and **flags** |
+| **Work** | photo | Time, student, problem, a link to the photo in Drive, size, how it was taken (camera, file, phone), and your review mark and note |
+| **Events** | event | Each time a student opens a worked solution or pastes into an answer box |
 | **Roster** | student | Your class list: name and school email. Only these emails can sign in |
 
 Entries that don't count as a try (a typo, a missing bracket, an unknown symbol) are not logged. "Minutes on task" adds up, for each problem, how long it had been open before the student's last try, so it is an estimate.
 
-If your district restricts "Anyone" for Apps Script web apps, ask your IT office to allow it for this account, or tell me and we will look at a different route.
+### Photos of work, flags and the review page
 
-If you change `Code.gs` later, use **Deploy → Manage deployments → Edit → New version** so the same URL keeps working.
+Every problem has a **Your work** panel. Students can take a photo with the Chromebook camera, choose a photo file, or choose **Use my phone**. That shows a QR code which opens an upload page on their phone, good for 30 minutes, and the Chromebook page updates when the photo arrives. Photos are shrunk to about 0.3 MB and saved in **Physics C E&M student work / u8-ps1** in your Drive. Only you can see them. A problem can have up to six photos.
+
+With `work: 'required'` in `config.js`, a problem's worked solution unlocks only after its work is uploaded. The Students tab's **Score counted** column then gives credit only on problems with a photo. Use `'optional'` to collect photos without either rule, or `'off'` to hide the panel.
+
+Tries are flagged in the Attempts tab, and students never see the flags:
+
+- `paste`: they pasted into the answer box
+- `digits`: the entry had seven or more significant digits, more than anyone writes by hand
+- `fast`: a numeric or symbolic part right on the first try within 15 seconds of their previous answer
+
+**Physics C tools → Review student work** opens a grid of students and problems. Blue cells have a photo you haven't reviewed, green ones you marked "Looks good", orange ones "Follow up", and dashed red ones were started with no photo. A red dot means flagged. Choose a cell to see the photo beside:
+
+- that student's own problem statement and figure
+- what they typed for each part, with the key for their numbers
+- anything worth a look: pastes, long decimals, fast answers, every part right on the first try, late work
+
+**Looks good** moves on to the next student. **Follow up** and the note are saved in the Work tab.
+
+A photo shows that work exists, not who did it. The strongest check is still a two-minute conversation ("walk me through part (c)"), and the photo makes those quick to set up.
 
 ## Daily use
 
 - **Re-roll everyone's numbers** (a new year, a retake): change `seedSalt` in `config.js`.
+- **Changing anything in `js/` or `css/`:** run `node tools/build-bundles.js`, push to GitHub, then **Physics C tools → Refresh site from GitHub** (otherwise the class version picks it up within 10 minutes).
 - **Due date:** set `dueDate` (ISO format, with offset). Late attempts are still accepted and flagged in the Attempts tab.
 - **Tolerance:** `tolerance` is a fraction (0.02 is 2%). One part can override it with `tol` (or `absTol`) in `problems.js`.
 - **Solutions:** `showSolution` is `'afterDone'` (once every part is right or out of tries), `'always'`, or `'never'`.
-- **A student is locked out or on a new device:** nothing to do. Signing in with the same email restores their progress from the Sheet. A student whose email isn't recognized needs a row in **Roster**.
+- **A student is on a new device:** nothing to do. Their progress and photo counts come back from the Sheet. A student who sees "not on this class list" needs a row in **Roster**, or is signed in to a personal Google account instead of their school one.
 - **Don't change a problem's `generate()` after students have started.** Their numbers are derived from it, so edits would change what they already worked on. Change the wording or solution freely. For new numbers, change `seedSalt` or add a new problem.
 
 ## Short-answer part types
@@ -132,12 +166,21 @@ TeX inside `\( … \)` must write "less than" as `\lt`, because a bare `<` is re
 - Grader: 43,348 checks. Students using the AP formula-sheet constants stay within 0.14% of the exact answer. Equivalent expressions are accepted in 19 hand-written forms. Each diagnosis, ranking edge case and multiple-choice option is checked.
 - Backend: the Apps Script code ran unmodified against an in-memory model of Sheets. The Students, Gradebook, Tries and Item analysis formulas were recalculated in LibreOffice and matched an independent tally of the raw logs.
 - Full page flow in a real browser against that backend: roster check, restore on a new device, offline queue and later upload, duplicate protection, and teacher preview. Expressions, rankings and choices reach the Sheet as readable text and are restored on a new device.
+- The class version as Apps Script serves it, in a real browser with a stand-in for `google.script.run`:
+  - signed in by Google account, and a typed email is ignored
+  - not-on-roster accounts are turned away
+  - photos by file, by camera (Chromium's test camera) and by phone through the QR link
+  - the solution stays locked until work is uploaded
+  - paste flags
+  - teacher preview only for the Sheet's owner
+  - the review page, including that a student can't call the teacher functions from their own page
 
-**Not tested:** a live deployment on Google's servers. The first real run is step 8 above, so do it yourself with one test student before class.
+**Not tested:** a live deployment on Google's servers, a real phone, or a real Chromebook camera. Step 6 of the setup is the first real run, so do it yourself before class.
 
 ## Known limits (read these)
 
 - **Answers ship to the browser.** Grading runs in the student's browser so it is instant and needs no server, which means a determined student can find the answers in the page source. That's fine for homework practice with diagnostic hints. It isn't fine for graded assessment. The fix, if you want one, is to grade in Apps Script instead: `engine.js` is plain JavaScript with no browser dependencies, so it can move there.
-- **Identity is an email.** Anyone who knows a classmate's email can sign in as them. For homework this is usually acceptable. The upgrade is Google sign-in, which the district's Google accounts make straightforward.
+- **Identity.** In the class version, Google signs students in, so they can't pose as each other. The GitHub demo (and any deployment set to "Anyone") falls back to a typed email, which can be spoofed.
 - **Public repo, public code.** Never put names, emails, grades, or the roster in the repository. The only student data lives in your Sheet, behind your Google account.
-- **Privacy rules.** Student records are education records, so check your district's policy on third-party web apps and on storing grades in a personal Google account before using this with real students.
+- **Privacy rules.** Student records, including photos of their work, are education records. They stay in your school Google account (Sheet and Drive). Check your district's policy before using this with real students.
+- **Camera inside Apps Script.** Apps Script shows pages inside a frame, and some setups block the camera there. If **Take a photo** says the camera isn't available, students can use **Choose a photo** (with the Chromebook camera app) or their phone.

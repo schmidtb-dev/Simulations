@@ -23,6 +23,11 @@ window.CONFIG = {
   tolerance: 0.02,         // 2% relative tolerance on every answer (a part can override it in problems.js)
   showSolution: 'afterDone', // 'afterDone' = once every part is correct or out of tries | 'always' | 'never'
 
+  // Photos of handwritten work, one or more per problem.
+  //   'required': the problem counts (in the Sheet's "Score counted" column) and its worked solution unlocks once work is uploaded
+  //   'optional': students can upload, nothing depends on it   |   'off': no upload panel
+  work: 'required',
+
   // Optional. ISO date-time in the school's time zone, e.g. '2027-01-15T23:59:00-05:00'.
   // Attempts after this are still accepted but are flagged "late" in the Sheet.
   dueDate: '',

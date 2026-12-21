@@ -1,0 +1,2563 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Review student work</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css">
+<style>/* Physics C E&M problem sets — lab-notebook look: graph paper, ink, two charge colors. */
+
+:root {
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --serif: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+
+  --paper: #e9eff6;
+  --grid: #d3dde9;
+  --sheet: #fbfcfe;
+  --sheet-2: #f2f5fa;
+  --ink: #0e1b33;
+  --muted: #55657f;
+  --rule: #c5d1e1;
+
+  --pos: #d9481f;  --pos-hi: #ff9a72; --pos-deep: #9a2c0f;
+  --neg: #2457d6;  --neg-hi: #86a9ff; --neg-deep: #17399a;
+  --ok: #0f7a4f;   --ok-bg: #e2f4eb;
+  --bad: #ad2a1f;  --bad-bg: #fbe9e6;
+  --warn: #8a5300; --warn-bg: #fdf1d9;
+  --focus: #2457d6;
+
+  --field: #5a7396; --field-hi: #1c3f8f;
+  --metal-a: #e9eef5; --metal-b: #b9c4d3; --metal-c: #8998ad; --metal-tint: #b9c4d3;
+
+  --r: 6px;
+  --shadow: 0 1px 0 rgba(14, 27, 51, .06), 0 10px 30px -18px rgba(14, 27, 51, .35);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0a1322; --grid: #14233b; --sheet: #0f1c31; --sheet-2: #13233b;
+    --ink: #e6edf8; --muted: #93a4bf; --rule: #24385a;
+    --pos: #ff7a4d; --pos-hi: #ffb094; --pos-deep: #ffb094;
+    --neg: #6d9bff; --neg-hi: #b3ccff; --neg-deep: #b3ccff;
+    --ok: #4fcb94; --ok-bg: #12332a; --bad: #ff8d80; --bad-bg: #3a1a19; --warn: #f1b45c; --warn-bg: #36280f;
+    --focus: #8db0ff;
+    --field: #7f97bd; --field-hi: #bcd0ff;
+    --metal-a: #3a4a63; --metal-b: #2b3a52; --metal-c: #1f2c42; --metal-tint: #3a4a63;
+    --shadow: 0 1px 0 rgba(0, 0, 0, .4), 0 12px 30px -18px rgba(0, 0, 0, .8);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0a1322; --grid: #14233b; --sheet: #0f1c31; --sheet-2: #13233b;
+  --ink: #e6edf8; --muted: #93a4bf; --rule: #24385a;
+  --pos: #ff7a4d; --pos-hi: #ffb094; --pos-deep: #ffb094;
+  --neg: #6d9bff; --neg-hi: #b3ccff; --neg-deep: #b3ccff;
+  --ok: #4fcb94; --ok-bg: #12332a; --bad: #ff8d80; --bad-bg: #3a1a19; --warn: #f1b45c; --warn-bg: #36280f;
+  --focus: #8db0ff;
+  --field: #7f97bd; --field-hi: #bcd0ff;
+  --metal-a: #3a4a63; --metal-b: #2b3a52; --metal-c: #1f2c42; --metal-tint: #3a4a63;
+  --shadow: 0 1px 0 rgba(0, 0, 0, .4), 0 12px 30px -18px rgba(0, 0, 0, .8);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100vh;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+  color: var(--ink); font: 400 16px/1.5 var(--sans);
+}
+[hidden] { display: none !important; }
+a { color: var(--neg); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
+button { font: inherit; color: inherit; }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- header ---------- */
+.topbar {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20;
+  background: var(--sheet); border-bottom: 1px solid var(--rule);
+  box-shadow: 0 1px 0 rgba(14, 27, 51, .04);
+}
+.topbar-in { display: flex; align-items: center; gap: 16px; max-width: 1280px; margin: 0 auto; padding: 10px 16px; }
+.brand { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.brand b { font: 600 16px/1.2 var(--serif); letter-spacing: .01em; }
+.brand span { font-size: 13px; color: var(--muted); }
+.brand b, .brand span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fig-hint { display: none; margin: 6px 26px 0; font-size: 13px; color: var(--muted); }
+.top-progress { flex: 1; min-width: 120px; max-width: 360px; margin-left: auto; }
+.top-progress .label { font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; margin-bottom: 4px; }
+.bar { height: 8px; border-radius: 4px; background: var(--sheet-2); box-shadow: inset 0 0 0 1px var(--rule); overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .5s ease; }
+.top-actions { display: flex; align-items: center; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 999px; background: var(--sheet); font-size: 13px; color: var(--muted); }
+.chip.sync-ok { color: var(--ok); } .chip.sync-pending { color: var(--warn); } .chip.sync-demo { color: var(--muted); }
+.chip .dotmark { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.icon-btn { display: inline-grid; place-items: center; min-width: 36px; height: 36px; padding: 0 10px; gap: 6px; border: 1px solid var(--rule); border-radius: var(--r); background: var(--sheet); cursor: pointer; font-size: 14px; }
+.icon-btn:hover { border-color: var(--ink); }
+.icon-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.icon-btn.has-label { grid-auto-flow: column; }
+
+/* ---------- sign-in ---------- */
+.signin { max-width: 1120px; margin: 0 auto; padding: 36px 16px 64px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 420px); gap: 36px; align-items: center; }
+.signin .hero { border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; box-shadow: var(--shadow); background: var(--sheet); }
+.signin h1 { font: 600 clamp(28px, 4vw, 40px)/1.12 var(--serif); margin: 0 0 12px; letter-spacing: -.01em; }
+.signin p.lede { font: 400 18px/1.6 var(--serif); color: var(--ink); margin: 0 0 22px; max-width: 34em; }
+.form { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 22px; box-shadow: var(--shadow); }
+.form label { display: block; font-weight: 500; font-size: 14px; margin: 0 0 6px; }
+.form .field { margin-bottom: 16px; }
+.form input[type=text], .form input[type=email] {
+  width: 100%; padding: 11px 12px; font: 400 16px var(--sans); color: var(--ink);
+  background: var(--sheet-2); border: 1px solid var(--rule); border-radius: var(--r);
+}
+.form input:hover { border-color: var(--muted); }
+.form .hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.form .error { color: var(--bad); background: var(--bad-bg); border-radius: var(--r); padding: 10px 12px; font-size: 14px; margin: 0 0 14px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; border-radius: var(--r); border: 1px solid var(--ink); background: var(--ink); color: var(--sheet); font-weight: 500; cursor: pointer; min-height: 42px; }
+.btn:hover { filter: brightness(1.15); }
+.btn:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+.btn.secondary { background: var(--sheet); color: var(--ink); border-color: var(--rule); }
+.btn.secondary:hover { border-color: var(--ink); filter: none; }
+.btn.small { padding: 6px 12px; min-height: 34px; font-size: 14px; }
+.btn.block { width: 100%; }
+
+/* ---------- layout ---------- */
+.shell { max-width: 1280px; margin: 0 auto; padding: 22px 16px 80px; display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 24px; align-items: start; }
+.rail { position: sticky; top: 76px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; }
+.rail h2 { margin: 0; padding: 14px 16px 10px; font: 600 15px/1.3 var(--serif); }
+.rail ol { list-style: none; margin: 0; padding: 0 0 6px; counter-reset: p; }
+.rail li button {
+  width: 100%; text-align: left; background: none; border: 0; border-left: 4px solid transparent; padding: 11px 14px 11px 12px; cursor: pointer;
+  display: grid; gap: 4px; border-top: 1px solid var(--rule);
+}
+.rail li button:hover { background: var(--sheet-2); }
+.rail li button[aria-current="true"] { border-left-color: var(--ink); background: var(--sheet-2); }
+.rail .p-title { font-weight: 500; font-size: 15px; line-height: 1.3; }
+.rail .p-topic { font-size: 12.5px; color: var(--muted); }
+.pips { display: flex; gap: 5px; margin-top: 2px; }
+.pips i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--muted); background: transparent; }
+.pips i.done { background: var(--ok); border-color: var(--ok); }
+.pips i.out { background: var(--muted); border-color: var(--muted); opacity: .6; }
+.pips i.some { border-color: var(--warn); }
+.rail-foot { padding: 12px 14px 14px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--muted); }
+
+/* ---------- problem sheet ---------- */
+.sheet { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; }
+.sheet-head { padding: 20px 26px 4px; }
+.sheet-head h2 { font: 600 clamp(24px, 3vw, 31px)/1.2 var(--serif); margin: 0 0 6px; letter-spacing: -.005em; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; color: var(--muted); font-size: 14px; }
+.diff { display: inline-flex; gap: 3px; align-items: center; }
+.diff i { width: 14px; height: 6px; border-radius: 2px; background: var(--rule); }
+.diff i.on { background: var(--ink); }
+.figure-wrap { margin: 16px 26px 4px; border: 1px solid var(--rule); border-radius: 8px; overflow-x: auto; background: var(--sheet); }
+.fig { display: block; width: 100%; min-width: 560px; height: auto; }
+.statement { padding: 14px 26px 6px; font: 400 18.5px/1.7 var(--serif); max-width: 46em; }
+.statement p { margin: 0 0 12px; }
+.statement .katex { font-size: 1.06em; }
+.parts { padding: 8px 26px 22px; }
+.parts h3 { font: 600 15px/1.3 var(--sans); margin: 14px 0 6px; color: var(--muted); }
+.part { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 0 10px; padding: 16px 0; border-top: 1px solid var(--rule); }
+.part-label { font: 600 18px/1.5 var(--serif); }
+.part-prompt { font: 400 17.5px/1.65 var(--serif); max-width: 44em; }
+.answer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0 0; }
+.answer-input {
+  width: 190px; padding: 9px 12px; font: 500 17px var(--sans); font-variant-numeric: tabular-nums; color: var(--ink);
+  background: var(--sheet-2); border: 1.5px solid var(--muted); border-radius: var(--r);
+}
+.answer-input:hover { border-color: var(--ink); }
+.answer-input:disabled { opacity: 1; background: transparent; border-color: var(--rule); color: var(--ink); }
+.part.is-correct .answer-input { border-color: var(--ok); background: var(--ok-bg); }
+.part.is-wrong .answer-input { border-color: var(--bad); }
+.unit { min-width: 4.5em; font-size: 17px; }
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
+.status svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.is-correct .status { color: var(--ok); } .is-wrong .status { color: var(--bad); } .is-out .status { color: var(--muted); }
+.fb { margin: 10px 0 0; padding: 10px 12px; border-radius: var(--r); font-size: 15px; line-height: 1.5; max-width: 44em; }
+.fb:empty { display: none; }
+.fb.wrong { background: var(--bad-bg); color: var(--bad); }
+.fb.ok { background: var(--ok-bg); color: var(--ok); }
+.fb.info { background: var(--warn-bg); color: var(--warn); }
+.fb .katex { font-size: 1em; }
+.answer-input.expr { width: min(100%, 24em); }
+.answer-input.rank { width: min(100%, 14em); letter-spacing: .04em; }
+.expr-preview { margin: 8px 0 0; min-height: 1.6em; font-size: 18px; line-height: 1.4; overflow-x: auto; max-width: 100%; }
+.expr-preview:empty { min-height: 0; margin: 0; }
+.expr-preview .lbl { font: 400 13px var(--sans); color: var(--muted); margin-right: 8px; }
+.expr-preview.bad { font: 400 14px/1.45 var(--sans); color: var(--muted); }
+.expr-help { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); max-width: 44em; line-height: 1.5; }
+.expr-help b { font-weight: 600; color: var(--ink); }
+.choices { border: 0; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; max-width: 40em; min-width: 0; }
+.choice { display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; border: 1px solid var(--rule); border-radius: var(--r); background: var(--sheet); cursor: pointer; font-size: 16px; line-height: 1.45; }
+.choice input { margin: 3px 0 0; width: 17px; height: 17px; flex: none; accent-color: var(--ink); }
+.choice:hover { border-color: var(--ink); }
+.choice:has(input:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.choice:has(input:disabled) { cursor: default; }
+.choice.picked-wrong { border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); background: var(--bad-bg); }
+.choice.picked-right { border-color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); background: var(--ok-bg); }
+.part[data-type="choice"] .answer-row { margin-top: 10px; }
+.key { margin: 8px 0 0; font-size: 13.5px; color: var(--warn); background: var(--warn-bg); padding: 4px 8px; border-radius: 4px; display: inline-block; }
+
+.sheet-foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 14px 26px 20px; border-top: 1px solid var(--rule); background: var(--sheet-2); }
+.sheet-foot .grp { display: flex; gap: 8px; flex-wrap: wrap; }
+.solution { padding: 6px 26px 24px; border-top: 1px solid var(--rule); background: var(--sheet-2); font: 400 17px/1.7 var(--serif); }
+.solution h3 { font: 600 17px var(--sans); margin: 14px 0 6px; }
+.solution p { margin: 0 0 10px; max-width: 46em; }
+.solution .katex-display { margin: .7em 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.solution .figure-wrap { margin: 12px 0; }
+
+.banner { margin: 0 0 16px; padding: 10px 14px; border-radius: var(--r); background: var(--warn-bg); color: var(--warn); font-size: 14.5px; }
+
+dialog { border: 1px solid var(--rule); border-radius: 10px; padding: 0; background: var(--sheet); color: var(--ink); max-width: min(560px, calc(100vw - 32px)); box-shadow: 0 30px 80px -20px rgba(0,0,0,.5); }
+dialog::backdrop { background: rgba(8, 16, 32, .55); }
+dialog .d-in { padding: 20px 22px 18px; }
+dialog h2 { font: 600 20px var(--serif); margin: 0 0 12px; }
+dialog table { border-collapse: collapse; width: 100%; font-size: 15px; }
+dialog td { padding: 6px 0; border-top: 1px solid var(--rule); } dialog td:last-child { text-align: right; }
+dialog ul { padding-left: 20px; margin: 12px 0 0; font-size: 14.5px; color: var(--muted); }
+dialog .row { display: flex; justify-content: flex-end; margin-top: 14px; }
+
+/* ---------- figures ---------- */
+.fg-paper { fill: var(--sheet); }
+.fg-gridline { stroke: var(--grid); stroke-width: 1; fill: none; opacity: .75; }
+.fg-txt { fill: var(--ink); font: 500 16px var(--sans); paint-order: stroke; stroke: var(--sheet); stroke-width: 5px; stroke-linejoin: round; }
+.fg-txt.sm { font-size: 13.5px; } .fg-txt.lg { font-size: 21px; } .fg-txt.bold { font-weight: 600; } .fg-txt.muted { fill: var(--muted); font-weight: 400; }
+.fig .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
+.fig .sub { font-size: 72%; font-family: var(--serif); }
+.fg-ink { stroke: var(--ink); fill: none; stroke-width: 1.2; } .fg-ink-fill { fill: var(--ink); }
+.fg-axis { stroke: var(--ink); stroke-width: 1.4; fill: none; }
+.fg-axis.faint { opacity: .4; stroke-dasharray: 2 5; }
+.fg-dim { stroke: var(--ink); stroke-width: 1.1; fill: none; }
+.fg-ext { stroke: var(--muted); stroke-width: 1; fill: none; } .fg-ext.dash { stroke-dasharray: 4 4; }
+.fg-ray { stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 5 4; fill: none; }
+.fg-vec { stroke: var(--ink); stroke-width: 2.2; fill: none; }
+.fg-fl { stroke: var(--field); stroke-width: 1.5; fill: none; opacity: .9; }
+.fg-flow { stroke: var(--field-hi); stroke-width: 2.8; fill: none; stroke-linecap: round; stroke-dasharray: 1 24; animation: flow 2s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -25; } }
+@media (prefers-reduced-motion: reduce) { .fg-flow { animation: none; display: none; } .bar > i { transition: none; } }
+.fg-arrow { fill: var(--field-hi); }
+.fg-charge.is-pos { stroke: var(--pos-deep); stroke-width: 1.5; } .fg-charge.is-neg { stroke: var(--neg-deep); stroke-width: 1.5; }
+.stop-pos-hi { stop-color: var(--pos-hi); } .stop-pos-lo { stop-color: var(--pos); }
+.stop-neg-hi { stop-color: var(--neg-hi); } .stop-neg-lo { stop-color: var(--neg); }
+.stop-metal-a { stop-color: var(--metal-a); } .stop-metal-b { stop-color: var(--metal-b); } .stop-metal-c { stop-color: var(--metal-c); }
+.rod-pos { stop-color: var(--pos); } .rod-neg { stop-color: var(--neg); }
+.fg-glyph { stroke: #fff; stroke-width: 2.8; stroke-linecap: round; fill: none; }
+.fg-point { fill: var(--ink); stroke: var(--sheet); stroke-width: 2.5; }
+.fg-pm { fill: none; stroke-width: 1.6; stroke-linecap: round; } .fg-pm.is-pos { stroke: var(--pos); } .fg-pm.is-neg { stroke: var(--neg); }
+.fg-rod { stroke: var(--ink); stroke-width: 1.3; }
+.fg-slice { fill: var(--ink); opacity: .9; }
+.fg-fn { stroke: var(--ink); stroke-width: 2.4; fill: none; stroke-linejoin: round; }
+.fg-gauss { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 7 5; }
+.fg-sphere { stroke-width: 1.6; } .fg-sphere.pos { stroke: var(--pos); } .fg-sphere.neg { stroke: var(--neg); }
+.fg-shell { stroke: var(--ink); stroke-width: 1.2; }
+.fg-core { stroke-width: 1.6; } .fg-core.pos { fill: color-mix(in srgb, var(--pos) 16%, var(--sheet)); stroke: var(--pos); } .fg-core.neg { fill: color-mix(in srgb, var(--neg) 16%, var(--sheet)); stroke: var(--neg); }
+.fg-core.cap { fill: color-mix(in srgb, var(--sheet) 60%, transparent); }
+.fg-hollow { fill: var(--sheet-2); stroke: var(--ink); stroke-width: 1.2; }
+.fg-disk { stroke: var(--ink); stroke-width: 1.5; opacity: .96; }
+.fg-arcband { fill: none; stroke-width: 15; stroke-linecap: round; } .fg-arcband.pos { stroke: color-mix(in srgb, var(--pos) 22%, var(--sheet)); } .fg-arcband.neg { stroke: color-mix(in srgb, var(--neg) 22%, var(--sheet)); }
+.fg-arcline { fill: none; stroke-width: 1.4; stroke-linecap: round; } .fg-arcline.pos { stroke: var(--pos); } .fg-arcline.neg { stroke: var(--neg); }
+.fg-arcpiece { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: butt; }
+.fg-ring { fill: color-mix(in srgb, var(--neg) 22%, transparent); stroke: var(--neg); stroke-width: 1.6; }
+.fg-tickgrid { stroke: var(--grid); stroke-width: 1; } .fg-tickgrid.zero { stroke: var(--muted); stroke-width: 1.2; }
+.fg-region { fill: var(--metal-tint); opacity: .45; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 900px) {
+  .shell { grid-template-columns: minmax(0, 1fr); padding-top: 14px; }
+  .rail { position: static; min-width: 0; }
+  .rail ol { display: flex; overflow-x: auto; padding-bottom: 0; }
+  .rail li { flex: 0 0 210px; }
+  .rail li button { border-top: 0; border-left: 0; border-bottom: 4px solid transparent; height: 100%; }
+  .rail li button[aria-current="true"] { border-bottom-color: var(--ink); }
+  .rail-foot { display: none; }
+  .signin { grid-template-columns: minmax(0, 1fr); padding-top: 18px; gap: 22px; }
+  .signin .hero { order: 2; overflow-x: auto; }
+  .top-progress { display: none; }
+  .topbar-in { gap: 10px; }
+  .top-actions { margin-left: auto; }
+}
+@media (max-width: 560px) {
+  .sheet-head, .statement, .parts, .sheet-foot, .solution { padding-left: 16px; padding-right: 16px; }
+  .figure-wrap { margin-left: 16px; margin-right: 16px; }
+  .part { grid-template-columns: 26px minmax(0, 1fr); gap: 0 6px; }
+  .answer-input { width: 150px; }
+  .answer-input.expr, .answer-input.rank { width: 100%; }
+  .chip .txt, .icon-btn .txt { display: none; }
+  .fig-hint { display: block; margin-left: 16px; margin-right: 16px; }
+  .brand b { font-size: 15px; }
+  .btn.has-hide-sm .t { display: none; }
+}
+@media print { .topbar, .rail, .sheet-foot, .btn { display: none !important; } body { background: #fff; } .shell { display: block; } }
+
+dialog p { margin: 0 0 14px; line-height: 1.5; }
+dialog .row { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+.keytoggle { display: flex; align-items: center; gap: 8px; margin: 4px 0 14px; font-size: 15px; cursor: pointer; }
+.keytoggle input { width: 18px; height: 18px; accent-color: var(--cobalt, #1f4fd8); }
+
+/* ---------- photos of work ---------- */
+.work { margin: 4px 26px 22px; padding: 16px 18px 14px; border: 1px dashed var(--rule); border-radius: 10px; background: var(--sheet-2); }
+.work-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.work h3 { font: 600 17px var(--serif); margin: 0; }
+.work-state { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
+.work-state svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; }
+.work-state.done { color: var(--ok); font-weight: 600; }
+.work-lede { margin: 6px 0 10px; font-size: 15px; line-height: 1.5; color: var(--muted); max-width: 46em; }
+.work-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.work-actions .btn { display: inline-flex; align-items: center; gap: 7px; }
+.work-actions svg, .wmark svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.work-thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
+.work-thumbs:not(:empty) { margin: 0 0 10px; }
+.work-thumbs img { height: 84px; width: auto; border: 1px solid var(--rule); border-radius: 6px; background: #fff; }
+.work-msg { margin: 8px 0 0; min-height: 1.3em; font-size: 14.5px; color: var(--muted); }
+.work-msg.ok { color: var(--ok); } .work-msg.bad { color: var(--bad); }
+.wmark { display: inline-flex; margin-left: 6px; color: var(--muted); opacity: .55; }
+.wmark svg { width: 14px; height: 14px; }
+.wmark.done { color: var(--ok); opacity: 1; }
+.solnote { align-self: center; font-size: 13.5px; color: var(--muted); max-width: 26em; }
+.loading { padding: 40px 20px; text-align: center; color: var(--muted); font-size: 16px; }
+dialog.camd { max-width: min(760px, calc(100vw - 32px)); width: 760px; }
+.cam-stage { background: #000; border-radius: 8px; overflow: hidden; aspect-ratio: 4 / 3; display: grid; place-items: center; }
+.cam-stage video, .cam-stage img { width: 100%; height: 100%; object-fit: contain; }
+dialog.phd { max-width: min(600px, calc(100vw - 32px)); }
+.ph-body { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+.ph-body ol { flex: 1 1 220px; margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.5; }
+.ph-body li + li { margin-top: 6px; }
+.qr { width: 200px; height: 200px; flex: none; background: #fff; border-radius: 8px; padding: 4px; box-sizing: border-box; display: grid; place-items: center; }
+.qr svg { width: 100%; height: 100%; }
+.qr svg rect[fill="white"], .qr svg rect[fill="#ffffff"] { fill: #fff; }
+.ph-link { word-break: break-all; font-size: 12.5px; margin-top: 10px; }
+@media (max-width: 720px) { .work { margin: 4px 16px 18px; } }
+</style><style>/* Review page, shown in a dialog inside the Sheet. Uses the tokens from styles.css. */
+body { background: var(--sheet); }
+#review { font: 400 14.5px/1.45 var(--sans); color: var(--ink); padding: 12px 16px 16px; }
+.r-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; border-bottom: 1px solid var(--rule); padding-bottom: 10px; }
+.r-top h1 { font: 600 20px var(--serif); margin: 0; }
+.r-top p { margin: 2px 0 0; }
+.muted { color: var(--muted); } .small { font-size: 13px; } .good { color: var(--ok); font-weight: 600; } .bad { color: var(--bad); }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.filters .btn[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
+.filters .n:empty { display: none; }
+.filters .n { font-weight: 600; margin-left: 4px; }
+.r-main { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 16px; margin-top: 12px; align-items: start; }
+.grid { max-height: 680px; overflow: auto; }
+.grid table { border-collapse: collapse; }
+.grid th { font-weight: 600; font-size: 12.5px; color: var(--muted); padding: 2px 3px; text-align: center; position: sticky; top: 0; background: var(--sheet); }
+.grid th.nm { text-align: left; max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-weight: 500; font-size: 13.5px; padding-right: 8px; position: static; }
+.grid thead th.nm { position: sticky; }
+.grid td { padding: 2px; }
+.cell { position: relative; width: 38px; height: 28px; border-radius: 5px; border: 1px solid var(--rule); background: transparent; font: 500 11.5px var(--sans); color: var(--ink); cursor: pointer; padding: 0; display: inline-block; vertical-align: middle; }
+.cell.st-none { color: var(--muted); }
+.cell.st-new { background: color-mix(in srgb, var(--neg) 22%, var(--sheet)); border-color: var(--neg); }
+.cell.st-ok { background: var(--ok-bg); border-color: var(--ok); }
+.cell.st-follow { background: var(--warn-bg); border-color: var(--warn); }
+.cell.st-missing { background: transparent; border: 1.5px dashed var(--bad); }
+.cell.dim { opacity: .25; }
+.cell.on { outline: 2.5px solid var(--ink); outline-offset: 1px; }
+.flagdot { position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--bad); border: 1.5px solid var(--sheet); display: inline-block; }
+.legend { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.legend .cell { width: 18px; height: 14px; cursor: default; }
+.legend .flagdot { position: static; }
+.detail { min-width: 0; border-left: 1px solid var(--rule); padding-left: 16px; max-height: 690px; overflow: auto; }
+.empty { padding: 40px 10px; color: var(--muted); }
+.d-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.d-head h2 { font: 600 19px var(--serif); margin: 0; }
+.d-head p { margin: 2px 0 0; }
+.nav { display: flex; gap: 6px; }
+.d-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 10px; }
+.photo { min-height: 260px; background: var(--sheet-2); border: 1px solid var(--rule); border-radius: 8px; display: grid; place-items: center; overflow: hidden; }
+.photo img { display: block; max-width: 100%; height: auto; background: #fff; }
+.pager { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.pager .btn[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
+.mark { margin-top: 10px; }
+.mark label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.mark textarea { width: 100%; box-sizing: border-box; font: inherit; border: 1px solid var(--rule); border-radius: 6px; padding: 6px 8px; background: var(--sheet); color: var(--ink); }
+.mark .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.flags { background: var(--bad-bg); border: 1px solid color-mix(in srgb, var(--bad) 40%, transparent); border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; }
+.flags ul { margin: 4px 0 0; padding-left: 18px; }
+.info-col h3 { font: 600 15px var(--serif); margin: 12px 0 6px; }
+.stmt { font: 400 14.5px/1.6 var(--serif); }
+.stmt p { margin: 0 0 8px; }
+.figbox { border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.figbox svg.fig { min-width: 0; width: 100%; height: auto; }
+table.ans { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+table.ans th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12.5px; border-bottom: 1px solid var(--rule); padding: 4px 6px; }
+table.ans td { border-bottom: 1px solid var(--rule); padding: 5px 6px; vertical-align: top; }
+.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; word-break: break-word; }
+</style></head><body><!-- built 2026-12-21T23:50:51.651Z by tools/build-bundles.js -->
+<div id="review"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/contrib/auto-render.min.js"></script>
+<script>/* config.js — the only file you normally need to edit.
+ *
+ * Nothing in here is secret: this file is served publicly with the site.
+ * Do NOT put student names, emails, or rosters in this repository. The roster lives in the Google Sheet.
+ */
+window.CONFIG = {
+  courseTitle: 'AP Physics C: Electricity and Magnetism',
+  assignmentId: 'u8-ps1',                               // appears in the Sheet, so keep it short and stable
+  assignmentTitle: 'Unit 8 problem set',
+  unitSubtitle: 'Electric charges, fields, and Gauss’s law',
+
+  // Paste the Web app URL from Apps Script here (see README, step 3).
+  // Leave empty to run in demo mode: everything works, but nothing is reported to a Sheet.
+  sheetsUrl: '',
+  // Optional shared secret. Must match TOKEN in the Apps Script project properties. It deters casual
+  // spam; it is not strong security, because anyone can read this file.
+  token: '',
+
+  // Changing the salt gives every student a new set of numbers (e.g. next school year).
+  seedSalt: 'u8-2026',
+
+  maxAttempts: 5,          // tries per part before it locks
+  tolerance: 0.02,         // 2% relative tolerance on every answer (a part can override it in problems.js)
+  showSolution: 'afterDone', // 'afterDone' = once every part is correct or out of tries | 'always' | 'never'
+
+  // Photos of handwritten work, one or more per problem.
+  //   'required': the problem counts (in the Sheet's "Score counted" column) and its worked solution unlocks once work is uploaded
+  //   'optional': students can upload, nothing depends on it   |   'off': no upload panel
+  work: 'required',
+
+  // Optional. ISO date-time in the school's time zone, e.g. '2027-01-15T23:59:00-05:00'.
+  // Attempts after this are still accepted but are flagged "late" in the Sheet.
+  dueDate: '',
+
+  // Which problems appear, and in what order. Leave null to show all of them.
+  problems: null
+};
+
+;
+/* engine.js — seeded randomness, number parsing, and grading.
+ * Pure JavaScript with no DOM access, so the same file runs in the browser,
+ * in Node (tests), and could later run inside Apps Script for server-side grading.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Engine = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  /* ---------- Physical constants (SI) ---------- */
+  var CONST = {
+    EPS0: 8.8541878128e-12,        // C^2 / (N m^2)
+    K: 8.9875517923e9,             // N m^2 / C^2  (= 1 / 4 pi eps0)
+    E: 1.602176634e-19,            // C
+    ME: 9.1093837015e-31,          // kg
+    MP: 1.67262192369e-27          // kg
+  };
+
+  /* ---------- Seeded RNG (cyrb128 hash -> sfc32) ---------- */
+  function cyrb128(str) {
+    var h1 = 1779033703, h2 = 3144134277, h3 = 1013904242, h4 = 2773480762;
+    for (var i = 0, k; i < str.length; i++) {
+      k = str.charCodeAt(i);
+      h1 = h2 ^ Math.imul(h1 ^ k, 597399067);
+      h2 = h3 ^ Math.imul(h2 ^ k, 2869860233);
+      h3 = h4 ^ Math.imul(h3 ^ k, 951274213);
+      h4 = h1 ^ Math.imul(h4 ^ k, 2716044179);
+    }
+    h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067);
+    h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233);
+    h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213);
+    h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179);
+    return [(h1 ^ h2 ^ h3 ^ h4) >>> 0, (h2 ^ h1) >>> 0, (h3 ^ h1) >>> 0, (h4 ^ h1) >>> 0];
+  }
+
+  function sfc32(a, b, c, d) {
+    return function () {
+      a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+      var t = (a + b) | 0;
+      a = b ^ (b >>> 9);
+      b = (c + (c << 3)) | 0;
+      c = (c << 21) | (c >>> 11);
+      d = (d + 1) | 0;
+      t = (t + d) | 0;
+      c = (c + t) | 0;
+      return (t >>> 0) / 4294967296;
+    };
+  }
+
+  function decimalsOf(step) {
+    var s = String(step);
+    if (s.indexOf('e-') > -1) return parseInt(s.split('e-')[1], 10);
+    var i = s.indexOf('.');
+    return i < 0 ? 0 : s.length - i - 1;
+  }
+
+  /** Make a reproducible random generator from any string seed. */
+  function makeRng(seed) {
+    var h = cyrb128(String(seed));
+    var next = sfc32(h[0], h[1], h[2], h[3]);
+    for (var i = 0; i < 12; i++) next(); // warm up
+    var rng = {
+      next: next,
+      /** continuous uniform in [a, b) */
+      range: function (a, b) { return a + (b - a) * next(); },
+      /** integer in [a, b] inclusive */
+      int: function (a, b) { return a + Math.floor(next() * (b - a + 1)); },
+      /** value on a grid: min, min+step, ..., max (keeps numbers "clean", e.g. 4.5 uC) */
+      step: function (min, max, step) {
+        var n = Math.round((max - min) / step);
+        var v = min + step * rng.int(0, n);
+        return +v.toFixed(decimalsOf(step) + 1);
+      },
+      pick: function (arr) { return arr[Math.floor(next() * arr.length)]; },
+      sign: function () { return next() < 0.5 ? -1 : 1; },
+      shuffle: function (arr) {
+        var a = arr.slice();
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(next() * (i + 1));
+          var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+    };
+    return rng;
+  }
+
+  /** One student, one problem -> one reproducible seed. */
+  function seedFor(studentKey, problemId, salt) {
+    return [String(studentKey).trim().toLowerCase(), problemId, salt || ''].join('|');
+  }
+
+  /* ---------- Parsing what a student types ---------- */
+  /** Returns a number, or NaN. Accepts 3.2e-6, 3.2x10^-6, 3.2 × 10^(-6), -4.5, .5, 1,234.5 */
+  function parseNumber(raw) {
+    if (raw === null || raw === undefined) return NaN;
+    var s = String(raw).trim();
+    if (!s) return NaN;
+    s = s.replace(/[−–—]/g, '-')       // unicode minus / dashes
+         .replace(/[·⋅×]/g, 'x')       // dot / times
+         .replace(/⁻/g, '-')                     // superscript minus
+         .replace(/[⁰¹²³⁴-⁹]/g, function (c) {
+           return '0123456789'['⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)];
+         });
+    if (/^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
+    // a x 10^b  (also "a*10^b", "a 10^b", "a x 10**b")
+    var m = s.match(/^([+-]?(?:\d+\.?\d*|\.\d+))\s*(?:[xX*]\s*)?10\s*(?:\^|\*\*)?\s*\(?\s*([+-]?\d+)\s*\)?$/);
+    if (m && /[xX*]|10\s*(\^|\*\*)/.test(s)) return parseFloat(m[1]) * Math.pow(10, parseInt(m[2], 10));
+    if (/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s)) return parseFloat(s);
+    return NaN;
+  }
+
+  /* ---------- Grading ---------- */
+  var DEFAULTS = { tolerance: 0.02 };
+
+  function close(a, b, tol, absTol) {
+    var d = Math.abs(a - b);
+    return d <= Math.max(Math.abs(b) * tol, absTol || 0);
+  }
+
+  /**
+   * Grade one part.
+   * part.answer(params) returns the SI answer; part.scale converts SI -> the unit shown in the box.
+   * Optional: part.tol (relative), part.absTol (in box units), part.traps(params) -> [{value, msg}] (SI values)
+   * Returns { status: 'correct' | 'wrong' | 'invalid', msg, value, expected }
+   */
+  function gradeNumeric(part, params, raw, opts) {
+    opts = opts || {};
+    var tol = part.tol != null ? part.tol : (opts.tolerance != null ? opts.tolerance : DEFAULTS.tolerance);
+    var scale = part.scale || 1;
+    var v = parseNumber(raw);
+    var expSI = part.answer(params);
+    var expected = expSI / scale;
+    if (!isFinite(v)) {
+      return { status: 'invalid', value: NaN, expected: expected,
+        msg: 'Enter a number only. Scientific notation such as 3.2e-6 or 3.2x10^-6 is fine; the unit is printed next to the box.' };
+    }
+    var absTol = part.absTol || 0;
+    if (close(v, expected, tol, absTol)) {
+      return { status: 'correct', value: v, expected: expected, msg: 'Correct.' };
+    }
+
+    // 1. problem-specific common mistakes
+    var traps = part.traps ? part.traps(params) : [];
+    for (var i = 0; i < traps.length; i++) {
+      var tv = traps[i].value / scale;
+      if (isFinite(tv) && close(v, tv, Math.max(tol, 0.02), absTol)) {
+        return { status: 'wrong', value: v, expected: expected, msg: traps[i].msg };
+      }
+    }
+
+    // 2. generic diagnostics (never reveal the number itself)
+    if (expected !== 0 && close(v, -expected, tol, absTol) && !part.signless) {
+      return { status: 'wrong', value: v, expected: expected,
+        msg: 'The size is right but the sign is not. Recheck your direction or sign convention.' };
+    }
+    if (scale !== 1 && close(v, expSI, tol, absTol)) {
+      return { status: 'wrong', value: v, expected: expected,
+        msg: 'It looks like you answered in base SI units. This box expects the unit shown beside it, so convert before entering.' };
+    }
+    var ratio = Math.abs(v / expected);
+    for (var p = 1; p <= 9; p++) {
+      if (close(ratio, Math.pow(10, p), 0.03) || close(ratio, Math.pow(10, -p), 0.03)) {
+        return { status: 'wrong', value: v, expected: expected,
+          msg: 'Your answer is off by a power of ten. Check unit prefixes (c, m, µ, n) and any exponent you entered.' };
+      }
+    }
+    if (close(ratio, 2, 0.02) || close(ratio, 0.5, 0.02)) {
+      return { status: 'wrong', value: v, expected: expected, msg: 'Off by a factor of 2. Check how you handled a radius or diameter, or a symmetry argument.' };
+    }
+    if (close(ratio, Math.PI, 0.02) || close(ratio, 1 / Math.PI, 0.02) ||
+        close(ratio, 4 * Math.PI, 0.02) || close(ratio, 1 / (4 * Math.PI), 0.02) ||
+        close(ratio, 2 * Math.PI, 0.02) || close(ratio, 1 / (2 * Math.PI), 0.02)) {
+      return { status: 'wrong', value: v, expected: expected, msg: 'Off by a factor of π, 2π, or 4π. Check whether you used k or ε₀, and the symmetry of your Gaussian surface or integral.' };
+    }
+    if (close(v, expected, 0.1, absTol)) {
+      return { status: 'wrong', value: v, expected: expected,
+        msg: 'Close. Your approach is probably right, but rounding or a constant is pulling you outside the tolerance. Carry extra digits until the last step.' };
+    }
+    return { status: 'wrong', value: v, expected: expected, msg: 'Not yet. Recheck your setup before the arithmetic.' };
+  }
+
+
+  /* =====================================================================
+   * Symbolic answers ("in terms of Q, a, r and ε₀")
+   * A small, safe parser (no eval). Two expressions are judged equal if they
+   * agree at many random values of the variables.
+   * ===================================================================== */
+  var FUNCS = { sqrt: Math.sqrt, ln: Math.log, log: function (x) { return Math.log(x) / Math.LN10; }, exp: Math.exp,
+    sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan, abs: Math.abs };
+  var FUNC_ALIASES = { arcsin: 'asin', arccos: 'acos', arctan: 'atan' };
+  var VAR_TEX = { eps0: '\\varepsilon_0', pi: '\\pi', lambda: '\\lambda', rho0: '\\rho_0', rho: '\\rho', sigma: '\\sigma',
+    theta: '\\theta', theta0: '\\theta_0', alpha: '\\alpha', mu0: '\\mu_0', omega: '\\omega' };
+  var VAR_NICE = { eps0: 'ε₀', pi: 'π', lambda: 'λ', rho0: 'ρ₀', rho: 'ρ', sigma: 'σ', theta: 'θ', theta0: 'θ₀', alpha: 'α', mu0: 'μ₀', omega: 'ω' };
+  var VAR_TYPE = { eps0: 'eps0', pi: 'pi', lambda: 'lambda', rho0: 'rho0', sigma: 'sigma', theta: 'theta', theta0: 'theta0', alpha: 'alpha', mu0: 'mu0' };
+  function varTeX(n) { return VAR_TEX[n] || n.replace(/^([A-Za-z]+)(\d+)$/, '$1_{$2}'); }
+  function varNice(n) { return VAR_NICE[n] || n; }
+  /** How to type a variable, for the help line under the box. */
+  function varTyped(n) { return VAR_TYPE[n] || n; }
+
+  /** Turn what a student typed into plain ASCII the tokenizer understands. */
+  function normalizeExpr(raw) {
+    var SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹', SUB = '₀₁₂₃₄₅₆₇₈₉';
+    var s = String(raw == null ? '' : raw);
+    s = s.replace(/[−–—]/g, '-').replace(/[·⋅×∙]/g, '*').replace(/÷/g, '/')
+         .replace(/\*\*/g, '^').replace(/[\[{]/g, '(').replace(/[\]}]/g, ')')
+         .replace(/[εϵ]\s*[₀0o]/g, 'eps0').replace(/[εϵ]/g, 'eps').replace(/π/g, 'pi').replace(/λ/g, 'lambda')
+         .replace(/ρ/g, 'rho').replace(/σ/g, 'sigma').replace(/θ/g, 'theta').replace(/α/g, 'alpha').replace(/[µμ]/g, 'mu').replace(/ω/g, 'omega')
+         .replace(/√/g, 'sqrt');
+    s = s.replace(/[\u2080-\u2089]/g, function (c) { return String(SUB.indexOf(c)); });
+    s = s.replace(/\u207b?[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+/g, function (m) {
+      var neg = m.charAt(0) === '⁻', d = (neg ? m.slice(1) : m).split('').map(function (c) { return SUP.indexOf(c); }).join('');
+      return '^' + (neg ? '(-' + d + ')' : d);
+    });
+    s = s.replace(/([A-Za-z])_\(([A-Za-z0-9]+)\)/g, '$1$2').replace(/([A-Za-z])_([A-Za-z0-9]+)/g, '$1$2');   // eps_0, rho_(0), r_1
+    return s.trim();
+  }
+
+  /** Names a student may type for a part, longest first, mapped to the canonical variable. */
+  function nameTable(vars) {
+    var t = {}; vars.forEach(function (v) { t[v] = v; });
+    t.pi = 'pi';
+    if (vars.indexOf('eps0') >= 0) {
+      ['epsilon0', 'epsilono', 'epsilonnaught', 'epsnaught', 'epso', 'eps', 'epsilon', 'e0'].forEach(function (a) { if (!t[a] && vars.indexOf(a) < 0) t[a] = 'eps0'; });
+      if (vars.indexOf('k') < 0) t.k = 'k';
+    }
+    if (vars.indexOf('rho0') >= 0) ['rhoo', 'rhonaught'].forEach(function (a) { t[a] = 'rho0'; });
+    Object.keys(FUNCS).forEach(function (f) { t[f] = '#' + f; });
+    Object.keys(FUNC_ALIASES).forEach(function (f) { t[f] = '#' + FUNC_ALIASES[f]; });
+    return t;
+  }
+
+  function ExprError(msg) { this.msg = msg; }
+
+  function tokenize(s, vars) {
+    var table = nameTable(vars), names = Object.keys(table).sort(function (a, b) { return b.length - a.length; });
+    var eIsVar = vars.indexOf('e') >= 0, toks = [], i = 0;
+    if (s.indexOf('=') >= 0) throw new ExprError('Enter only the expression, without “E =” or anything else in front of it.');
+    while (i < s.length) {
+      var ch = s.charAt(i);
+      if (/\s/.test(ch)) { i++; continue; }
+      if (/[0-9.]/.test(ch)) {
+        var m = s.slice(i).match(eIsVar ? /^(\d+\.?\d*|\.\d+)/ : /^(\d+\.?\d*|\.\d+)([eE][+-]?\d+(?![A-Za-z0-9]))?/);
+        if (!m) throw new ExprError('I could not read the number near “' + s.slice(i, i + 6) + '”.');
+        toks.push({ t: 'num', v: parseFloat(m[0]), s: m[0] }); i += m[0].length; continue;
+      }
+      if (/[A-Za-z]/.test(ch)) {
+        var run = s.slice(i).match(/^[A-Za-z][A-Za-z0-9]*/)[0], j = 0;
+        while (j < run.length) {
+          var rest = run.slice(j), hit = null;
+          for (var k = 0; k < names.length; k++) { if (rest.indexOf(names[k]) === 0) { hit = names[k]; break; } }
+          if (!hit && rest.length) {                    // a lone letter in the wrong case: Q for q, when that is unambiguous
+            var c0 = rest.charAt(0), other = c0 === c0.toUpperCase() ? c0.toLowerCase() : c0.toUpperCase();
+            if (table[other] && !table[c0] && /[A-Za-z]/.test(c0)) hit = c0, table[c0] = table[other];
+          }
+          if (!hit) {
+            var bad = rest.match(/^[A-Za-z]+/);
+            throw new ExprError('“' + (bad ? bad[0] : rest) + '” is not one of the symbols for this part. ' + symbolHelp(vars));
+          }
+          var target = table[hit];
+          j += hit.length;
+          if (target.charAt(0) !== '#' && /^[0-9]/.test(run.slice(j))) {
+            throw new ExprError('Write powers with ^, for example ' + hit + '^' + run.slice(j).match(/^[0-9]+/)[0] + '. If you meant multiplication, put a * or a space between them.');
+          }
+          toks.push(target.charAt(0) === '#' ? { t: 'fn', n: target.slice(1), s: hit } : { t: 'id', n: target, s: hit });
+        }
+        i += run.length; continue;
+      }
+      if ('+-*/^()'.indexOf(ch) >= 0) { toks.push({ t: ch === '(' || ch === ')' ? ch : 'op', v: ch }); i++; continue; }
+      if (ch === ',') throw new ExprError('Leave out commas. Use * or a space between factors.');
+      if (ch === '=') throw new ExprError('Enter only the expression, without “E =” in front.');
+      throw new ExprError('The character “' + ch.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '” is not allowed here.');
+    }
+    if (!toks.length) throw new ExprError('Enter an expression.');
+    return toks;
+  }
+
+  /** Recursive-descent parser. tight=true makes implied multiplication bind before * and / (a/bc = a/(bc)). */
+  function parseTokens(toks, tight) {
+    var i = 0;
+    function peek() { return toks[i]; }
+    function isOp(v) { var t = toks[i]; return t && t.t === 'op' && t.v === v; }
+    function startsPrimary() { var t = toks[i]; return t && (t.t === 'num' || t.t === 'id' || t.t === 'fn' || t.t === '('); }
+    function expr() {
+      var a = term();
+      while (isOp('+') || isOp('-')) { var o = toks[i++].v; var b = term(); a = { k: o === '+' ? 'add' : 'sub', a: a, b: b }; }
+      return a;
+    }
+    function term() {
+      var a = tight ? implicitChain() : unary();
+      for (;;) {
+        if (isOp('*')) { i++; a = { k: 'mul', a: a, b: tight ? implicitChain() : unary() }; }
+        else if (isOp('/')) { i++; a = { k: 'div', a: a, b: tight ? implicitChain() : unary() }; }
+        else if (!tight && startsPrimary()) { a = { k: 'mul', a: a, b: power(), imp: true }; }
+        else return a;
+      }
+    }
+    function implicitChain() {
+      var a = unary();
+      while (startsPrimary()) a = { k: 'mul', a: a, b: power(), imp: true };
+      return a;
+    }
+    function unary() {
+      if (isOp('-')) { i++; return { k: 'neg', a: unary() }; }
+      if (isOp('+')) { i++; return unary(); }
+      return power();
+    }
+    function power() {
+      var base = primary();
+      if (isOp('^')) { i++; return { k: 'pow', a: base, b: unary() }; }
+      return base;
+    }
+    function primary() {
+      var t = peek();
+      if (!t) throw new ExprError('The expression ends too soon.');
+      if (t.t === 'num') { i++; return { k: 'num', v: t.v, s: t.s }; }
+      if (t.t === 'id') { i++; return { k: 'var', n: t.n }; }
+      if (t.t === 'fn') {
+        i++;
+        if (!peek() || peek().t !== '(') throw new ExprError('Put the input of ' + t.n + ' in parentheses, for example ' + t.n + '(2).');
+        i++; var arg = expr();
+        if (!peek() || peek().t !== ')') throw new ExprError('A closing parenthesis is missing.');
+        i++; return { k: 'fn', n: t.n, a: arg };
+      }
+      if (t.t === '(') {
+        i++; var e = expr();
+        if (!peek() || peek().t !== ')') throw new ExprError('A closing parenthesis is missing.');
+        i++; return e;
+      }
+      if (t.t === ')') throw new ExprError('There is an extra closing parenthesis, or something is missing before it.');
+      throw new ExprError('Something is missing before “' + t.v + '”.');
+    }
+    var tree = expr();
+    if (i < toks.length) throw new ExprError(toks[i].t === ')' ? 'There is an extra closing parenthesis.' : 'I could not read the end of the expression.');
+    return tree;
+  }
+
+  function parseExpr(raw, vars, tight) {
+    try { return { ok: true, tree: parseTokens(tokenize(normalizeExpr(raw), vars), !!tight) }; }
+    catch (e) { if (e instanceof ExprError) return { ok: false, msg: e.msg }; throw e; }
+  }
+
+  function evalTree(n, env) {
+    switch (n.k) {
+      case 'num': return n.v;
+      case 'var': return n.n === 'pi' ? Math.PI : n.n === 'k' ? 1 / (4 * Math.PI * env.eps0) : env[n.n];
+      case 'neg': return -evalTree(n.a, env);
+      case 'add': return evalTree(n.a, env) + evalTree(n.b, env);
+      case 'sub': return evalTree(n.a, env) - evalTree(n.b, env);
+      case 'mul': return evalTree(n.a, env) * evalTree(n.b, env);
+      case 'div': return evalTree(n.a, env) / evalTree(n.b, env);
+      case 'pow': return Math.pow(evalTree(n.a, env), evalTree(n.b, env));
+      case 'fn': return FUNCS[n.n](evalTree(n.a, env));
+    }
+    return NaN;
+  }
+  function usesVars(n, out) {
+    out = out || {};
+    if (n.k === 'var') out[n.n] = true;
+    if (n.a) usesVars(n.a, out); if (n.b) usesVars(n.b, out);
+    return out;
+  }
+
+  /* ---------- TeX preview of how an entry was read ---------- */
+  var PREC = { add: 1, sub: 1, mul: 2, neg: 2, div: 4, pow: 3, num: 5, var: 5, fn: 5 };
+  function numTeX(s) {
+    var m = String(s).match(/^(\d+\.?\d*|\.\d+)[eE]([+-]?\d+)$/);
+    return m ? m[1] + '\\times10^{' + parseInt(m[2], 10) + '}' : String(s);
+  }
+  function toTeX(n) {
+    function wrap(c, min) { var t = toTeX(c); return PREC[c.k] < min ? '\\left(' + t + '\\right)' : t; }
+    switch (n.k) {
+      case 'num': return numTeX(n.s != null ? n.s : n.v);
+      case 'var': return varTeX(n.n);
+      case 'add': return toTeX(n.a) + '+' + wrap(n.b, 1);
+      case 'sub': return toTeX(n.a) + '-' + wrap(n.b, 2);
+      case 'neg': return '-' + wrap(n.a, 2);
+      case 'mul': {
+        var A = wrap(n.a, 2), B = wrap(n.b, 2);
+        var needDot = n.b.k === 'num' || n.b.k === 'neg' || /^[0-9.]/.test(B);
+        return A + (needDot ? '\\cdot ' : n.a.k === 'num' ? '' : '\\,') + B;
+      }
+      case 'div': return '\\dfrac{' + toTeX(n.a) + '}{' + toTeX(n.b) + '}';
+      case 'pow': {
+        var base = (n.a.k === 'num' && !/[eE]/.test(n.a.s || '') && n.a.v >= 0) || n.a.k === 'var' ? toTeX(n.a) : '\\left(' + toTeX(n.a) + '\\right)';
+        return base + '^{' + toTeX(n.b) + '}';
+      }
+      case 'fn':
+        if (n.n === 'sqrt') return '\\sqrt{' + toTeX(n.a) + '}';
+        if (n.n === 'abs') return '\\left|' + toTeX(n.a) + '\\right|';
+        return (/^(ln|log|exp|sin|cos|tan)$/.test(n.n) ? '\\' + n.n : '\\operatorname{' + n.n + '}') + '\\left(' + toTeX(n.a) + '\\right)';
+    }
+    return '';
+  }
+  /** Plain-text form of a tree, with every grouping explicit; used in the Sheet. */
+  function toText(n) {
+    function wrap(c, min) { var t = toText(c); return PREC[c.k] < min || c.k === 'div' ? '(' + t + ')' : t; }
+    switch (n.k) {
+      case 'num': return String(n.s != null ? n.s : n.v);
+      case 'var': return n.n;
+      case 'add': return toText(n.a) + ' + ' + wrap(n.b, 1);
+      case 'sub': return toText(n.a) + ' - ' + wrap(n.b, 2);
+      case 'neg': return '-' + wrap(n.a, 2);
+      case 'mul': return wrap(n.a, 2) + '*' + wrap(n.b, 2);
+      case 'div': return wrap(n.a, 2) + '/' + (PREC[n.b.k] >= 5 || n.b.k === 'pow' ? toText(n.b) : '(' + toText(n.b) + ')');
+      case 'pow': return (n.a.k === 'var' || (n.a.k === 'num' && n.a.v >= 0) ? toText(n.a) : '(' + toText(n.a) + ')') + '^' + (n.b.k === 'num' || n.b.k === 'var' ? toText(n.b) : '(' + toText(n.b) + ')');
+      case 'fn': return n.n + '(' + toText(n.a) + ')';
+    }
+    return '';
+  }
+
+  function symbolHelp(vars) {
+    var list = vars.map(function (v) { return VAR_TYPE[v] ? varNice(v) + ' (type ' + varTyped(v) + ')' : v; });
+    if (vars.indexOf('eps0') >= 0) list.push('k');
+    list.push('π (type pi)');
+    return 'Use: ' + list.join(', ') + '.';
+  }
+
+  /** Preview for the page: { ok, tex } or { ok:false, msg }. */
+  function previewExpr(raw, vars) {
+    if (!String(raw || '').trim()) return { ok: true, tex: '' };
+    var r = parseExpr(raw, vars, false);
+    return r.ok ? { ok: true, tex: toTeX(r.tree) } : r;
+  }
+
+  /* ---------- comparing two expressions ---------- */
+  function sampleEnvs(vars, n, seed) {
+    var rng = makeRng('expr|' + seed + '|' + vars.join(',')), out = [];
+    for (var i = 0; i < n; i++) {
+      var env = {};
+      vars.forEach(function (v) { env[v] = Math.exp(rng.range(Math.log(0.55), Math.log(2.6))); });
+      out.push(env);
+    }
+    return out;
+  }
+  function closeRel(a, b, tol) { return Math.abs(a - b) <= tol * Math.max(Math.abs(a), Math.abs(b), 1e-300); }
+  /** 'equal' | 'zero-mismatch' | {ratios} ; refTree and stuTree are parsed trees */
+  function compareTrees(refTree, stuTree, envs) {
+    var rv = [], sv = [];
+    for (var i = 0; i < envs.length; i++) {
+      var r = evalTree(refTree, envs[i]), s = evalTree(stuTree, envs[i]);
+      if (!isFinite(r)) continue;
+      rv.push(r); sv.push(s);
+    }
+    var refZero = rv.every(function (x) { return Math.abs(x) < 1e-12; });
+    if (refZero) return sv.every(function (x) { return isFinite(x) && Math.abs(x) < 1e-9; }) ? { equal: true } : { equal: false, refZero: true };
+    var equal = true, bad = false;
+    for (var j = 0; j < rv.length; j++) { if (!isFinite(sv[j])) bad = true; if (!(isFinite(sv[j]) && closeRel(rv[j], sv[j], 1e-7))) equal = false; }
+    return { equal: equal, undefinedAt: bad, ref: rv, stu: sv };
+  }
+  function sameExpr(refTree, stuTree, envs) { return compareTrees(refTree, stuTree, envs).equal; }
+
+  var FACTORS = [[2, '2'], [3, '3'], [4, '4'], [Math.PI, 'π'], [2 * Math.PI, '2π'], [4 * Math.PI, '4π'], [8 * Math.PI, '8π'],
+    [Math.PI * Math.PI, 'π²'], [4 * Math.PI * Math.PI, '4π²'], [1.5, '3/2'], [4 / 3, '4/3'], [Math.SQRT2, '√2'], [Math.sqrt(3), '√3'], [16 * Math.PI * Math.PI, '16π²']];
+
+  function powerWords_unused(v, e) {
+    var nm = varNice(v), a = Math.abs(e), what;
+    if (Math.abs(a - 1) < 1e-6) what = 'one factor of ' + nm;
+    else if (Math.abs(a - 0.5) < 1e-6) what = 'a factor of √' + nm;
+    else what = 'a factor of ' + nm + (Math.abs(a - Math.round(a)) < 1e-6 ? '^' + Math.round(a) : '^' + (+a.toFixed(2)));
+    return e > 0 ? 'has ' + what + ' too many' : 'is missing ' + what;
+  }
+
+  /** Diagnose a wrong symbolic answer: which variable, or which constant factor, is off. */
+  function diagnoseExpr(refTree, stuTree, vars, envs) {
+    var cmp = compareTrees(refTree, stuTree, envs);
+    if (cmp.refZero) return 'Not yet. Recheck your setup.';
+    if (cmp.undefinedAt) return 'Your expression cannot be evaluated for some values of the variables (dividing by zero, or the square root of a negative number). Check your parentheses.';
+    if (cmp.stu.every(function (x) { return Math.abs(x) < 1e-12; })) return 'Your expression works out to zero, but this quantity is not zero.';
+    var ratios = cmp.ref.map(function (r, i) { return cmp.stu[i] / r; });
+    var constant = ratios.every(function (x) { return closeRel(x, ratios[0], 1e-6); });
+    if (constant) {
+      var rho = ratios[0];
+      if (closeRel(rho, -1, 1e-6)) return 'The size is right but the sign is not. Recheck the sign of the charge, or the direction you took as positive.';
+      for (var f = 0; f < FACTORS.length; f++) {
+        var F = FACTORS[f][0];
+        if (closeRel(Math.abs(rho), F, 1e-6) || closeRel(Math.abs(rho), 1 / F, 1e-6)) {
+          var extra = (FACTORS[f][1].indexOf('π') >= 0 && vars.indexOf('eps0') >= 0) ? ' Check how you converted between k and 1/(4πε₀).' : '';
+          return 'Every variable appears with the right power, but the answer is off by a constant factor of ' + FACTORS[f][1] + (rho < 0 ? ', and the sign is wrong' : '') + '.' + extra;
+        }
+      }
+      return 'Every variable appears with the right power, but the numerical factor is off' + (rho < 0 ? ', and so is the sign' : '') + '.';
+    }
+    // per-variable check, around one base point
+    var base = envs[0], r0 = evalTree(stuTree, base) / evalTree(refTree, base), wrong = [], notes = [];
+    function scaled(v, f) { var e = {}; Object.keys(base).forEach(function (k) { e[k] = base[k]; }); e[v] = base[v] * f; return e; }
+    function powerIn(tree, v) {
+      var f0 = evalTree(tree, base), f2 = evalTree(tree, scaled(v, 2)), f3 = evalTree(tree, scaled(v, 3));
+      if (!(f0 && f2 / f0 > 0 && f3 / f0 > 0)) return null;
+      var p2 = Math.log(f2 / f0) / Math.LN2, p3 = Math.log(f3 / f0) / Math.log(3);
+      return Math.abs(p2 - p3) < 1e-6 ? p2 : null;
+    }
+    vars.forEach(function (v) {
+      var r2 = evalTree(stuTree, scaled(v, 2)) / evalTree(refTree, scaled(v, 2)), r3 = evalTree(stuTree, scaled(v, 3)) / evalTree(refTree, scaled(v, 3));
+      if (closeRel(r2, r0, 1e-7) && closeRel(r3, r0, 1e-7)) return;          // depends on v correctly
+      wrong.push(v);
+      var ps = powerIn(stuTree, v), pr = powerIn(refTree, v), nm = varNice(v);
+      if (ps === null || pr === null) return;
+      if (Math.abs(ps) < 1e-9) notes.push('Your answer does not depend on ' + nm + ', but it should.' + (v === 'eps0' ? ' Keep ε₀ (or k) as a symbol.' : ''));
+      else if (Math.abs(pr) < 1e-9) notes.push('The answer does not depend on ' + nm + '. Recheck where ' + nm + ' came into your work.');
+      else {
+        var d = Math.abs(ps - pr), words = Math.abs(d - 1) < 1e-6 ? 'one' : Math.abs(d - 2) < 1e-6 ? 'two' : Math.abs(d - 0.5) < 1e-6 ? 'one half' : String(+d.toFixed(2));
+        notes.push('Check how your answer depends on ' + nm + ': the power of ' + nm + ' is off by ' + words + '.');
+      }
+    });
+    if (wrong.length === 1 && notes.length === 1) return notes[0];
+    if (wrong.length) return 'Check how your answer depends on ' + wrong.map(varNice).join(' and ').replace(/ and (?=[^ ]+ and )/g, ', ') + '.';
+    return 'Not yet. Recheck your setup.';
+  }
+
+  function hasBigNumber(n) {
+    if (n.k === 'num') return n.v !== 0 && (Math.abs(n.v) >= 1e5 || Math.abs(n.v) <= 1e-5);
+    return !!((n.a && hasBigNumber(n.a)) || (n.b && hasBigNumber(n.b)));
+  }
+
+  /** Grade a symbolic part. part.vars: ['Q','a','r','eps0'], part.answer(p) -> reference expression string. */
+  function gradeExpr(part, params, raw, opts) {
+    var vars = part.vars, refStr = part.answer(params);
+    var ref = parseExpr(refStr, vars, false);
+    if (!ref.ok) throw new Error('Bad reference expression for part ' + part.id + ': ' + refStr + ' (' + ref.msg + ')');
+    var envs = sampleEnvs(vars, 8, part.id);
+    var expected = toText(ref.tree);
+    if (!String(raw || '').trim()) return { status: 'invalid', msg: 'Enter an expression. ' + symbolHelp(vars), value: '', expected: expected };
+    var stu = parseExpr(raw, vars, false);
+    if (!stu.ok) return { status: 'invalid', msg: stu.msg, value: '', expected: expected };
+    var value = toText(stu.tree);
+    var refUses = usesVars(ref.tree), stuUses = usesVars(stu.tree);
+    var refNeeds = vars.filter(function (v) { return refUses[v]; });
+    if (refNeeds.length && !Object.keys(stuUses).some(function (v) { return v !== 'pi'; })) {
+      return { status: 'invalid', value: value, expected: expected, msg: 'Give an expression in terms of the symbols, not a number. ' + symbolHelp(vars) };
+    }
+    if (sameExpr(ref.tree, stu.tree, envs)) return { status: 'correct', msg: 'Correct.', value: value, expected: expected };
+    if (hasBigNumber(stu.tree)) return { status: 'invalid', value: value, expected: expected,
+      msg: 'Keep constants as symbols: write k or ε₀ (type eps0) rather than their numerical values.' };
+
+    // a/bc typed without parentheses: right answer if implied multiplication bound first
+    var tight = parseExpr(raw, vars, true);
+    if (tight.ok && sameExpr(ref.tree, tight.tree, envs)) {
+      return { status: 'invalid', value: value, expected: expected,
+        msg: 'Almost: add parentheses around the whole denominator. As typed, everything after the / is multiplied on top, as the preview shows. Write a/(b c), not a/b c.' };
+    }
+    var traps = part.traps ? part.traps(params) : [];
+    for (var i = 0; i < traps.length; i++) {
+      var tp = parseExpr(traps[i].expr, vars, false);
+      if (!tp.ok) throw new Error('Bad trap expression for part ' + part.id + ': ' + traps[i].expr);
+      if (sameExpr(ref.tree, tp.tree, envs)) continue;                          // never let a "mistake" equal the answer
+      if (sameExpr(tp.tree, stu.tree, envs)) return { status: 'wrong', value: value, expected: expected, msg: traps[i].msg };
+    }
+    return { status: 'wrong', value: value, expected: expected, msg: diagnoseExpr(ref.tree, stu.tree, vars, envs) };
+  }
+
+  /* =====================================================================
+   * Multiple choice (one answer). part.options(p) -> [{id, text, why}], part.answer(p) -> id
+   * ===================================================================== */
+  function choiceOptions(part, params) {
+    var opts = part.options(params);
+    if (part.fixedOrder) return opts;
+    return makeRng('order|' + part.__key + '|' + JSON.stringify(params)).shuffle(opts);
+  }
+  function gradeChoice(part, params, raw) {
+    var opts = part.options(params), ans = part.answer(params), pick = null, right = null;
+    opts.forEach(function (o) { if (o.id === raw) pick = o; if (o.id === ans) right = o; });
+    if (!pick) return { status: 'invalid', msg: 'Choose one of the options first.', value: '', expected: right ? right.text : ans };
+    if (pick.id === ans) return { status: 'correct', msg: 'Correct.', value: pick.text, expected: right.text };
+    return { status: 'wrong', msg: pick.why || 'Not that one.', value: pick.text, expected: right.text };
+  }
+
+  /* =====================================================================
+   * Ranking. part.items: ['A','B','C','D'], part.values(p) -> {A: number, ...}
+   * Entered as "B > A = C > D", greatest first.
+   * ===================================================================== */
+  function rankAnswer(part, params) {
+    var vals = part.values(params), items = part.items.slice();
+    items.sort(function (x, y) { return vals[y] - vals[x]; });
+    var groups = [];
+    items.forEach(function (it) {
+      var g = groups[groups.length - 1];
+      if (g && closeRel(vals[g[0]], vals[it], 1e-9) || (g && Math.abs(vals[g[0]]) < 1e-300 && Math.abs(vals[it]) < 1e-300)) g.push(it); else groups.push([it]);
+    });
+    groups.forEach(function (g) { g.sort(); });
+    return groups;
+  }
+  function rankText(groups) { return groups.map(function (g) { return g.join(' = '); }).join(' > '); }
+  function parseRank(raw, items) {
+    var s = String(raw || '').toUpperCase().replace(/\s+/g, '').replace(/[≥]/g, '>').replace(/==/g, '=');
+    if (!s) return { ok: false, msg: 'Enter a ranking such as ' + items.slice(0, 2).join(' > ') + ' = ' + items.slice(2).join(' > ') + '.' };
+    if (/[<≤]/.test(s)) return { ok: false, msg: 'Rank from greatest to least using >, not <.' };
+    if (/,/.test(s)) return { ok: false, msg: 'Use > and = between the letters, not commas. For example: ' + items[1] + ' > ' + items[0] + ' = ' + items.slice(2).join(' > ') + '.' };
+    if (!/^[A-Z](?:[>=][A-Z])*$/.test(s)) return { ok: false, msg: 'Write the letters separated by > or =, for example ' + items[1] + ' > ' + items[0] + ' = ' + items.slice(2).join(' > ') + '.' };
+    var groups = [[]], seen = {};
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charAt(i);
+      if (c === '>') groups.push([]); else if (c === '=') continue;
+      else {
+        if (items.indexOf(c) < 0) return { ok: false, msg: '“' + c + '” is not one of the points. Use ' + items.join(', ') + '.' };
+        if (seen[c]) return { ok: false, msg: 'Use each letter exactly once.' };
+        seen[c] = true; groups[groups.length - 1].push(c);
+      }
+    }
+    var missing = items.filter(function (it) { return !seen[it]; });
+    if (missing.length) return { ok: false, msg: 'Include every point: ' + missing.join(', ') + ' ' + (missing.length > 1 ? 'are' : 'is') + ' missing.' };
+    groups.forEach(function (g) { g.sort(); });
+    return { ok: true, groups: groups };
+  }
+  function rankOf(groups) { var r = {}; groups.forEach(function (g, i) { g.forEach(function (it) { r[it] = i; }); }); return r; }
+  function gradeRank(part, params, raw) {
+    var ans = rankAnswer(part, params), expected = rankText(ans);
+    var st = parseRank(raw, part.items);
+    if (!st.ok) return { status: 'invalid', msg: st.msg, value: '', expected: expected };
+    var value = rankText(st.groups);
+    if (value === expected) return { status: 'correct', msg: 'Correct.', value: value, expected: expected };
+    var traps = part.traps ? part.traps(params) : [];
+    for (var i = 0; i < traps.length; i++) if (traps[i].test(st.groups, ans)) return { status: 'wrong', msg: traps[i].msg, value: value, expected: expected };
+    var ra = rankOf(ans), rs = rankOf(st.groups), it = part.items, total = 0, right = 0, reversed = 0;
+    for (var a = 0; a < it.length; a++) for (var b = a + 1; b < it.length; b++) {
+      total++;
+      var sa = Math.sign(ra[it[a]] - ra[it[b]]), ss = Math.sign(rs[it[a]] - rs[it[b]]);
+      if (sa === ss) right++; else if (sa === -ss && sa !== 0) reversed++;
+    }
+    if (reversed === total) return { status: 'wrong', msg: 'It looks like you ranked from least to greatest. List the greatest first.', value: value, expected: expected };
+    return { status: 'wrong', value: value, expected: expected,
+      msg: right + ' of the ' + total + ' pairwise comparisons are right. Recheck the ones you are least sure of' + (ans.some(function (g) { return g.length > 1; }) ? ', and look for any ties.' : '.') };
+  }
+
+  /* ---------- dispatch ---------- */
+  function grade(part, params, raw, opts) {
+    if (part.type === 'expr') return gradeExpr(part, params, raw, opts);
+    if (part.type === 'choice') return gradeChoice(part, params, raw, opts);
+    if (part.type === 'rank') return gradeRank(part, params, raw, opts);
+    return gradeNumeric(part, params, raw, opts);
+  }
+  /** Tries allowed on a part: choice and ranking get fewer, since guessing is easier. */
+  function triesFor(part, params, max) {
+    if (part.tries) return part.tries;
+    if (part.type === 'choice') return part.options(params).length <= 3 ? 1 : 2;
+    if (part.type === 'rank') return Math.min(3, max);
+    return max;
+  }
+  /** Answer key, for teacher preview: { text } or { tex }. */
+  function keyFor(part, params) {
+    if (part.type === 'expr') { var r = parseExpr(part.answer(params), part.vars, false); return { tex: toTeX(r.tree) }; }
+    if (part.type === 'choice') { var ans = part.answer(params), o = part.options(params).filter(function (x) { return x.id === ans; })[0]; return { text: o ? o.text : ans }; }
+    if (part.type === 'rank') return { text: rankText(rankAnswer(part, params)) };
+    return null;
+  }
+
+  /* ---------- Formatting helpers ---------- */
+  /** Format to n significant figures, using sci notation for very large/small values. */
+  function sig(x, n) {
+    n = n || 3;
+    if (x === 0 || !isFinite(x)) return String(x);
+    var a = Math.abs(x);
+    if (a >= 1e5 || a < 1e-2) {
+      var e = Math.floor(Math.log10(a));
+      var m = x / Math.pow(10, e);
+      var ms = m.toFixed(n - 1);
+      if (Math.abs(parseFloat(ms)) >= 10) { ms = (m / 10).toFixed(n - 1); e += 1; }
+      return ms + '×10^{' + e + '}';
+    }
+    return String(parseFloat(x.toPrecision(n)));
+  }
+
+  /** Same as sig(), but returns TeX (\times) for use in KaTeX. */
+  function sigTeX(x, n) {
+    return sig(x, n).replace('×', '\\times ');
+  }
+
+  return {
+    CONST: CONST, DEFAULTS: DEFAULTS,
+    makeRng: makeRng, seedFor: seedFor,
+    parseNumber: parseNumber, grade: grade, gradeNumeric: gradeNumeric,
+    parseExpr: parseExpr, previewExpr: previewExpr, evalTree: evalTree, toTeX: toTeX, toText: toText, normalizeExpr: normalizeExpr,
+    symbolHelp: symbolHelp, varNice: varNice, varTeX: varTeX, varTyped: varTyped, sampleEnvs: sampleEnvs, sameExpr: sameExpr,
+    choiceOptions: choiceOptions, rankAnswer: rankAnswer, rankText: rankText, parseRank: parseRank,
+    triesFor: triesFor, keyFor: keyFor,
+    sig: sig, sigTeX: sigTeX
+  };
+});
+
+;
+/* problems.js — Unit 8: Electric Charges, Fields, and Gauss's Law
+ *
+ * Each problem:
+ *   generate(rng)  -> small object of the random choices (this is what gets logged to the Sheet)
+ *   calc(p)        -> every derived quantity, in SI
+ *   statement(p)   -> HTML with TeX in \( \) and \[ \]
+ *   parts[]        -> { id, label, prompt(p), unit (TeX), scale, answer(p), traps(p) }
+ *   solution(p)    -> worked solution, with this student's numbers
+ *
+ * IMPORTANT: once students have started, do not change a generate() function.
+ * Changing it changes everyone's numbers. Use a new problem id (or a new seedSalt in config.js) instead.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./engine.js'));
+  else root.Problems = factory(root.Engine);
+})(typeof self !== 'undefined' ? self : this, function (Engine) {
+  'use strict';
+
+  var C = Engine.CONST, K = C.K, EPS0 = C.EPS0, PI = Math.PI;
+  var tex = Engine.sigTeX;                       // derived values: 3 s.f.
+  function g(x) { return String(x); }            // given values: exactly as generated
+  function sgnStr(q) { return q < 0 ? '-' : '+'; }
+  function abs(x) { return Math.abs(x); }
+
+  var R = String.raw;
+  var problems = [];
+
+  /* =====================================================================
+   * 1. Where does the field vanish?   (superposition, vector components)
+   * ===================================================================== */
+  problems.push({
+    id: 'u8-zero-field',
+    title: 'Where the field vanishes',
+    topic: 'Superposition of point charges',
+    difficulty: 3,
+    minutes: 12,
+
+    generate: function (rng) {
+      var Qs = rng.step(1.0, 4.0, 0.5);
+      var Qb = +(Qs * rng.pick([2.0, 2.5, 3.0, 3.5, 4.5, 5.0])).toFixed(1);
+      var leftBigger = rng.sign() > 0;
+      return {
+        dcm: rng.step(24, 44, 2),
+        hcm: rng.step(10, 24, 2),
+        QL: leftBigger ? Qb : Qs,     // magnitudes, in microcoulombs
+        QR: leftBigger ? Qs : Qb,
+        sgn: rng.sign()               // sign of the LEFT charge; the right one is opposite
+      };
+    },
+
+    calc: function (p) {
+      var d = p.dcm / 100, h = p.hcm / 100;
+      var qL = p.sgn * p.QL * 1e-6, qR = -p.sgn * p.QR * 1e-6;
+      var sigma = Math.sqrt(p.QL / p.QR);
+      var x0 = (d / 2) * (sigma + 1) / (sigma - 1);
+      var r = Math.sqrt(d * d / 4 + h * h);
+      var Ex = K * p.sgn * (p.QL + p.QR) * 1e-6 * (d / 2) / Math.pow(r, 3);
+      var Ey = K * p.sgn * (p.QL - p.QR) * 1e-6 * h / Math.pow(r, 3);
+      var Emag = Math.hypot(Ex, Ey);
+      return { d: d, h: h, qL: qL, qR: qR, sigma: sigma, x0: x0, r: r, Ex: Ex, Ey: Ey, Emag: Emag,
+               a: C.E * Emag / C.ME };
+    },
+
+    statement: function (p) {
+      var c = this.calc(p);
+      return R`<p>Two point charges lie on the <i>x</i>-axis a distance \(d=${g(p.dcm)}\ \text{cm}\) apart, with the origin exactly midway between them.
+        The left charge is \(q_L=${sgnStr(c.qL)}${g(p.QL)}\ \mu\text{C}\) and the right charge is \(q_R=${sgnStr(c.qR)}${g(p.QR)}\ \mu\text{C}\).
+        Point P is on the <i>y</i>-axis at \(y=${g(p.hcm)}\ \text{cm}\). Take +<i>x</i> to the right and +<i>y</i> upward.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a',
+        prompt: function () { return R`On the <i>x</i>-axis there is exactly one point where the net electric field is zero. Find its <i>x</i>-coordinate (positive to the right of the origin).`; },
+        unit: R`\text{cm}`, scale: 0.01,
+        answer: function (p) { return this.__p.calc(p).x0; },
+        traps: function (p) {
+          var c = this.__p.calc(p), d = c.d, s = c.sigma;
+          var lin = p.QL / p.QR;
+          var between = (d / 2) * (s - 1) / (s + 1);
+          var fromNear = c.x0 - Math.sign(c.x0) * d / 2;
+          return [
+            { value: (d / 2) * (lin + 1) / (lin - 1), msg: 'The field of a point charge falls off as 1/r², not 1/r. Recheck the equation you set up for equal magnitudes.' },
+            { value: between, msg: 'Between two opposite charges the two fields point the same way, so they cannot cancel there. Look outside the pair.' },
+            { value: fromNear, msg: 'That is the distance from the nearer charge. The question asks for the coordinate measured from the origin.' }
+          ];
+        } },
+      { id: 'b', label: 'b',
+        prompt: function () { return R`Find the <i>x</i>-component \(E_x\) of the net field at P.`; },
+        unit: R`\text{kN/C}`, scale: 1e3,
+        answer: function (p) { return this.__p.calc(p).Ex; },
+        traps: function (p) {
+          var c = this.__p.calc(p);
+          return [{ value: K * p.sgn * (p.QL - p.QR) * 1e-6 * (c.d / 2) / Math.pow(c.r, 3),
+                    msg: 'The charges have opposite signs, so their <i>x</i>-components point the same way. Add them; do not subtract.' }];
+        } },
+      { id: 'c', label: 'c',
+        prompt: function () { return R`Find the <i>y</i>-component \(E_y\) of the net field at P.`; },
+        unit: R`\text{kN/C}`, scale: 1e3,
+        answer: function (p) { return this.__p.calc(p).Ey; },
+        traps: function (p) {
+          var c = this.__p.calc(p);
+          return [{ value: K * p.sgn * (p.QL + p.QR) * 1e-6 * c.h / Math.pow(c.r, 3),
+                    msg: 'One field points toward its charge and the other points away, so the <i>y</i>-components oppose each other. Subtract them.' }];
+        } },
+      { id: 'd', label: 'd',
+        prompt: function () { return R`An electron is released from rest at P. Find the magnitude of its initial acceleration.`; },
+        unit: R`\times10^{16}\ \text{m/s}^2`, scale: 1e16,
+        answer: function (p) { return this.__p.calc(p).a; },
+        traps: function (p) {
+          var c = this.__p.calc(p);
+          return [
+            { value: C.E * abs(c.Ex) / C.ME, msg: 'That uses only the <i>x</i>-component of the field. The force depends on the magnitude of the full field vector.' },
+            { value: C.E * abs(c.Ey) / C.ME, msg: 'That uses only the <i>y</i>-component of the field. The force depends on the magnitude of the full field vector.' }
+          ];
+        } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      var big = p.QL > p.QR ? 'left' : 'right';
+      return R`
+<p><b>(a)</b> Between the charges the fields point the same way (opposite signs), so E = 0 is impossible there. Outside the pair the fields oppose, and they can cancel only on the side of the <em>smaller</em> charge, where the larger charge is farther away. Equating magnitudes at \(x_0\):</p>
+\[\frac{k|q_L|}{(x_0+d/2)^2}=\frac{k|q_R|}{(x_0-d/2)^2}\ \Rightarrow\ \frac{|x_0+d/2|}{|x_0-d/2|}=\sqrt{\frac{|q_L|}{|q_R|}}\equiv\sigma=${tex(c.sigma)}\]
+<p>Here the ${big} charge is larger, so the zero lies beyond the ${big === 'left' ? 'right' : 'left'} charge. Solving the linear equation for \(x_0\):</p>
+\[x_0=\frac d2\,\frac{\sigma+1}{\sigma-1}=\frac{${tex(c.d * 100 / 2)}\ \text{cm}\,(${tex(c.sigma + 1)})}{${tex(c.sigma - 1)}}=${tex(c.x0 * 100)}\ \text{cm}\]
+<p><b>(b, c)</b> Distance from each charge to P: \(r=\sqrt{(d/2)^2+h^2}=${tex(c.r * 100)}\ \text{cm}\). Each field has magnitude \(k|q|/r^2\) and points along the line joining the charge to P, so a component picks up the factor \((d/2)/r\) or \(h/r\):</p>
+\[E_x=\frac{k\,(q_L-q_R)}{r^3}\frac d2=${tex(c.Ex)}\ \text{N/C},\qquad E_y=\frac{k\,(q_L+q_R)}{r^3}\,h=${tex(c.Ey)}\ \text{N/C}\]
+<p>With opposite charges the <i>x</i>-components add and the <i>y</i>-components partly cancel.</p>
+<p><b>(d)</b> \(|\vec E|=\sqrt{E_x^2+E_y^2}=${tex(c.Emag)}\ \text{N/C}\), so</p>
+\[a=\frac{e|\vec E|}{m_e}=\frac{(1.60\times10^{-19})(${tex(c.Emag)})}{9.11\times10^{-31}}=${tex(c.a)}\ \text{m/s}^2\]`;
+    }
+  });
+
+  /* =====================================================================
+   * 2. Non-uniform rod   (integration, centroid of charge)
+   * ===================================================================== */
+  problems.push({
+    id: 'u8-rod',
+    title: 'A rod that is charged more at one end',
+    topic: 'Continuous charge distribution by integration',
+    difficulty: 4,
+    minutes: 15,
+
+    generate: function (rng) {
+      return {
+        Lcm: rng.step(40, 80, 5),
+        dcm: rng.step(10, 40, 2.5),
+        Q: rng.step(2.0, 9.0, 0.5),        // microcoulombs (magnitude)
+        sgn: rng.sign()
+      };
+    },
+
+    calc: function (p) {
+      var L = p.Lcm / 100, d = p.dcm / 100, Q = p.sgn * p.Q * 1e-6;
+      var alpha = 2 * Q / (L * L);
+      var xbar = 2 * L / 3;
+      var u = L / d;
+      var E = K * alpha * (u - Math.log(1 + u));
+      var Ept = K * Q / Math.pow(d + L - xbar, 2);
+      return { L: L, d: d, Q: Q, alpha: alpha, xbar: xbar, u: u, E: E, Ept: Ept, ratio: E / Ept };
+    },
+
+    statement: function (p) {
+      var c = this.calc(p);
+      return R`<p>A thin rod of length \(L=${g(p.Lcm)}\ \text{cm}\) lies along the <i>x</i>-axis from \(x=0\) to \(x=L\). Its linear charge density grows linearly from the left end,
+        \[\lambda(x)=\alpha x,\]
+        where \(\alpha\) is a constant. The rod carries a total charge \(Q=${sgnStr(c.Q)}${g(p.Q)}\ \mu\text{C}\).
+        Point P lies on the <i>x</i>-axis a distance \(d=${g(p.dcm)}\ \text{cm}\) beyond the right end of the rod. Take +<i>x</i> to the right.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a',
+        prompt: function () { return R`Find the constant \(\alpha\) (include its sign).`; },
+        unit: R`\mu\text{C/m}^2`, scale: 1e-6,
+        answer: function (p) { return this.__p.calc(p).alpha; },
+        traps: function (p) { var c = this.__p.calc(p); return [{ value: c.Q / (c.L * c.L), msg: 'Integrate λ(x) over the rod, ∫αx dx from 0 to L, and set it equal to Q. The integral is not αL².' }]; } },
+      { id: 'b', label: 'b',
+        prompt: function () { return R`Find the position \(\bar x\) of the centroid of the charge (the charge-weighted average position), measured from the left end.`; },
+        unit: R`\text{cm}`, scale: 0.01,
+        answer: function (p) { return this.__p.calc(p).xbar; },
+        traps: function (p) { var c = this.__p.calc(p); return [{ value: c.L / 2, msg: 'That is the center of a <em>uniformly</em> charged rod. Weight each position by the charge there: ∫xλ dx / Q.' }]; } },
+      { id: 'c', label: 'c',
+        prompt: function () { return R`Find the electric field \(E_x\) at P.`; },
+        unit: R`\text{kN/C}`, scale: 1e3,
+        answer: function (p) { return this.__p.calc(p).E; },
+        traps: function (p) {
+          var c = this.__p.calc(p);
+          return [
+            { value: K * c.Q / (c.d * (c.d + c.L)), msg: 'That is the result for a <em>uniform</em> rod. Here each slice carries dq = αx dx, which changes the integrand.' },
+            { value: K * c.Q / Math.pow(c.d + c.L / 3, 2), msg: 'Placing all the charge at the centroid is an approximation: 1/r² is not linear in position. Integrate over the slices instead.' },
+            { value: K * c.alpha * c.u, msg: 'Your integral is missing a term. Rewrite the numerator x in terms of the distance u from P (x = L + d − u) before integrating.' },
+            { value: K * c.Q / (c.d * c.d), msg: 'That puts all the charge at the nearest end. Each slice is at a different distance from P.' }
+          ];
+        } },
+      { id: 'd', label: 'd',
+        prompt: function () { return R`Let \(E_{pt}\) be the field at P if all the charge \(Q\) were a point charge at the centroid. Find the ratio \(E_x/E_{pt}\).`; },
+        unit: R`\text{(no unit)}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).ratio; },
+        traps: function (p) { var c = this.__p.calc(p); return [{ value: 1 / c.ratio, msg: 'You have the ratio upside down. Divide the true field by the point-charge estimate.' }]; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      return R`
+<p><b>(a)</b> The total charge is the integral of \(\lambda\):</p>
+\[Q=\int_0^L\alpha x\,dx=\frac{\alpha L^2}{2}\ \Rightarrow\ \alpha=\frac{2Q}{L^2}=\frac{2(${tex(c.Q)}\ \text{C})}{(${tex(c.L)}\ \text{m})^2}=${tex(c.alpha)}\ \text{C/m}^2\]
+<p><b>(b)</b></p>
+\[\bar x=\frac1Q\int_0^L x\,\lambda\,dx=\frac{\alpha L^3/3}{\alpha L^2/2}=\frac{2L}{3}=${tex(c.xbar * 100)}\ \text{cm}\]
+<p><b>(c)</b> A slice \(dq=\alpha x\,dx\) at position \(x\) is a distance \(u=L+d-x\) from P and contributes \(dE=k\,dq/u^2\) along +<i>x</i> (for positive \(\alpha\)). Substituting \(x=L+d-u\), with \(u\) running from \(d\) to \(L+d\):</p>
+\[E=k\alpha\int_{d}^{L+d}\frac{(L+d)-u}{u^2}\,du=k\alpha\Big[(L+d)\Big(\tfrac1d-\tfrac1{L+d}\Big)-\ln\tfrac{L+d}{d}\Big]=k\alpha\Big[\frac Ld-\ln\Big(1+\frac Ld\Big)\Big]\]
+<p>With \(L/d=${tex(c.u)}\):</p>
+\[E=(8.99\times10^{9})(${tex(c.alpha)})\big[${tex(c.u)}-\ln(${tex(1 + c.u)})\big]=${tex(c.E)}\ \text{N/C}\]
+<p><b>(d)</b> A point charge \(Q\) at the centroid is a distance \(d+L/3\) from P:</p>
+\[E_{pt}=\frac{kQ}{(d+L/3)^2}=${tex(c.Ept)}\ \text{N/C}\ \Rightarrow\ \frac{E_x}{E_{pt}}=${tex(c.ratio)}\]
+<p>The ratio exceeds 1 because \(1/r^2\) is convex: the charge near P contributes more than the far charge gives up.</p>`;
+    }
+  });
+
+  /* =====================================================================
+   * 3. Non-uniform charged sphere   (Gauss, spherical symmetry)
+   * ===================================================================== */
+  problems.push({
+    id: 'u8-sphere',
+    title: 'A sphere that thins out toward the surface',
+    topic: "Gauss's law, spherical symmetry",
+    difficulty: 4,
+    minutes: 15,
+
+    generate: function (rng) {
+      return {
+        Rcm: rng.step(6, 12, 1),
+        rho0: rng.step(10, 60, 5),         // microcoulombs per cubic meter (magnitude)
+        sgn: rng.sign(),
+        f1: rng.step(0.30, 0.85, 0.05),    // inside point, as a fraction of R
+        f2: rng.step(1.4, 3.0, 0.2),       // outside point, as a multiple of R
+        dotSeed: rng.int(1, 1e9)           // only used to scatter the dots in the figure
+      };
+    },
+
+    calc: function (p) {
+      var Rr = p.Rcm / 100, rho0 = p.sgn * p.rho0 * 1e-6;
+      var r1 = p.f1 * Rr, r2 = p.f2 * Rr;
+      var Q = PI * rho0 * Math.pow(Rr, 3) / 3;
+      var Ein = function (r) { return (rho0 / EPS0) * (r / 3 - r * r / (4 * Rr)); };
+      return {
+        R: Rr, rho0: rho0, r1: r1, r2: r2, Q: Q,
+        E1: Ein(r1), E2: Q / (4 * PI * EPS0 * r2 * r2),
+        rstar: 2 * Rr / 3, Emax: rho0 * Rr / (9 * EPS0), Ein: Ein
+      };
+    },
+
+    statement: function (p) {
+      var c = this.calc(p);
+      return R`<p>An insulating sphere of radius \(R=${g(p.Rcm)}\ \text{cm}\) carries a charge density that decreases linearly from the center to the surface:
+        \[\rho(r)=\rho_0\Big(1-\frac rR\Big)\quad(r\le R),\qquad \rho_0=${sgnStr(c.rho0)}${g(p.rho0)}\ \mu\text{C/m}^3.\]
+        There is no charge outside the sphere. Treat the radial direction outward as positive.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a',
+        prompt: function () { return R`Find the total charge \(Q\) on the sphere.`; },
+        unit: R`\text{nC}`, scale: 1e-9,
+        answer: function (p) { return this.__p.calc(p).Q; },
+        traps: function (p) { var c = this.__p.calc(p); return [{ value: 4 * PI * c.rho0 * Math.pow(c.R, 3) / 3, msg: 'ρ₀ is the density only at the very center. Integrate ρ(r)· 4πr² dr from 0 to R.' }]; } },
+      { id: 'b', label: 'b',
+        prompt: function (p) { return R`Find the radial component of the electric field at \(r=${g(+(p.f1 * p.Rcm).toFixed(2))}\ \text{cm}\) (inside the sphere).`; },
+        unit: R`\text{kN/C}`, scale: 1e3,
+        answer: function (p) { return this.__p.calc(p).E1; },
+        traps: function (p) {
+          var c = this.__p.calc(p);
+          return [
+            { value: c.rho0 * c.r1 / (3 * EPS0), msg: 'That treats the density as uniform. Here the enclosed charge must come from integrating ρ(r′) over radius up to r.' },
+            { value: c.Q / (4 * PI * EPS0 * c.r1 * c.r1), msg: 'At r < R the Gaussian surface does not enclose the whole sphere. Use only the charge inside radius r.' }
+          ];
+        } },
+      { id: 'c', label: 'c',
+        prompt: function (p) { return R`Find the radial component of the electric field at \(r=${g(+(p.f2 * p.Rcm).toFixed(2))}\ \text{cm}\) (outside the sphere).`; },
+        unit: R`\text{kN/C}`, scale: 1e3,
+        answer: function (p) { return this.__p.calc(p).E2; },
+        traps: function (p) { var c = this.__p.calc(p); return [{ value: (4 * PI * c.rho0 * Math.pow(c.R, 3) / 3) / (4 * PI * EPS0 * c.r2 * c.r2), msg: 'Check the total charge you used. The density is not uniform, so Q ≠ (4/3)πR³ρ₀.' }]; } },
+      { id: 'd', label: 'd',
+        prompt: function () { return R`Inside the sphere the field magnitude has a maximum. At what radius \(r^*\) does it occur?`; },
+        unit: R`\text{cm}`, scale: 0.01,
+        answer: function (p) { return this.__p.calc(p).rstar; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.R, msg: 'The field is not largest at the surface. Set dE/dr = 0 for your expression inside the sphere.' },
+          { value: c.R / 2, msg: 'Set dE/dr = 0 using E(r) = (ρ₀/ε₀)(r/3 − r²/4R), not the charge density itself.' }
+        ]; } },
+      { id: 'e', label: 'e',
+        prompt: function () { return R`Find the magnitude of the field at that radius, \(|E(r^*)|\).`; },
+        unit: R`\text{kN/C}`, scale: 1e3,
+        signless: true,
+        answer: function (p) { return abs(this.__p.calc(p).Emax); },
+        traps: function (p) { var c = this.__p.calc(p); return [{ value: abs(c.rho0 * c.R / (12 * EPS0)), msg: 'That is the field at the surface, not the maximum. Evaluate E(r) at the radius where dE/dr = 0.' }]; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      return R`
+<p><b>(a)</b> Use thin shells of volume \(4\pi r^2dr\):</p>
+\[Q=\int_0^R\rho_0\Big(1-\frac rR\Big)4\pi r^2dr=4\pi\rho_0\Big(\frac{R^3}{3}-\frac{R^3}{4}\Big)=\frac{\pi\rho_0R^3}{3}=${tex(c.Q * 1e9)}\ \text{nC}\]
+<p><b>(b)</b> For \(r\lt R\), take a spherical Gaussian surface of radius \(r\). The enclosed charge is</p>
+\[Q_{enc}(r)=4\pi\rho_0\Big(\frac{r^3}{3}-\frac{r^4}{4R}\Big),\qquad E\,(4\pi r^2)=\frac{Q_{enc}}{\varepsilon_0}\ \Rightarrow\ E(r)=\frac{\rho_0}{\varepsilon_0}\Big(\frac r3-\frac{r^2}{4R}\Big)\]
+\[E(${tex(c.r1 * 100)}\ \text{cm})=${tex(c.E1)}\ \text{N/C}\]
+<p><b>(c)</b> Outside, the Gaussian surface encloses all of \(Q\):</p>
+\[E=\frac{Q}{4\pi\varepsilon_0r^2}=${tex(c.E2)}\ \text{N/C}\]
+<p><b>(d, e)</b> Set the derivative of the inside field to zero:</p>
+\[\frac{dE}{dr}=\frac{\rho_0}{\varepsilon_0}\Big(\frac13-\frac{r}{2R}\Big)=0\ \Rightarrow\ r^*=\frac{2R}{3}=${tex(c.rstar * 100)}\ \text{cm}\]
+\[E(r^*)=\frac{\rho_0}{\varepsilon_0}\Big(\frac{2R}{9}-\frac{R}{9}\Big)=\frac{\rho_0R}{9\varepsilon_0}=${tex(c.Emax)}\ \text{N/C}\]
+<p>The graph shows why: the enclosed charge stops growing quickly once the density has thinned out, so the field peaks inside the sphere and then falls as \(1/r^2\).</p>`;
+    },
+    solutionFigure: true
+  });
+
+  /* =====================================================================
+   * 4. Insulating cylinder inside a conducting shell   (cylindrical Gauss + conductors)
+   * ===================================================================== */
+  problems.push({
+    id: 'u8-coax',
+    title: 'A charged cylinder inside a conducting shell',
+    topic: "Gauss's law, cylindrical symmetry, conductors",
+    difficulty: 5,
+    minutes: 20,
+
+    generate: function (rng) {
+      var a = rng.pick([1.5, 2.0, 2.5]);
+      var b = +(a + rng.step(1.5, 3.0, 0.5)).toFixed(1);
+      var c = +(b + rng.step(0.5, 1.5, 0.5)).toFixed(1);
+      var rho = rng.step(5, 12, 1) * rng.sign();           // microcoulombs / m^3
+      var f = rng.pick([0.3, 0.5, 0.6, 1.5, 1.8, 2.2]);
+      var lamIn = rho * 1e-6 * PI * Math.pow(a / 100, 2);   // C/m
+      return {
+        acm: a, bcm: b, ccm: c, rho: rho,
+        lamShell: +(-f * lamIn * 1e9).toFixed(1),           // nC/m, exactly as printed
+        r1cm: +(rng.step(0.3, 0.8, 0.1) * a).toFixed(2),
+        r2cm: rng.step(a + 0.5, b - 0.5, 0.5),
+        r3cm: +(c + rng.step(1.5, 4.0, 0.5)).toFixed(1)
+      };
+    },
+
+    calc: function (p) {
+      var a = p.acm / 100, b = p.bcm / 100, c = p.ccm / 100;
+      var rho = p.rho * 1e-6, lamS = p.lamShell * 1e-9;
+      var r1 = +(p.r1cm).toFixed(2) / 100, r2 = p.r2cm / 100, r3 = p.r3cm / 100;
+      var lamIn = rho * PI * a * a;
+      var lamOut = lamIn + lamS;
+      return {
+        a: a, b: b, c: c, rho: rho, lamS: lamS, r1: r1, r2: r2, r3: r3,
+        lamIn: lamIn, lamOut: lamOut,
+        E1: rho * r1 / (2 * EPS0),
+        E2: lamIn / (2 * PI * EPS0 * r2),
+        sigB: -lamIn / (2 * PI * b),
+        sigC: lamOut / (2 * PI * c),
+        E3: lamOut / (2 * PI * EPS0 * r3)
+      };
+    },
+
+    statement: function (p) {
+      var c = this.calc(p);
+      return R`<p>A very long solid insulating cylinder of radius \(a=${g(p.acm)}\ \text{cm}\) carries a uniform volume charge density \(\rho=${sgnStr(c.rho)}${g(Math.abs(p.rho))}\ \mu\text{C/m}^3\).
+        It is surrounded by a coaxial, conducting cylindrical shell with inner radius \(b=${g(p.bcm)}\ \text{cm}\) and outer radius \(c=${g(p.ccm)}\ \text{cm}\).
+        The shell carries a net charge per unit length \(\lambda_s=${g(p.lamShell)}\ \text{nC/m}\).
+        Treat both cylinders as infinitely long, and take the radial direction (away from the axis) as positive.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a',
+        prompt: function () { return R`Find the charge per unit length \(\lambda_{in}\) on the inner cylinder.`; },
+        unit: R`\text{nC/m}`, scale: 1e-9,
+        answer: function (p) { return this.__p.calc(p).lamIn; } },
+      { id: 'b', label: 'b',
+        prompt: function (p) { return R`Find the radial electric field at \(r=${g(+(p.r1cm).toFixed(2))}\ \text{cm}\), inside the inner cylinder.`; },
+        unit: R`\text{kN/C}`, scale: 1e3,
+        answer: function (p) { return this.__p.calc(p).E1; },
+        traps: function (p) { var c = this.__p.calc(p); return [{ value: c.lamIn / (2 * PI * EPS0 * c.r1), msg: 'At r < a the Gaussian cylinder encloses only part of the inner cylinder: charge ρπr² per unit length, not the full λ.' }]; } },
+      { id: 'c', label: 'c',
+        prompt: function (p) { return R`Find the radial electric field at \(r=${g(p.r2cm)}\ \text{cm}\), in the gap between the inner cylinder and the shell.`; },
+        unit: R`\text{kN/C}`, scale: 1e3,
+        answer: function (p) { return this.__p.calc(p).E2; },
+        traps: function (p) { var c = this.__p.calc(p); return [{ value: c.rho * c.r2 / (2 * EPS0), msg: 'That is the formula for inside the charged cylinder. In the gap, the Gaussian surface encloses the whole inner cylinder.' }]; } },
+      { id: 'd', label: 'd',
+        prompt: function () { return R`Find the surface charge density \(\sigma_b\) on the <em>inner</em> surface of the shell (at radius \(b\)).`; },
+        unit: R`\text{nC/m}^2`, scale: 1e-9,
+        answer: function (p) { return this.__p.calc(p).sigB; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: -c.lamIn / (2 * PI * c.c), msg: 'The inner surface of the shell is at radius b, not c. Divide by the circumference of that surface.' },
+          { value: c.lamS / (2 * PI * c.b), msg: 'Inside a conductor E = 0, so a Gaussian cylinder inside the metal must enclose zero net charge. What does that say about the inner surface?' }
+        ]; } },
+      { id: 'e', label: 'e',
+        prompt: function () { return R`Find the surface charge density \(\sigma_c\) on the <em>outer</em> surface of the shell (at radius \(c\)).`; },
+        unit: R`\text{nC/m}^2`, scale: 1e-9,
+        answer: function (p) { return this.__p.calc(p).sigC; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.lamS / (2 * PI * c.c), msg: 'The shell’s net charge is split between its two surfaces. The inner surface already holds −λ_in, so the outer surface holds the rest.' },
+          { value: (c.lamS - c.lamIn) / (2 * PI * c.c), msg: 'Charge conservation on the shell: λ_s = λ(inner surface) + λ(outer surface). Check the sign when you solve for the outer one.' }
+        ]; } },
+      { id: 'f', label: 'f',
+        prompt: function (p) { return R`Find the radial electric field at \(r=${g(p.r3cm)}\ \text{cm}\), outside the shell.`; },
+        unit: R`\text{kN/C}`, scale: 1e3,
+        answer: function (p) { return this.__p.calc(p).E3; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.lamS / (2 * PI * EPS0 * c.r3), msg: 'A Gaussian cylinder outside the shell encloses the inner cylinder <em>and</em> the shell. Add both charges per unit length.' },
+          { value: c.lamIn / (2 * PI * EPS0 * c.r3), msg: 'A Gaussian cylinder outside the shell encloses the inner cylinder <em>and</em> the shell. Add both charges per unit length.' }
+        ]; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      return R`
+<p><b>(a)</b> \(\lambda_{in}=\rho\,\pi a^2=(${tex(c.rho)})\pi(${tex(c.a)})^2=${tex(c.lamIn * 1e9)}\ \text{nC/m}\).</p>
+<p><b>(b)</b> Gaussian cylinder of radius \(r\lt a\) and length \(\ell\): \(E(2\pi r\ell)=\rho\pi r^2\ell/\varepsilon_0\), so</p>
+\[E=\frac{\rho r}{2\varepsilon_0}=${tex(c.E1)}\ \text{N/C}\]
+<p><b>(c)</b> For \(a\lt r\lt b\) the surface encloses all of \(\lambda_{in}\):</p>
+\[E=\frac{\lambda_{in}}{2\pi\varepsilon_0r}=${tex(c.E2)}\ \text{N/C}\]
+<p><b>(d)</b> In the metal, \(E=0\). A Gaussian cylinder inside the shell (\(b\lt r\lt c\)) must therefore enclose zero net charge, so the inner surface carries \(-\lambda_{in}\):</p>
+\[\sigma_b=\frac{-\lambda_{in}}{2\pi b}=${tex(c.sigB * 1e9)}\ \text{nC/m}^2\]
+<p><b>(e)</b> The shell's net charge is \(\lambda_s=-\lambda_{in}+\lambda_{outer}\), so \(\lambda_{outer}=\lambda_s+\lambda_{in}=${tex(c.lamOut * 1e9)}\ \text{nC/m}\):</p>
+\[\sigma_c=\frac{\lambda_s+\lambda_{in}}{2\pi c}=${tex(c.sigC * 1e9)}\ \text{nC/m}^2\]
+<p><b>(f)</b> Outside everything the Gaussian surface encloses \(\lambda_{in}+\lambda_s\):</p>
+\[E=\frac{\lambda_{in}+\lambda_s}{2\pi\varepsilon_0r}=${tex(c.E3)}\ \text{N/C}\]
+<p>The graph shows the field jumping where surface charge sits, and dropping to zero inside the metal.</p>`;
+    },
+    solutionFigure: true
+  });
+
+  /* =====================================================================
+   * 5. Flux through a disk   (integrating E . dA)
+   * ===================================================================== */
+  problems.push({
+    id: 'u8-flux-disk',
+    title: 'Flux through a disk that is not a closed surface',
+    topic: "Electric flux by integration; Gauss's law as a shortcut",
+    difficulty: 4,
+    minutes: 12,
+
+    generate: function (rng) {
+      return {
+        Rcm: rng.step(8, 20, 2),
+        dcm: rng.step(5, 20, 1),
+        q: rng.step(2.0, 12.0, 0.5),       // nanocoulombs (magnitude)
+        sgn: rng.sign(),
+        ft: rng.pick([0.10, 0.15, 0.20, 0.30, 0.35])
+      };
+    },
+
+    calc: function (p) {
+      var Rr = p.Rcm / 100, d = p.dcm / 100, q = p.sgn * p.q * 1e-9;
+      var cosT = d / Math.sqrt(d * d + Rr * Rr);
+      var frac = 0.5 * (1 - cosT);
+      var c2 = 1 - 2 * p.ft;
+      return {
+        R: Rr, d: d, q: q, cosT: cosT, theta: Math.acos(cosT) * 180 / PI,
+        Phi: q / (2 * EPS0) * (1 - cosT),
+        frac: frac,
+        dnew: Rr * c2 / Math.sqrt(1 - c2 * c2)
+      };
+    },
+
+    statement: function (p) {
+      var c = this.calc(p);
+      return R`<p>A point charge \(q=${sgnStr(c.q)}${g(p.q)}\ \text{nC}\) sits on the axis of a flat circular disk of radius \(R=${g(p.Rcm)}\ \text{cm}\), a distance \(d=${g(p.dcm)}\ \text{cm}\) from the disk's center.
+        The disk is only an imaginary surface; nothing physical is there. Choose its area vector to point away from the charge.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a',
+        prompt: function () { return R`Find the electric flux \(\Phi_E\) through the disk. (Hint: the field is not uniform and not perpendicular to the disk. Integrate over rings of radius \(s\) and width \(ds\).)`; },
+        unit: R`\text{N\,m}^2/\text{C}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).Phi; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: K * c.q / (c.d * c.d) * PI * c.R * c.R, msg: 'That multiplies the field at the disk’s center by the full area. The field weakens and tilts away from the axis, so E·dA must be integrated ring by ring.' },
+          { value: c.q / (2 * EPS0), msg: 'That is the flux through an infinite plane (the limit as R → ∞). Your disk has finite radius.' },
+          { value: c.q / EPS0, msg: 'q/ε₀ is the flux through a closed surface around the charge. This disk is open and catches only part of it.' }
+        ]; } },
+      { id: 'b', label: 'b',
+        prompt: function () { return R`What fraction of the total flux \(q/\varepsilon_0\) (through a closed surface around the charge) passes through the disk? Enter \(\Phi_E\,/\,(q/\varepsilon_0)\).`; },
+        unit: R`\text{(no unit)}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).frac; } },
+      { id: 'c', label: 'c',
+        prompt: function (p) { return R`The charge is now moved along the axis to a new distance \(d'\) from the disk, chosen so the disk intercepts exactly ${g(Math.round(p.ft * 100))}% of \(q/\varepsilon_0\). Find \(d'\).`; },
+        unit: R`\text{cm}`, scale: 0.01,
+        answer: function (p) { return this.__p.calc(p).dnew; },
+        traps: function (p) { var c = this.__p.calc(p); return [{ value: c.R * p.ft / Math.sqrt(1 - p.ft * p.ft), msg: 'Your fraction should equal ½(1 − cosθ). Solve for cosθ first; it is not simply the fraction itself.' }]; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      return R`
+<p><b>(a)</b> A ring of radius \(s\), width \(ds\) is a distance \(r=\sqrt{d^2+s^2}\) from the charge. The field there has magnitude \(kq/r^2\), and the component along the axis (the disk's normal) is \(E\cos\theta=E\,d/r\):</p>
+\[\Phi_E=\int E\cos\theta\,dA=\int_0^R\frac{kq}{d^2+s^2}\frac{d}{\sqrt{d^2+s^2}}\,2\pi s\,ds=2\pi kqd\int_0^R\frac{s\,ds}{(d^2+s^2)^{3/2}}\]
+\[=2\pi kqd\Big[\frac1d-\frac1{\sqrt{d^2+R^2}}\Big]=\frac{q}{2\varepsilon_0}\Big(1-\frac{d}{\sqrt{d^2+R^2}}\Big)\]
+\[\Phi_E=\frac{${tex(c.q)}}{2(8.85\times10^{-12})}\big(1-${tex(c.cosT)}\big)=${tex(c.Phi)}\ \text{N\,m}^2/\text{C}\]
+<p><b>(b)</b> \(\Phi_E/(q/\varepsilon_0)=\tfrac12(1-\cos\theta)=${tex(c.frac)}\), where \(\theta=${tex(c.theta)}^\circ\) is the half-angle the disk subtends at the charge. This is also the fraction of the full solid angle \(4\pi\) that the disk covers; Gauss's law is why the two agree.</p>
+<p><b>(c)</b> Set \(\tfrac12(1-\cos\theta')=${g(p.ft)}\), so \(\cos\theta'=${tex(1 - 2 * p.ft)}\). Since \(\tan\theta'=R/d'\):</p>
+\[d'=\frac{R}{\tan\theta'}=R\,\frac{\cos\theta'}{\sqrt{1-\cos^2\theta'}}=${tex(c.dnew * 100)}\ \text{cm}\]`;
+    }
+  });
+
+  /* =====================================================================
+   * 6. Sphere inside a conducting shell   (symbolic answers, ranking, concepts)
+   * ===================================================================== */
+  function multQ(n) { return n === 1 ? 'Q' : n === -1 ? '-Q' : n + 'Q'; }      // "−2Q" as TeX-ready text
+  problems.push({
+    id: 'u8-shell',
+    title: 'A charged sphere inside a conducting shell',
+    topic: "Gauss's law, conductors (symbolic and conceptual)",
+    difficulty: 4,
+    minutes: 18,
+
+    generate: function (rng) {
+      var out = null;
+      for (var t = 0; t < 400; t++) {
+        var a = rng.step(2.0, 4.0, 0.5), b = +(a + rng.step(1.5, 3.0, 0.5)).toFixed(1), c = +(b + rng.step(1.0, 2.0, 0.5)).toFixed(1);
+        var n = rng.pick([-3, -2, -1, 1, 2]);
+        out = {
+          acm: a, bcm: b, ccm: c,
+          Q: rng.step(2.0, 8.0, 0.5),          // nC, magnitude
+          sgn: rng.sign(),
+          n: n,                                 // the shell's net charge is n·Q
+          rAcm: +(a * rng.step(0.4, 0.9, 0.1)).toFixed(2),
+          rBcm: rng.step(a + 0.5, b - 0.5, 0.5),
+          rCcm: +((b + c) / 2).toFixed(2),
+          rDcm: +(c + rng.step(1.0, 6.0, 0.5)).toFixed(1)
+        };
+        // keep the ranking clear-cut: different magnitudes differ by at least 15%
+        var v = [out.rAcm / (a * a * a), 1 / (out.rBcm * out.rBcm)];
+        if (n !== -1) v.push(Math.abs(1 + n) / (out.rDcm * out.rDcm));
+        var ok = true;
+        for (var i = 0; i < v.length; i++) for (var j = i + 1; j < v.length; j++) if (Math.min(v[i], v[j]) / Math.max(v[i], v[j]) > 0.85) ok = false;
+        if (ok) return out;
+      }
+      return out;
+    },
+
+    calc: function (p) {
+      var a = p.acm / 100, b = p.bcm / 100, c = p.ccm / 100, Q = p.sgn * p.Q * 1e-9;
+      var rA = p.rAcm / 100, rB = p.rBcm / 100, rC = p.rCcm / 100, rD = p.rDcm / 100;
+      var EA = K * Q * rA / (a * a * a), EB = K * Q / (rB * rB), ED = K * (1 + p.n) * Q / (rD * rD);
+      return { a: a, b: b, c: c, Q: Q, rA: rA, rB: rB, rC: rC, rD: rD, EA: EA, EB: EB, EC: 0, ED: ED,
+               qShell: p.n * Q, qInner: -Q, qOuter: (1 + p.n) * Q,
+               sigB: -Q / (4 * PI * b * b), sigC: (1 + p.n) * Q / (4 * PI * c * c) };
+    },
+
+    statement: function (p) {
+      var c = this.calc(p);
+      return R`<p>A solid insulating sphere of radius \(a=${g(p.acm)}\ \text{cm}\) has charge \(Q\) spread uniformly through its volume. For your sphere, \(Q=${sgnStr(c.Q)}${g(p.Q)}\ \text{nC}\).
+        It sits at the center of a thick conducting spherical shell with inner radius \(b=${g(p.bcm)}\ \text{cm}\) and outer radius \(c=${g(p.ccm)}\ \text{cm}\).
+        The shell carries net charge \(${multQ(p.n)}\) (that is, \(${tex(c.qShell * 1e9)}\ \text{nC}\)). Everything is in electrostatic equilibrium.</p>
+        <p>Points A, B, C and D are at distances \(r_A=${g(p.rAcm)}\), \(r_B=${g(p.rBcm)}\), \(r_C=${g(p.rCcm)}\) and \(r_D=${g(p.rDcm)}\ \text{cm}\) from the center.
+        Parts (a) to (c) ask for <b>expressions</b>: type them using the symbols listed under each box.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a', type: 'expr', vars: ['Q', 'a', 'r', 'eps0'],
+        prompt: function () { return R`Find the radial component of the electric field \(E(r)\) inside the insulating sphere \((r\lt a)\), in terms of \(Q\), \(a\), \(r\) and \(\varepsilon_0\).`; },
+        answer: function () { return 'Q*r/(4*pi*eps0*a^3)'; },
+        traps: function () { return [
+          { expr: 'Q/(4*pi*eps0*r^2)', msg: 'A Gaussian sphere of radius r &lt; a encloses only part of the charge. What fraction of the volume is inside r?' },
+          { expr: 'Q/(4*pi*eps0*a^2)', msg: 'That is the field at the surface of the sphere. Inside, the enclosed charge (and so the field) depends on r.' },
+          { expr: '3*Q*r/(4*pi*eps0*a^3)', msg: 'Check the enclosed charge: Q times (volume inside r) ÷ (whole volume) = Q r³/a³.' }
+        ]; } },
+      { id: 'b', label: 'b', type: 'expr', vars: ['Q', 'b', 'c'],
+        prompt: function () { return R`Find the surface charge density \(\sigma_b\) on the <i>inner</i> surface of the shell, in terms of \(Q\), \(b\) and \(c\) (you may not need all three).`; },
+        answer: function () { return '-Q/(4*pi*b^2)'; },
+        traps: function (p) { return [
+          { expr: '(' + p.n + ')*Q/(4*pi*b^2)', msg: 'The inner surface’s charge is set by what is inside it, not by the shell’s net charge. The field inside the metal is zero, so a Gaussian sphere drawn inside the metal must enclose zero net charge.' },
+          { expr: '-Q/(4*pi*c^2)', msg: 'That spreads the charge over the outer surface. σ_b sits on the inner surface, at r = b.' }
+        ]; } },
+      { id: 'c', label: 'c', type: 'expr', vars: ['Q', 'b', 'c'],
+        prompt: function () { return R`Find the surface charge density \(\sigma_c\) on the <i>outer</i> surface of the shell, in terms of \(Q\), \(b\) and \(c\) (you may not need all three).`; },
+        answer: function (p) { return p.n + 1 === 0 ? '0' : '(' + (p.n + 1) + ')*Q/(4*pi*c^2)'; },
+        traps: function (p) { return [
+          { expr: '(' + p.n + ')*Q/(4*pi*c^2)', msg: 'Not all of the shell’s net charge sits on its outer surface. The inner surface already holds some of it; the outer surface holds the rest.' },
+          { expr: '(' + (p.n - 1) + ')*Q/(4*pi*c^2)', msg: 'Check the sign when you split the charge: (shell’s net charge) = (inner surface) + (outer surface).' },
+          { expr: '(' + (p.n + 1) + ')*Q/(4*pi*b^2)', msg: 'σ_c sits on the outer surface, at r = c.' }
+        ]; } },
+      { id: 'd', label: 'd', type: 'rank', items: ['A', 'B', 'C', 'D'],
+        prompt: function () { return R`Rank the <b>magnitude</b> of the electric field at points A, B, C and D, greatest first. Use = for a tie.`; },
+        values: function (p) { var c = this.__p.calc(p); return { A: abs(c.EA), B: abs(c.EB), C: 0, D: abs(c.ED) }; },
+        traps: function (p) { return [
+          { test: function (gr) { return gr[gr.length - 1].indexOf('C') < 0; }, msg: 'Point C is inside the metal of the shell. What is the field inside a conductor in electrostatic equilibrium?' },
+          { test: function (gr) { return p.n === -1 && gr[gr.length - 1].indexOf('D') < 0; }, msg: 'Add up all the charge a Gaussian sphere through D encloses: the sphere’s charge plus the shell’s net charge.' }
+        ]; } },
+      { id: 'e', label: 'e', type: 'choice',
+        prompt: function () { return R`Which describes the direction of the electric field at B and at D?`; },
+        options: function (p) {
+          var ans = this.answer(p).split('|'), out = [];
+          [['out', 'outward'], ['in', 'inward']].forEach(function (B) {
+            [['out', 'outward'], ['in', 'inward'], ['zero', 'zero']].forEach(function (D) {
+              var why = B[0] !== ans[0]
+                ? 'Between the sphere and the shell, a Gaussian sphere encloses only the insulating sphere’s charge. What does its sign tell you about the field at B?'
+                : 'A Gaussian sphere through D encloses the sphere’s charge plus all of the shell’s net charge. What is that total, and what is its sign?';
+              out.push({ id: B[0] + '|' + D[0], text: 'At B: ' + B[1] + '. At D: ' + (D[0] === 'zero' ? 'no field.' : D[1] + '.'), why: why });
+            });
+          });
+          return out;
+        },
+        answer: function (p) { var c = this.__p.calc(p); return (c.Q > 0 ? 'out' : 'in') + '|' + (p.n === -1 ? 'zero' : c.qOuter > 0 ? 'out' : 'in'); } },
+      { id: 'f', label: 'f', type: 'choice',
+        prompt: function () { return R`The shell is now connected to the ground by a long, thin wire. What happens to the electric field at point B?`; },
+        options: function () {
+          var why = 'Think about which charges a Gaussian sphere through B encloses, and whether connecting the shell to the ground changes any of them.';
+          return [
+            { id: 'same', text: 'It does not change.' },
+            { id: 'zero', text: 'It becomes zero, because the shell’s charge drains to the ground.', why: 'Only charge that is free to leave can drain away, and the field at B does not depend on the shell’s charge at all. ' + why },
+            { id: 'weaker', text: 'It gets weaker, but is not zero.', why: why },
+            { id: 'reverse', text: 'It reverses direction.', why: why }
+          ];
+        },
+        answer: function () { return 'same'; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p), nq = multQ(p.n), out = multQ(p.n + 1);
+      var rk = Engine.rankText(Engine.rankAnswer(this.parts[3], p));
+      return R`
+<p><b>(a)</b> A Gaussian sphere of radius \(r\lt a\) encloses the fraction \(r^3/a^3\) of the volume, so \(q_{enc}=Q\,r^3/a^3\):</p>
+\[E\,(4\pi r^2)=\frac{Q r^3}{\varepsilon_0 a^3}\quad\Rightarrow\quad E(r)=\frac{Q\,r}{4\pi\varepsilon_0 a^3}\]
+<p>At A this gives \(E_A=${tex(c.EA / 1e3)}\ \text{kN/C}\).</p>
+<p><b>(b)</b> In equilibrium \(E=0\) inside the metal, so a Gaussian sphere with \(b\lt r\lt c\) encloses zero net charge. The inner surface must carry \(-Q\):</p>
+\[\sigma_b=\frac{-Q}{4\pi b^2}\qquad\big(=${tex(c.sigB * 1e9)}\ \text{nC/m}^2\big)\]
+<p><b>(c)</b> The shell's net charge \(${nq}\) is shared between its surfaces: \(${nq}=(-Q)+q_{outer}\), so \(q_{outer}=${p.n + 1 === 0 ? '0' : out}\):</p>
+\[\sigma_c=${p.n + 1 === 0 ? '0' : R`\frac{${out}}{4\pi c^2}\qquad\big(=${tex(c.sigC * 1e9)}\ \text{nC/m}^2\big)`}\]
+<p><b>(d)</b> Using Gauss's law at each point:
+\(|E_A|=${tex(abs(c.EA) / 1e3)}\), \(|E_B|=\dfrac{|Q|}{4\pi\varepsilon_0 r_B^2}=${tex(abs(c.EB) / 1e3)}\), \(E_C=0\) (inside the metal), and \(|E_D|=\dfrac{|${out}|}{4\pi\varepsilon_0 r_D^2}=${p.n === -1 ? '0' : tex(abs(c.ED) / 1e3)}\), all in kN/C. So the ranking is <b>${rk}</b>.</p>
+<p><b>(e)</b> At B only \(Q\) is enclosed, so the field points ${c.Q > 0 ? 'outward' : 'inward'}. At D the enclosed charge is \(Q+${nq.replace(/^-/, '(-') + (p.n < 0 ? ')' : '')}=${p.n + 1 === 0 ? '0' : out}\), ${p.n === -1 ? 'so there is no field there' : 'so the field points ' + (c.qOuter > 0 ? 'outward' : 'inward')}.</p>
+<p><b>(f)</b> Grounding lets the outer surface's charge flow away, so the field outside the shell becomes zero. The inner surface keeps its \(-Q\), held there by the sphere's field. A Gaussian sphere through B still encloses only \(Q\), so the field at B <b>does not change</b>.</p>`;
+    },
+    solutionFigure: true
+  });
+
+  /* =====================================================================
+   * 7. Field at the center of a charged arc   (symbolic answers, integration)
+   * ===================================================================== */
+  // half-angle in degrees -> exact forms used in keys and checked numerically by the tests
+  var ARC = {
+    30:  { th: R`\tfrac{\pi}{6}`,  lam: '3*Q/(pi*R)',   E: '3*Q/(4*pi^2*eps0*R^2)' },
+    45:  { th: R`\tfrac{\pi}{4}`,  lam: '2*Q/(pi*R)',   E: 'sqrt(2)*Q/(2*pi^2*eps0*R^2)' },
+    60:  { th: R`\tfrac{\pi}{3}`,  lam: '3*Q/(2*pi*R)', E: '3*sqrt(3)*Q/(8*pi^2*eps0*R^2)' },
+    90:  { th: R`\tfrac{\pi}{2}`,  lam: 'Q/(pi*R)',     E: 'Q/(2*pi^2*eps0*R^2)' },
+    120: { th: R`\tfrac{2\pi}{3}`, lam: '3*Q/(4*pi*R)', E: '3*sqrt(3)*Q/(16*pi^2*eps0*R^2)' },
+    135: { th: R`\tfrac{3\pi}{4}`, lam: '2*Q/(3*pi*R)', E: 'sqrt(2)*Q/(6*pi^2*eps0*R^2)' }
+  };
+  var OPP = { '+x': '-x', '-x': '+x', '+y': '-y', '-y': '+y' };
+  problems.push({
+    id: 'u8-arc',
+    title: 'The field at the center of a charged arc',
+    topic: 'Continuous charge, symmetry (symbolic)',
+    difficulty: 4,
+    minutes: 15,
+    ARC: ARC,
+
+    generate: function (rng) {
+      return { Rcm: rng.step(8, 20, 1), Q: rng.step(2.0, 9.0, 0.5), sgn: rng.sign(),
+               deg: rng.pick([30, 45, 60, 90, 120, 135]), side: rng.pick(['+x', '-x', '+y', '-y']) };
+    },
+
+    calc: function (p) {
+      var Rr = p.Rcm / 100, th = p.deg * PI / 180, Q = p.sgn * p.Q * 1e-9;
+      var lam = abs(Q) / (2 * th * Rr);
+      return { R: Rr, th: th, Q: Q, lam: lam, E: 2 * K * lam * Math.sin(th) / Rr,
+               dir: Q > 0 ? OPP[p.side] : p.side, Ept: K * abs(Q) / (Rr * Rr) };
+    },
+
+    statement: function (p) {
+      var ax = p.side.charAt(1), sideWord = (p.side.charAt(0) === '+' ? 'positive' : 'negative') + ' <i>' + ax + '</i>-axis';
+      return R`<p>A thin plastic rod is bent into a circular arc of radius \(R=${g(p.Rcm)}\ \text{cm}\) centered on point O, the origin.
+        The arc subtends a total angle \(2\theta_0=${g(2 * p.deg)}^\circ\) at O and is placed symmetrically about the ${sideWord}: its midpoint lies on that axis.
+        A charge of magnitude \(Q=${g(p.Q)}\ \text{nC}\) is spread uniformly along the rod, and the charge is <b>${p.sgn > 0 ? 'positive' : 'negative'}</b>.</p>
+        <p>In parts (a) and (b), \(Q\) stands for the magnitude of the charge.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a', type: 'expr', vars: ['Q', 'R'],
+        prompt: function () { return R`Find the linear charge density \(\lambda\) on the rod, in terms of \(Q\) and \(R\).`; },
+        answer: function (p) { return ARC[p.deg].lam; },
+        traps: function (p) { return [
+          { expr: 'Q/(2*pi*R)', msg: 'The charge is spread only along the arc, whose length is R·2θ₀ (θ₀ in radians), not around a whole circle.' },
+          { expr: 'Q/(' + (2 * p.deg) + '*R)', msg: 'Use radians when you find the arc length s = Rθ.' }
+        ]; } },
+      { id: 'b', label: 'b', type: 'expr', vars: ['Q', 'R', 'eps0'],
+        prompt: function () { return R`Find the magnitude of the electric field at O, in terms of \(Q\), \(R\) and \(\varepsilon_0\) (you may also use \(k\)).`; },
+        answer: function (p) { return ARC[p.deg].E; },
+        traps: function (p) { return [
+          { expr: 'Q/(4*pi*eps0*R^2)', msg: 'That treats the arc like a point charge, or adds up the magnitudes of dE. The pieces pull in different directions: integrate only the component along the arc’s line of symmetry.' },
+          { expr: '2*(' + ARC[p.deg].lam + ')*(1-cos(' + p.deg + '*pi/180))/(4*pi*eps0*R)', msg: 'You integrated the component that cancels. By symmetry, only the component along the arc’s line of symmetry survives.' }
+        ]; } },
+      { id: 'c', label: 'c', type: 'choice', fixedOrder: true,
+        prompt: function () { return R`In which direction does the electric field at O point?`; },
+        options: function (p) {
+          var ans = this.answer(p), axis = p.side.charAt(1);
+          return ['+x', '-x', '+y', '-y'].map(function (d) {
+            var why = d === OPP[ans] ? 'That would be right if the charge had the opposite sign. Does the field of this charge point toward the arc or away from it?'
+              : 'The arc is symmetric about the ' + axis + '-axis, so the field components perpendicular to that axis cancel.';
+            return { id: d, text: 'Toward ' + d.replace('-', '−'), why: why };
+          });
+        },
+        answer: function (p) { return this.__p.calc(p).dir; } },
+      { id: 'd', label: 'd', type: 'numeric',
+        prompt: function () { return R`Now use your numbers: find the magnitude of the field at O.`; },
+        unit: R`\text{kN/C}`, scale: 1e3, signless: true,
+        answer: function (p) { return this.__p.calc(p).E; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.Ept, msg: 'That is the field of a point charge Q at distance R. Only the component of each dE along the line of symmetry adds up.' },
+          { value: K * abs(c.Q) * Math.sin(c.th) / (p.deg * c.R * c.R), msg: 'θ₀ must be in radians in λ = Q/(2θ₀R).' }
+        ]; } },
+      { id: 'e', label: 'e', type: 'choice',
+        prompt: function () { return R`Keep the same charge \(Q\) and radius \(R\), but bend the rod into a <i>shorter</i> arc (a smaller \(\theta_0\)). What happens to the magnitude of the field at O?`; },
+        options: function () {
+          var why = 'Look at how your answer to (b) depends on θ₀ through the factor sin θ₀ / θ₀, or picture the limit of a very short arc.';
+          return [
+            { id: 'up', text: 'It increases.' },
+            { id: 'down', text: 'It decreases.', why: why },
+            { id: 'same', text: 'It stays the same, because Q and R did not change.', why: 'Q and R are the same, but the directions of the pieces’ fields are not. ' + why },
+            { id: 'zero', text: 'It drops to zero.', why: 'The fields cancel completely only when the charge surrounds O evenly on all sides. ' + why }
+          ];
+        },
+        answer: function () { return 'up'; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p), A = ARC[p.deg], key = function (s) { return Engine.toTeX(Engine.parseExpr(s, ['Q', 'R', 'eps0']).tree); };
+      var axis = p.side.charAt(1);
+      return R`
+<p><b>(a)</b> The arc's length is \(s=R\,(2\theta_0)\) with \(\theta_0=${A.th}\) in radians, so</p>
+\[\lambda=\frac{Q}{2\theta_0R}=${key(A.lam)}\qquad\big(=${tex(c.lam * 1e9)}\ \text{nC/m}\big)\]
+<p><b>(b)</b> Measure \(\theta\) from the arc's line of symmetry. A piece \(dq=\lambda R\,d\theta\) is a distance \(R\) from O, so \(dE=k\lambda\,d\theta/R\).
+The components perpendicular to the ${axis}-axis cancel in pairs; only \(dE\cos\theta\) adds:</p>
+\[E=\int_{-\theta_0}^{\theta_0}\frac{k\lambda}{R}\cos\theta\,d\theta=\frac{2k\lambda\sin\theta_0}{R}=\frac{kQ}{R^2}\cdot\frac{\sin\theta_0}{\theta_0}=${key(A.E)}\]
+<p><b>(c)</b> Every piece of a ${p.sgn > 0 ? 'positive' : 'negative'} charge makes a field pointing ${p.sgn > 0 ? 'away from' : 'toward'} it, so the net field points <b>toward ${c.dir.replace('-', '−')}</b>.</p>
+<p><b>(d)</b> \(E=\dfrac{kQ}{R^2}\cdot\dfrac{\sin\theta_0}{\theta_0}=\dfrac{(8.99\times10^9)(${tex(abs(c.Q))})}{(${tex(c.R)})^2}\cdot ${tex(Math.sin(c.th) / c.th)}=${tex(c.E / 1e3)}\ \text{kN/C}\).</p>
+<p><b>(e)</b> The factor \(\sin\theta_0/\theta_0\) grows toward 1 as \(\theta_0\) shrinks: the pieces point in more nearly the same direction, so less cancels. The field <b>increases</b>, approaching the point-charge value \(kQ/R^2=${tex(c.Ept / 1e3)}\ \text{kN/C}\).</p>`;
+    }
+  });
+
+  /* Give every part a back-reference so part.answer(p) can call its problem's calc(). */
+  problems.forEach(function (pr) {
+    pr.parts.forEach(function (pt) { pt.__p = pr; pt.__key = pr.id + '.' + pt.id; });
+  });
+
+  /** Build one student's copy of a problem: the params, plus helpers bound to them. */
+  function instantiate(problem, studentKey, salt) {
+    var rng = Engine.makeRng(Engine.seedFor(studentKey, problem.id, salt));
+    return problem.generate(rng);
+  }
+
+  return {
+    list: problems,
+    byId: function (id) { for (var i = 0; i < problems.length; i++) if (problems[i].id === id) return problems[i]; return null; },
+    instantiate: instantiate
+  };
+});
+
+;
+/* figures.js — every diagram is drawn from the student's own numbers.
+ * Pure string builders (no DOM), so they can be tested in Node.
+ * Colors come from CSS classes (see styles.css) so figures follow light/dark themes.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./engine.js'));
+  else root.Figures = factory(root.Engine);
+})(typeof self !== 'undefined' ? self : this, function (Engine) {
+  'use strict';
+
+  var PI = Math.PI, uid = 0;
+  function f1(x) { return (Math.round(x * 10) / 10).toFixed(1); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function num(x) { return String(+(+x).toFixed(2)); }
+
+  /* ---------- text helpers ---------- */
+  function sym(base, sub, rest) {
+    return '<tspan class="it">' + base + '</tspan>' +
+      (sub ? '<tspan class="sub" dy="4">' + sub + '</tspan><tspan dy="-4">' + (rest || '') + '</tspan>' : (rest || ''));
+  }
+  function T(x, y, content, cls, anchor, extra) {
+    return '<text x="' + f1(x) + '" y="' + f1(y) + '" class="' + (cls || 'fg-txt') + '"' +
+      (anchor ? ' text-anchor="' + anchor + '"' : '') + (extra || '') + '>' + content + '</text>';
+  }
+
+  /* ---------- shared defs ---------- */
+  function defs(id, w, h) {
+    return '<defs>' +
+      '<pattern id="' + id + '-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" class="fg-gridline"/></pattern>' +
+      '<marker id="' + id + '-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fg-ink-fill"/></marker>' +
+      '<marker id="' + id + '-tick" viewBox="0 0 2 12" refX="1" refY="6" markerWidth="2" markerHeight="12" orient="auto"><path d="M1 0V12" class="fg-ink"/></marker>' +
+      '<radialGradient id="' + id + '-gpos" cx="35%" cy="30%" r="75%"><stop offset="0" class="stop-pos-hi"/><stop offset="1" class="stop-pos-lo"/></radialGradient>' +
+      '<radialGradient id="' + id + '-gneg" cx="35%" cy="30%" r="75%"><stop offset="0" class="stop-neg-hi"/><stop offset="1" class="stop-neg-lo"/></radialGradient>' +
+      '<linearGradient id="' + id + '-metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="stop-metal-a"/><stop offset=".45" class="stop-metal-b"/><stop offset="1" class="stop-metal-c"/></linearGradient>' +
+      '<linearGradient id="' + id + '-metalx" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="stop-metal-c"/><stop offset=".5" class="stop-metal-a"/><stop offset="1" class="stop-metal-c"/></linearGradient>' +
+      '<clipPath id="' + id + '-clip"><rect width="' + w + '" height="' + h + '"/></clipPath>' +
+      '</defs>';
+  }
+  function frame(id, w, h, inner, label) {
+    return '<svg class="fig" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + esc(label) + '" xmlns="http://www.w3.org/2000/svg">' +
+      defs(id, w, h) +
+      '<rect width="' + w + '" height="' + h + '" class="fg-paper"/>' +
+      '<rect width="' + w + '" height="' + h + '" fill="url(#' + id + '-grid)"/>' +
+      '<g clip-path="url(#' + id + '-clip)">' + inner + '</g></svg>';
+  }
+  function dim(id, x1, y1, x2, y2) {
+    return '<line x1="' + f1(x1) + '" y1="' + f1(y1) + '" x2="' + f1(x2) + '" y2="' + f1(y2) + '" class="fg-dim" marker-start="url(#' + id + '-ah)" marker-end="url(#' + id + '-ah)"/>';
+  }
+  function charge(id, x, y, q, r) {
+    r = r || 15;
+    var pos = q > 0;
+    var glyph = pos
+      ? '<path d="M' + f1(x - 6) + ' ' + f1(y) + 'H' + f1(x + 6) + 'M' + f1(x) + ' ' + f1(y - 6) + 'V' + f1(y + 6) + '" class="fg-glyph"/>'
+      : '<path d="M' + f1(x - 6) + ' ' + f1(y) + 'H' + f1(x + 6) + '" class="fg-glyph"/>';
+    return '<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="' + r + '" fill="url(#' + id + (pos ? '-gpos' : '-gneg') + ')" class="fg-charge ' + (pos ? 'is-pos' : 'is-neg') + '"/>' + glyph;
+  }
+  function dot(x, y, r) { return '<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="' + (r || 5) + '" class="fg-point"/>'; }
+  function pm(x, y, positive, size, op) {
+    var s = size || 4;
+    return '<path d="M' + f1(x - s) + ' ' + f1(y) + 'H' + f1(x + s) + (positive ? 'M' + f1(x) + ' ' + f1(y - s) + 'V' + f1(y + s) : '') +
+      '" class="fg-pm ' + (positive ? 'is-pos' : 'is-neg') + '"' + (op != null ? ' opacity="' + op.toFixed(2) + '"' : '') + '/>';
+  }
+
+  /* ---------- field lines ---------- */
+  function fieldAt(charges, x, y) {
+    var ex = 0, ey = 0;
+    for (var i = 0; i < charges.length; i++) {
+      var dx = x - charges[i].x, dy = y - charges[i].y, r2 = dx * dx + dy * dy, r3 = r2 * Math.sqrt(r2);
+      ex += charges[i].q * dx / r3; ey += charges[i].q * dy / r3;
+    }
+    return [ex, ey];
+  }
+  /** Returns lines as arrays of [x, y] (physical units), each ordered in the direction of E. */
+  function traceFieldLines(charges, box, step, startR, maxPerQ) {
+    var qmax = 0; charges.forEach(function (c) { qmax = Math.max(qmax, Math.abs(c.q)); });
+    var lines = [];
+    charges.forEach(function (c, ci) {
+      var n = Math.max(4, Math.round(maxPerQ * Math.abs(c.q) / qmax));
+      var sgn = c.q > 0 ? 1 : -1;
+      for (var k = 0; k < n; k++) {
+        var th = 2 * PI * (k + 0.5) / n + (ci ? 0.0 : 0.13);
+        var x = c.x + startR * Math.cos(th), y = c.y + startR * Math.sin(th), pts = [[x, y]], hitOther = -1;
+        for (var it = 0; it < 1400; it++) {
+          var e = fieldAt(charges, x, y), m = Math.hypot(e[0], e[1]);
+          var ux = sgn * e[0] / m, uy = sgn * e[1] / m;
+          var e2 = fieldAt(charges, x + ux * step / 2, y + uy * step / 2), m2 = Math.hypot(e2[0], e2[1]);
+          x += sgn * e2[0] / m2 * step; y += sgn * e2[1] / m2 * step;
+          pts.push([x, y]);
+          if (x < box.xmin || x > box.xmax || y < box.ymin || y > box.ymax) break;
+          for (var j = 0; j < charges.length; j++) {
+            if (j !== ci && Math.hypot(x - charges[j].x, y - charges[j].y) < startR * 0.9) hitOther = j;
+          }
+          if (hitOther >= 0) break;
+        }
+        if (sgn < 0) { if (hitOther >= 0 && charges[hitOther].q > 0) continue; pts.reverse(); }   // already drawn from the + charge
+        lines.push(pts);
+      }
+    });
+    return lines;
+  }
+  function lineMarkup(id, lines, X, Y) {
+    var defsStr = '', useStr = '', arrows = '';
+    lines.forEach(function (pts, i) {
+      var d = '';
+      for (var k = 0; k < pts.length; k += 1) d += (k ? 'L' : 'M') + f1(X(pts[k][0])) + ' ' + f1(Y(pts[k][1]));
+      defsStr += '<path id="' + id + '-l' + i + '" d="' + d + '"/>';
+      useStr += '<use href="#' + id + '-l' + i + '" class="fg-fl"/><use href="#' + id + '-l' + i + '" class="fg-flow"/>';
+      var kk = Math.floor(pts.length * 0.5), a = pts[Math.max(0, kk - 1)], b = pts[Math.min(pts.length - 1, kk + 1)];
+      var ang = Math.atan2(-(b[1] - a[1]), b[0] - a[0]) * 180 / PI;   // screen y is flipped
+      arrows += '<path d="M-5 -3.4L4.5 0L-5 3.4z" class="fg-arrow" transform="translate(' + f1(X(pts[kk][0])) + ' ' + f1(Y(pts[kk][1])) + ') rotate(' + f1(ang) + ')"/>';
+    });
+    return '<defs>' + defsStr + '</defs>' + useStr + arrows;
+  }
+
+  /* =====================================================================
+   * 1. two point charges
+   * ===================================================================== */
+  function figZeroField(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 440, ox = 380, oy = 300;
+    var s = Math.min(230 / (p.dcm / 2), 210 / p.hcm, 9);
+    var X = function (x) { return ox + x * s; }, Y = function (y) { return oy - y * s; };
+    var qs = [{ x: -p.dcm / 2, y: 0, q: c.qL * 1e6 }, { x: p.dcm / 2, y: 0, q: c.qR * 1e6 }];
+    var box = { xmin: -(ox + 30) / s, xmax: (W - ox + 30) / s, ymin: -(H - oy + 30) / s, ymax: (oy + 30) / s };
+    var lines = traceFieldLines(qs, box, 6 / s, 17 / s, 15);
+    var g = lineMarkup(id, lines, X, Y);
+    // axes
+    g += '<line x1="24" y1="' + oy + '" x2="' + (W - 24) + '" y2="' + oy + '" class="fg-axis" marker-end="url(#' + id + '-ah)"/>';
+    g += '<line x1="' + ox + '" y1="' + oy + '" x2="' + ox + '" y2="34" class="fg-axis" marker-end="url(#' + id + '-ah)"/>';
+    g += T(W - 30, oy + 22, sym('x'), 'fg-txt lg', 'end') + T(ox + 12, 44, sym('y'), 'fg-txt lg');
+    g += T(ox - 9, oy + 19, 'O', 'fg-txt sm', 'end');
+    // charges and labels
+    qs.forEach(function (ch, i) {
+      g += charge(id, X(ch.x), Y(0), ch.q);
+      var nm = i ? 'R' : 'L', val = (ch.q > 0 ? '+' : '−') + num(Math.abs(ch.q)) + ' µC';
+      g += T(X(ch.x), oy + 42, sym('q', nm, ' = ' + val), 'fg-txt', 'middle');
+    });
+    // d dimension
+    var yd = oy + 76;
+    g += dim(id, X(-p.dcm / 2), yd, X(p.dcm / 2), yd);
+    g += '<path d="M' + f1(X(-p.dcm / 2)) + ' ' + (oy + 52) + 'V' + (yd + 7) + 'M' + f1(X(p.dcm / 2)) + ' ' + (oy + 52) + 'V' + (yd + 7) + '" class="fg-ext"/>';
+    g += T(ox, yd - 8, sym('d', '', ' = ' + p.dcm + ' cm'), 'fg-txt', 'middle');
+    // h dimension and P
+    var xh = ox - 30;
+    g += dim(id, xh, oy, xh, Y(p.hcm));
+    g += '<path d="M' + (xh - 6) + ' ' + f1(Y(p.hcm)) + 'H' + (ox - 8) + '" class="fg-ext"/>';
+    g += T(xh - 8, (oy + Y(p.hcm)) / 2 + 5, sym('h', '', ' = ' + p.hcm + ' cm'), 'fg-txt', 'end');
+    g += dot(ox, Y(p.hcm), 6) + T(ox + 14, Y(p.hcm) - 8, 'P', 'fg-txt lg bold');
+    return frame(id, W, H, g, 'Point charges q_L = ' + qs[0].q + ' and q_R = ' + qs[1].q + ' microcoulombs on the x-axis, a distance ' + p.dcm + ' cm apart, with field lines. Point P is at y = ' + p.hcm + ' cm.');
+  }
+
+  /* =====================================================================
+   * 2. non-uniform rod
+   * ===================================================================== */
+  function figRod(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 330;
+    var s = Math.min(600 / (p.Lcm + p.dcm), 11), total = (p.Lcm + p.dcm) * s, x0 = (W - total) / 2 + 10, y0 = 200;
+    var xL = x0 + p.Lcm * s, xP = x0 + (p.Lcm + p.dcm) * s, pos = c.Q > 0, cls = pos ? 'pos' : 'neg';
+    var g = '';
+    g += '<defs><linearGradient id="' + id + '-rod" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="rod-' + cls + '" stop-opacity=".08"/><stop offset="1" class="rod-' + cls + '" stop-opacity="1"/></linearGradient></defs>';
+    // axis
+    g += '<line x1="' + f1(x0 - 40) + '" y1="' + y0 + '" x2="' + f1(W - 20) + '" y2="' + y0 + '" class="fg-axis" marker-end="url(#' + id + '-ah)"/>' + T(W - 26, y0 + 24, sym('x'), 'fg-txt lg', 'end');
+    // rod body
+    g += '<rect x="' + f1(x0) + '" y="' + (y0 - 15) + '" width="' + f1(p.Lcm * s) + '" height="30" rx="4" fill="url(#' + id + '-rod)" class="fg-rod ' + cls + '"/>';
+    var N = 44;                                           // charge markers: inverse-CDF sampling of lambda ~ x
+    for (var k = 0; k < N; k++) {
+      var u = (k + 0.5) / N, xm = x0 + p.Lcm * s * Math.sqrt(u), row = k % 2 ? -5.5 : 5.5;
+      g += pm(xm, y0 + row, pos, 3.4, 0.35 + 0.65 * Math.sqrt(u));
+    }
+    // highlighted slice dq at 0.6 L
+    var xs = x0 + 0.6 * p.Lcm * s;
+    g += '<rect x="' + f1(xs - 4) + '" y="' + (y0 - 19) + '" width="8" height="38" rx="2" class="fg-slice"/>';
+    g += '<path d="M' + f1(xs) + ' ' + (y0 - 22) + 'L' + f1(xs) + ' ' + (y0 - 52) + '" class="fg-ext"/>';
+    g += T(xs, y0 - 60, sym('dq', '', ' = ') + '<tspan class="it">λ dx</tspan>', 'fg-txt', 'middle');
+    g += '<path d="M' + f1(xs + 5) + ' ' + (y0 - 24) + 'Q' + f1((xs + xP) / 2) + ' ' + (y0 - 62) + ' ' + f1(xP - 5) + ' ' + (y0 - 14) + '" class="fg-ray" marker-end="url(#' + id + '-ah)"/>';
+    g += T((xs + xP) / 2 + 6, y0 - 50, sym('r'), 'fg-txt', 'middle');
+    // P
+    g += dot(xP, y0, 6) + T(xP, y0 - 20, 'P', 'fg-txt lg bold', 'middle');
+    // origin tick
+    g += '<path d="M' + f1(x0) + ' ' + (y0 + 18) + 'V' + (y0 + 34) + '" class="fg-ext"/>' + T(x0, y0 + 50, '<tspan class="it">x</tspan> = 0', 'fg-txt sm', 'middle');
+    // dimensions
+    var yd = y0 + 84;
+    g += dim(id, x0, yd, xL, yd) + '<path d="M' + f1(x0) + ' ' + (y0 + 36) + 'V' + (yd + 6) + 'M' + f1(xL) + ' ' + (y0 + 20) + 'V' + (yd + 6) + '" class="fg-ext"/>';
+    g += T((x0 + xL) / 2, yd + 22, sym('L', '', ' = ' + p.Lcm + ' cm'), 'fg-txt', 'middle');
+    g += dim(id, xL, yd, xP, yd) + '<path d="M' + f1(xP) + ' ' + (y0 + 12) + 'V' + (yd + 6) + '" class="fg-ext"/>';
+    g += T((xL + xP) / 2, yd + 22, sym('d', '', ' = ' + p.dcm + ' cm'), 'fg-txt', 'middle');
+    // inset: lambda(x)
+    var ix = 40, iy = 28, iw = 170, ih = 78;
+    g += '<g transform="translate(' + ix + ' ' + iy + ')">' +
+      '<line x1="0" y1="' + ih + '" x2="' + iw + '" y2="' + ih + '" class="fg-axis" marker-end="url(#' + id + '-ah)"/><line x1="0" y1="' + ih + '" x2="0" y2="-6" class="fg-axis" marker-end="url(#' + id + '-ah)"/>' +
+      '<path d="M0 ' + ih + 'L' + (iw - 20) + ' 6" class="fg-fn"/><path d="M' + (iw - 20) + ' 6V' + ih + '" class="fg-ext dash"/>' +
+      T(iw + 4, ih + 16, sym('x'), 'fg-txt sm', 'end') + T(8, -2, 'λ', 'fg-txt sm it') +
+      T(iw - 20, ih + 16, sym('L'), 'fg-txt sm', 'middle') + T(iw - 4, ih - 14, 'λ(x) = αx', 'fg-txt sm', 'end') + '</g>';
+    return frame(id, W, H, g, 'A rod of length ' + p.Lcm + ' cm along the x-axis with charge density increasing linearly from left to right, total charge ' + (c.Q * 1e6).toFixed(1) + ' microcoulombs. Point P is on the axis ' + p.dcm + ' cm beyond the right end.');
+  }
+
+  /* =====================================================================
+   * 3. non-uniform sphere
+   * ===================================================================== */
+  function figSphere(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 380, cx = 235, cy = 190;
+    var Rpx = Math.min(150, 255 / p.f2), pos = c.rho0 > 0, cls = pos ? 'pos' : 'neg';
+    var rng = Engine.makeRng('dots' + p.dotSeed), g = '';
+    g += '<defs><radialGradient id="' + id + '-body" cx="50%" cy="50%" r="50%"><stop offset="0" class="rod-' + cls + '" stop-opacity=".80"/><stop offset=".5" class="rod-' + cls + '" stop-opacity=".30"/><stop offset="1" class="rod-' + cls + '" stop-opacity=".03"/></radialGradient></defs>';
+    // outer Gaussian surface (dashed, right half) and inner one
+    var r2px = p.f2 * Rpx, r1px = p.f1 * Rpx;
+    function arc(r, a0, a1) {
+      var x0 = cx + r * Math.cos(a0), y0 = cy - r * Math.sin(a0), x1 = cx + r * Math.cos(a1), y1 = cy - r * Math.sin(a1);
+      return 'M' + f1(x0) + ' ' + f1(y0) + 'A' + f1(r) + ' ' + f1(r) + ' 0 0 1 ' + f1(x1) + ' ' + f1(y1);
+    }
+    g += '<path d="' + arc(r2px, 70 * PI / 180, -70 * PI / 180) + '" class="fg-gauss"/>';
+    g += '<circle cx="' + cx + '" cy="' + cy + '" r="' + f1(Rpx) + '" fill="url(#' + id + '-body)" class="fg-sphere ' + cls + '"/>';
+    // dots: sample position with pdf ~ rho(r) r^2, random direction, orthographic projection
+    var pts = [], tries = 0;
+    while (pts.length < 170 && tries < 20000) {
+      tries++;
+      var t = rng.next(); if (rng.next() * (4 / 27) > (1 - t) * t * t) continue;
+      var z = 2 * rng.next() - 1, ph = 2 * PI * rng.next(), sq = Math.sqrt(1 - z * z);
+      pts.push({ x: t * sq * Math.cos(ph), y: t * sq * Math.sin(ph), z: t * z });
+    }
+    pts.sort(function (a, b) { return a.z - b.z; });
+    pts.forEach(function (q) { g += pm(cx + q.x * Rpx, cy - q.y * Rpx, pos, 3.1, 0.30 + 0.60 * (q.z + 1) / 2); });
+    g += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r1px.toFixed(1) + '" class="fg-gauss"/>';
+    // radial markers
+    var a1 = 140 * PI / 180, a2 = 12 * PI / 180, a3 = -38 * PI / 180;
+    g += '<line x1="' + cx + '" y1="' + cy + '" x2="' + f1(cx + Rpx * Math.cos(a3)) + '" y2="' + f1(cy - Rpx * Math.sin(a3)) + '" class="fg-dim" marker-end="url(#' + id + '-ah)"/>';
+    g += T(cx + Rpx * Math.cos(a3) + 8, cy - Rpx * Math.sin(a3) + 20, sym('R', '', ' = ' + p.Rcm + ' cm'), 'fg-txt', 'start');
+    g += dot(cx, cy, 3);
+    var P1 = [cx + r1px * Math.cos(a1), cy - r1px * Math.sin(a1)];
+    g += '<line x1="' + cx + '" y1="' + cy + '" x2="' + f1(P1[0]) + '" y2="' + f1(P1[1]) + '" class="fg-ray"/>' + dot(P1[0], P1[1], 4.5);
+    g += T(P1[0] - 8, P1[1] - 9, sym('r', '', ' = ' + num(p.f1 * p.Rcm) + ' cm'), 'fg-txt sm', 'end');
+    var P2 = [cx + r2px * Math.cos(a2), cy - r2px * Math.sin(a2)];
+    g += '<line x1="' + cx + '" y1="' + cy + '" x2="' + f1(P2[0]) + '" y2="' + f1(P2[1]) + '" class="fg-ray"/>' + dot(P2[0], P2[1], 4.5);
+    g += T(P2[0] - 4, P2[1] - 12, sym('r', '', ' = ' + num(p.f2 * p.Rcm) + ' cm'), 'fg-txt sm', 'end');
+    // inset plot of rho(r)
+    var ix = 548, iy = 96, iw = 160, ih = 120;
+    g += '<g transform="translate(' + ix + ' ' + iy + ')">' +
+      '<line x1="0" y1="' + ih + '" x2="' + (iw + 14) + '" y2="' + ih + '" class="fg-axis" marker-end="url(#' + id + '-ah)"/><line x1="0" y1="' + ih + '" x2="0" y2="-12" class="fg-axis" marker-end="url(#' + id + '-ah)"/>' +
+      '<path d="M0 8L' + iw + ' ' + ih + '" class="fg-fn"/>' +
+      T(-8, 12, 'ρ₀', 'fg-txt', 'end') + T(0, -20, 'ρ', 'fg-txt it', 'middle') + T(iw + 24, ih + 5, sym('r'), 'fg-txt', 'start') + T(iw, ih + 24, sym('R'), 'fg-txt', 'middle') +
+      T(iw / 2 + 24, 44, 'ρ(r) = ρ₀(1 − r/R)', 'fg-txt sm', 'start') + '</g>';
+    g += T(ix, iy + ih + 52, 'ρ₀ = ' + (pos ? '+' : '−') + p.rho0 + ' µC/m³', 'fg-txt', 'start');
+    g += T(ix - 14, iy - 40, 'Dashed: Gaussian spheres', 'fg-txt sm muted', 'start');
+    return frame(id, W, H, g, 'A sphere of radius ' + p.Rcm + ' cm whose charge density is greatest at the center and falls linearly to zero at the surface. Two dashed Gaussian spheres are drawn, one inside and one outside.');
+  }
+
+  /* =====================================================================
+   * 4. cylinder + conducting shell
+   * ===================================================================== */
+  function figCoax(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 380, cx = 215, cy = 190;
+    var s = Math.min(165 / p.r3cm, 36), pos = c.rho > 0, cls = pos ? 'pos' : 'neg';
+    var a = p.acm * s, b = p.bcm * s, cc = p.ccm * s, g = '';
+    var rng = Engine.makeRng('coax' + p.acm + p.bcm + p.ccm + p.rho);
+    g += '<defs><radialGradient id="' + id + '-ring" cx="50%" cy="50%" r="50%"><stop offset="' + f1(b / cc * 100 - 0.5) + '%" class="stop-metal-a"/><stop offset="100%" class="stop-metal-c"/></radialGradient></defs>';
+    // shell annulus (even-odd)
+    g += '<path fill-rule="evenodd" d="M' + (cx - cc) + ' ' + cy + 'a' + cc + ' ' + cc + ' 0 1 0 ' + (2 * cc) + ' 0a' + cc + ' ' + cc + ' 0 1 0 ' + (-2 * cc) + ' 0zM' + (cx - b) + ' ' + cy + 'a' + b + ' ' + b + ' 0 1 0 ' + (2 * b) + ' 0a' + b + ' ' + b + ' 0 1 0 ' + (-2 * b) + ' 0z" fill="url(#' + id + '-ring)" class="fg-shell"/>';
+    g += '<circle cx="' + cx + '" cy="' + cy + '" r="' + f1(a) + '" class="fg-core ' + cls + '"/>';
+    var n = Math.round(PI * a * a / 520) + 14;
+    for (var k = 0; k < n; k++) { var r = a * 0.9 * Math.sqrt(rng.next()), th = 2 * PI * rng.next(); g += pm(cx + r * Math.cos(th), cy - r * Math.sin(th), pos, 3.3, 0.8); }
+    g += '<line x1="' + (cx - cc - 22) + '" y1="' + cy + '" x2="' + (cx + cc + 26) + '" y2="' + cy + '" class="fg-axis faint"/>';
+    // radius callouts: ray to the radius, then a leader out past the outer ring to the label
+    function callout(r, ang, label) {
+      var th = ang * PI / 180, cs = Math.cos(th), sn = Math.sin(th);
+      var x1 = cx + r * cs, y1 = cy - r * sn, x2 = cx + (cc + 20) * cs, y2 = cy - (cc + 20) * sn;
+      return '<line x1="' + cx + '" y1="' + cy + '" x2="' + f1(x1) + '" y2="' + f1(y1) + '" class="fg-dim" marker-end="url(#' + id + '-ah)"/>' +
+        '<line x1="' + f1(x1) + '" y1="' + f1(y1) + '" x2="' + f1(x2) + '" y2="' + f1(y2) + '" class="fg-ext"/>' +
+        T(x2 + (cs < 0 ? -6 : 6), y2 + 4, label, 'fg-txt sm', cs < 0 ? 'end' : 'start');
+    }
+    g += callout(a, 112, sym('a', '', ' = ' + p.acm + ' cm'));
+    g += callout(b, 150, sym('b', '', ' = ' + p.bcm + ' cm'));
+    g += callout(cc, 205, sym('c', '', ' = ' + p.ccm + ' cm'));
+    // sample radii r1, r2, r3 along the +x axis
+    [[p.r1cm, 'r₁'], [p.r2cm, 'r₂'], [p.r3cm, 'r₃']].forEach(function (rr, i) {
+      var xx = cx + rr[0] * s;
+      g += dot(xx, cy, 4.5) + T(xx, cy - 12 - (i === 1 ? 0 : 0), '<tspan class="it">' + rr[1] + '</tspan>', 'fg-txt sm', 'middle');
+    });
+    g += T(cx, cy + cc + 38, 'End-on view', 'fg-txt sm muted', 'middle');
+    // side cut-away
+    var sx = 484, sw = 176, sy = 104, sh = 150, ry = 17, my = sy + sh / 2, ir = 28, ext = 46;
+    g += '<g class="fg-side">' +
+      '<rect x="' + sx + '" y="' + sy + '" width="' + sw + '" height="' + sh + '" fill="url(#' + id + '-metal)" class="fg-shell"/>' +
+      '<ellipse cx="' + (sx + sw) + '" cy="' + my + '" rx="' + ry + '" ry="' + sh / 2 + '" fill="url(#' + id + '-metal)" class="fg-shell"/>' +
+      '<ellipse cx="' + sx + '" cy="' + my + '" rx="' + ry + '" ry="' + sh / 2 + '" class="fg-hollow"/>' +
+      '<rect x="' + (sx - ext) + '" y="' + (my - ir) + '" width="' + (sw + 2 * ext) + '" height="' + 2 * ir + '" class="fg-core ' + cls + '"/>' +
+      '<ellipse cx="' + (sx - ext) + '" cy="' + my + '" rx="8" ry="' + ir + '" class="fg-core cap ' + cls + '"/>' +
+      '<ellipse cx="' + (sx + sw + ext) + '" cy="' + my + '" rx="8" ry="' + ir + '" class="fg-core cap ' + cls + '"/></g>';
+    for (var i = 0; i < 20; i++) g += pm(sx - ext + 6 + (sw + 2 * ext - 12) * (i + 0.5) / 20, my + (i % 3 - 1) * 13, pos, 3, 0.8);
+    var ly = sy + sh + 40;
+    g += '<rect x="' + (sx - ext) + '" y="' + (ly - 13) + '" width="16" height="16" rx="3" class="fg-core ' + cls + '"/>' +
+         T(sx - ext + 24, ly, 'Insulating cylinder, \u03c1 = ' + (pos ? '+' : '\u2212') + Math.abs(p.rho) + ' \u00b5C/m\u00b3', 'fg-txt sm', 'start');
+    g += '<rect x="' + (sx - ext) + '" y="' + (ly + 14) + '" width="16" height="16" rx="3" fill="url(#' + id + '-metal)" class="fg-shell"/>' +
+         T(sx - ext + 24, ly + 27, 'Conducting shell, \u03bb\u209b = ' + (p.lamShell > 0 ? '+' : '\u2212') + Math.abs(p.lamShell) + ' nC/m', 'fg-txt sm', 'start');
+    return frame(id, W, H, g, 'End-on view and cut-away of a solid insulating cylinder of radius ' + p.acm + ' cm inside a conducting cylindrical shell with inner radius ' + p.bcm + ' cm and outer radius ' + p.ccm + ' cm.');
+  }
+
+  /* =====================================================================
+   * 5. disk and point charge
+   * ===================================================================== */
+  function figFluxDisk(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 360, oy = 165, rx = 14, tail = 210;
+    var s = Math.min(130 / p.Rcm, 300 / p.dcm), Rpx = p.Rcm * s, dpx = Math.max(p.dcm * s, 46), pos = c.q > 0, g = '';
+    var xq = Math.max(70, (W - dpx - tail) / 2), xd = xq + dpx, qr = Math.max(9, Math.min(15, dpx / 2.8));
+    g += '<line x1="30" y1="' + oy + '" x2="' + (W - 30) + '" y2="' + oy + '" class="fg-axis faint"/>';
+    // flux rays continue past the disk
+    [-0.85, -0.5, -0.17, 0.17, 0.5, 0.85].forEach(function (fr) {
+      var slope = (-fr * Rpx) / dpx, xe = xd + tail, ye = oy + slope * (xe - xq);
+      g += '<line x1="' + f1(xq + qr) + '" y1="' + f1(oy + slope * qr) + '" x2="' + f1(xe) + '" y2="' + f1(ye) + '" class="fg-fl"/>';
+      var mx = xq + dpx * 0.5; g += '<path d="M-5 -3.4L4.5 0L-5 3.4z" class="fg-arrow" transform="translate(' + f1(mx) + ' ' + f1(oy + slope * (mx - xq)) + ') rotate(' + f1(Math.atan(slope) * 180 / PI) + ')"/>';
+    });
+    // cone to the rim
+    g += '<line x1="' + f1(xq) + '" y1="' + oy + '" x2="' + f1(xd) + '" y2="' + f1(oy - Rpx) + '" class="fg-ray"/><line x1="' + f1(xq) + '" y1="' + oy + '" x2="' + f1(xd) + '" y2="' + f1(oy + Rpx) + '" class="fg-ray"/>';
+    // disk, with a sample ring
+    g += '<ellipse cx="' + f1(xd) + '" cy="' + oy + '" rx="' + rx + '" ry="' + f1(Rpx) + '" fill="url(#' + id + '-metalx)" class="fg-disk"/>';
+    var sr = 0.55 * Rpx;
+    g += '<ellipse cx="' + f1(xd) + '" cy="' + oy + '" rx="' + f1(rx * 0.55) + '" ry="' + f1(sr) + '" class="fg-ring"/>';
+    g += '<path d="M' + f1(xd + 5) + ' ' + f1(oy + sr * 0.6) + 'L' + f1(xd + 52) + ' ' + f1(oy + sr * 0.6 + 38) + '" class="fg-ext"/>';
+    g += T(xd + 56, oy + sr * 0.6 + 44, 'ring: radius <tspan class="it">s</tspan>, width <tspan class="it">ds</tspan>', 'fg-txt sm', 'start');
+    // R, drawn in the plane of the disk
+    g += '<line x1="' + f1(xd) + '" y1="' + oy + '" x2="' + f1(xd) + '" y2="' + f1(oy - Rpx) + '" class="fg-dim" marker-end="url(#' + id + '-ah)"/>';
+    g += T(xd + 14, oy - Rpx * 0.62, sym('R', '', ' = ' + p.Rcm + ' cm'), 'fg-txt', 'start');
+    // area vector
+    g += '<line x1="' + f1(xd) + '" y1="' + oy + '" x2="' + f1(xd + 78) + '" y2="' + oy + '" class="fg-vec" marker-end="url(#' + id + '-ah)"/>' + T(xd + 86, oy - 9, '<tspan class="it">n̂</tspan>', 'fg-txt lg', 'start');
+    // charge and its label, below-left where nothing else lives
+    g += charge(id, xq, oy, pos ? 1 : -1, qr) + T(xq - 4, oy + qr + 26, sym('q', '', ' = ' + (pos ? '+' : '−') + p.q + ' nC'), 'fg-txt', 'end');
+    // d
+    var yd = oy + Rpx + 36;
+    g += dim(id, xq, yd, xd, yd) + '<path d="M' + f1(xq) + ' ' + f1(oy + qr + 4) + 'V' + (yd + 6) + 'M' + f1(xd) + ' ' + f1(oy + Rpx + 4) + 'V' + (yd + 6) + '" class="fg-ext"/>';
+    g += T((xq + xd) / 2, yd + 22, sym('d', '', ' = ' + p.dcm + ' cm'), 'fg-txt', 'middle');
+    // theta, labelled on its bisector
+    var th = Math.atan(Rpx / dpx), ar = Math.min(54, dpx * 0.55 + 6), bis = th / 2;
+    g += '<path d="M' + f1(xq + ar) + ' ' + oy + 'A' + f1(ar) + ' ' + f1(ar) + ' 0 0 0 ' + f1(xq + ar * Math.cos(th)) + ' ' + f1(oy - ar * Math.sin(th)) + '" class="fg-ray"/>';
+    g += T(xq + (ar + 14) * Math.cos(bis), oy - (ar + 14) * Math.sin(bis) + 5, 'θ', 'fg-txt it', 'middle');
+    return frame(id, W, H, g, 'A point charge of ' + p.q + ' nanocoulombs on the axis of a flat circular disk of radius ' + p.Rcm + ' cm, ' + p.dcm + ' cm from its center, with field lines passing through the disk.');
+  }
+
+  /* =====================================================================
+   * Plots for worked solutions
+   * ===================================================================== */
+  function niceTicks(lo, hi, n) {
+    var span = hi - lo, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / mag;
+    var step = (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * mag, t = [], v = Math.ceil(lo / step - 1e-9) * step;
+    for (; v <= hi + 1e-9; v += step) t.push(+v.toPrecision(12));
+    return t;
+  }
+  function fmtTick(v) { return String(+v.toPrecision(3)); }
+
+  function plot(id, o) {
+    var W = 760, H = 320, L = 76, Rm = 28, Tm = 24, B = 54, w = W - L - Rm, h = H - Tm - B;
+    var X = function (x) { return L + (x - o.xmin) / (o.xmax - o.xmin) * w; };
+    var Y = function (y) { return Tm + (o.ymax - y) / (o.ymax - o.ymin) * h; };
+    var g = '';
+    niceTicks(o.ymin, o.ymax, 5).forEach(function (t) {
+      g += '<line x1="' + L + '" y1="' + f1(Y(t)) + '" x2="' + (L + w) + '" y2="' + f1(Y(t)) + '" class="fg-tickgrid' + (t === 0 ? ' zero' : '') + '"/>' + T(L - 10, Y(t) + 5, fmtTick(t), 'fg-txt sm', 'end');
+    });
+    niceTicks(o.xmin, o.xmax, 7).forEach(function (t) {
+      g += '<path d="M' + f1(X(t)) + ' ' + (Tm + h) + 'v6" class="fg-ink"/>' + T(X(t), Tm + h + 24, fmtTick(t), 'fg-txt sm', 'middle');
+    });
+    g += '<path d="M' + L + ' ' + Tm + 'V' + (Tm + h) + 'H' + (L + w) + '" class="fg-axis"/>';
+    g += T(L + w, H - 8, o.xlabel, 'fg-txt', 'end') + '<text transform="translate(18 ' + (Tm + h / 2) + ') rotate(-90)" class="fg-txt" text-anchor="middle">' + o.ylabel + '</text>';
+    (o.regions || []).forEach(function (r) { g += '<rect x="' + f1(X(r[0])) + '" y="' + Tm + '" width="' + f1(X(r[1]) - X(r[0])) + '" height="' + h + '" class="fg-region"/>'; });
+    (o.series || []).forEach(function (sr) {
+      var d = ''; sr.forEach(function (pt, i) { d += (i ? 'L' : 'M') + f1(X(pt[0])) + ' ' + f1(Y(pt[1])); });
+      g += '<path d="' + d + '" class="fg-fn"/>';
+    });
+    (o.connectors || []).forEach(function (cn) { g += '<path d="M' + f1(X(cn[0])) + ' ' + f1(Y(cn[1])) + 'L' + f1(X(cn[0])) + ' ' + f1(Y(cn[2])) + '" class="fg-ext dash"/>'; });
+    (o.marks || []).forEach(function (m) {
+      g += dot(X(m.x), Y(m.y), 5.5) + T(X(m.x) + (m.dx || 9), Y(m.y) + (m.dy || -10), m.label, 'fg-txt sm', m.anchor || 'start');
+    });
+    (o.vlabels || []).forEach(function (v) { g += '<path d="M' + f1(X(v.x)) + ' ' + Tm + 'V' + (Tm + h) + '" class="fg-ext dash"/>' + T(X(v.x), Tm + 14, v.label, 'fg-txt sm', 'middle'); });
+    return frame(id, W, H, g, o.aria);
+  }
+
+  function solSphere(p, c, idp) {
+    var id = idp || ('f' + (++uid)), Rr = c.R, rmax = Math.max(3.1 * Rr, c.r2 * 1.12), ser1 = [], ser2 = [], kN = 1e3;
+    var Ein = function (r) { return c.Ein(r); }, Eout = function (r) { return c.Q / (4 * PI * 8.8541878128e-12 * r * r); };
+    var i, vals = [];
+    for (i = 0; i <= 120; i++) { var r = Rr * i / 120; ser1.push([r * 100, Ein(r) / kN]); vals.push(Ein(r) / kN); }
+    for (i = 0; i <= 120; i++) { var r2 = Rr * (1 + (rmax / Rr - 1) * i / 120); ser2.push([r2 * 100, Eout(r2) / kN]); vals.push(Eout(r2) / kN); }
+    var lo = Math.min(0, Math.min.apply(null, vals)), hi = Math.max(0, Math.max.apply(null, vals)), pad = (hi - lo) * 0.12;
+    return plot(id, {
+      xmin: 0, xmax: rmax * 100, ymin: lo - (lo < 0 ? pad : 0), ymax: hi + (hi > 0 ? pad : 0), xlabel: 'r (cm)', ylabel: 'Eᵣ (kN/C)',
+      series: [ser1, ser2],
+      marks: [{ x: c.rstar * 100, y: Ein(c.rstar) / kN, label: 'r* = ' + num(c.rstar * 100) + ' cm', dy: c.rho0 > 0 ? -12 : 20 },
+              { x: c.r1 * 100, y: c.E1 / kN, label: 'r = ' + num(c.r1 * 100), dx: -8, dy: c.rho0 > 0 ? 22 : -14, anchor: 'end' },
+              { x: c.r2 * 100, y: c.E2 / kN, label: 'r = ' + num(c.r2 * 100), dy: c.rho0 > 0 ? -12 : 22 }],
+      vlabels: [{ x: Rr * 100, label: 'surface' }],
+      aria: 'Graph of the radial electric field versus radius for the charged sphere: rising inside, peaking at two thirds of the radius, then falling as one over r squared.'
+    });
+  }
+
+  function solCoax(p, c, idp) {
+    var id = idp || ('f' + (++uid)), rmax = p.r3cm * 1.1, e = 8.8541878128e-12, kN = 1e3, i, vals = [], segs = [[], [], []];
+    for (i = 0; i <= 60; i++) { var r = c.a * i / 60; segs[0].push([r * 100, c.rho * r / (2 * e) / kN]); vals.push(segs[0][i][1]); }
+    for (i = 0; i <= 60; i++) { var r2 = c.a + (c.b - c.a) * i / 60; if (i === 0) r2 = c.a; segs[1].push([r2 * 100, c.lamIn / (2 * PI * e * r2) / kN]); vals.push(segs[1][i][1]); }
+    var seg3 = [[c.b * 100, 0], [c.c * 100, 0]];
+    for (i = 0; i <= 60; i++) { var r3 = c.c + (rmax / 100 - c.c) * i / 60; segs[2].push([r3 * 100, c.lamOut / (2 * PI * e * r3) / kN]); vals.push(segs[2][i][1]); }
+    var lo = Math.min(0, Math.min.apply(null, vals)), hi = Math.max(0, Math.max.apply(null, vals)), pad = (hi - lo) * 0.14;
+    return plot(id, {
+      xmin: 0, xmax: rmax, ymin: lo - (lo < 0 ? pad : 0), ymax: hi + (hi > 0 ? pad : 0), xlabel: 'r (cm)', ylabel: 'Eᵣ (kN/C)',
+      regions: [[c.b * 100, c.c * 100]],
+      series: [segs[0], segs[1], seg3, segs[2]],
+      connectors: [[c.a * 100, segs[0][60][1], segs[1][0][1]], [c.b * 100, segs[1][60][1], 0], [c.c * 100, 0, segs[2][0][1]]],
+      marks: [{ x: c.r1 * 100, y: c.E1 / kN, label: 'r₁', dy: c.rho > 0 ? -12 : 22 }, { x: c.r2 * 100, y: c.E2 / kN, label: 'r₂', dy: c.rho > 0 ? -12 : 22 }, { x: c.r3 * 100, y: c.E3 / kN, label: 'r₃', dy: c.lamOut > 0 ? -12 : 22 }],
+      vlabels: [{ x: c.a * 100, label: 'a' }, { x: c.b * 100, label: 'b' }, { x: c.c * 100, label: 'c' }],
+      aria: 'Graph of the radial electric field versus radius: linear inside the inner cylinder, one over r in the gap, zero inside the metal shell, one over r outside.'
+    });
+  }
+
+  /* =====================================================================
+   * 6. sphere inside a conducting shell
+   * ===================================================================== */
+  function figShell(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 400, cx = 232, cy = 200;
+    var s = 168 / Math.max(p.rDcm, p.ccm * 1.2), pos = c.Q > 0, cls = pos ? 'pos' : 'neg', g = '';
+    var a = p.acm * s, b = p.bcm * s, cc = p.ccm * s;
+    var rng = Engine.makeRng('shell' + p.acm + p.bcm + p.ccm + p.Q + p.n);
+    g += '<defs><radialGradient id="' + id + '-ring" cx="50%" cy="50%" r="50%"><stop offset="' + f1(b / cc * 100 - 0.5) + '%" class="stop-metal-a"/><stop offset="100%" class="stop-metal-c"/></radialGradient></defs>';
+    g += '<path fill-rule="evenodd" d="M' + f1(cx - cc) + ' ' + cy + 'a' + f1(cc) + ' ' + f1(cc) + ' 0 1 0 ' + f1(2 * cc) + ' 0a' + f1(cc) + ' ' + f1(cc) + ' 0 1 0 ' + f1(-2 * cc) + ' 0zM' + f1(cx - b) + ' ' + cy + 'a' + f1(b) + ' ' + f1(b) + ' 0 1 0 ' + f1(2 * b) + ' 0a' + f1(b) + ' ' + f1(b) + ' 0 1 0 ' + f1(-2 * b) + ' 0z" fill="url(#' + id + '-ring)" class="fg-shell"/>';
+    g += '<circle cx="' + cx + '" cy="' + cy + '" r="' + f1(a) + '" class="fg-core ' + cls + '"/>';
+    var nGlyph = Math.round(PI * a * a / 300) + 8;
+    for (var k = 0; k < nGlyph; k++) { var rr = a * 0.86 * Math.sqrt(rng.next()), th = 2 * PI * rng.next(); g += pm(cx + rr * Math.cos(th), cy - rr * Math.sin(th), pos, 3.1, 0.8); }
+    // radius callouts on the left
+    function callout(r, ang, label) {
+      var t = ang * PI / 180, cs = Math.cos(t), sn = Math.sin(t), x1 = cx + r * cs, y1 = cy - r * sn, x2 = cx + (cc + 22) * cs, y2 = cy - (cc + 22) * sn;
+      return '<line x1="' + cx + '" y1="' + cy + '" x2="' + f1(x1) + '" y2="' + f1(y1) + '" class="fg-dim" marker-end="url(#' + id + '-ah)"/>' +
+        '<line x1="' + f1(x1) + '" y1="' + f1(y1) + '" x2="' + f1(x2) + '" y2="' + f1(y2) + '" class="fg-ext"/>' +
+        T(x2 + (cs < 0 ? -6 : 6), y2 + 5, label, 'fg-txt sm', cs < 0 ? 'end' : 'start');
+    }
+    g += callout(a, 105, sym('a', '', ' = ' + p.acm + ' cm'));
+    g += callout(b, 145, sym('b', '', ' = ' + p.bcm + ' cm'));
+    g += callout(cc, 190, sym('c', '', ' = ' + p.ccm + ' cm'));
+    // the four points
+    [['A', p.rAcm, -62], ['B', p.rBcm, 38], ['C', p.rCcm, -24], ['D', p.rDcm, 10]].forEach(function (q) {
+      var t = q[2] * PI / 180, r = q[1] * s, x = cx + r * Math.cos(t), y = cy - r * Math.sin(t);
+      g += '<line x1="' + cx + '" y1="' + cy + '" x2="' + f1(x) + '" y2="' + f1(y) + '" class="fg-ray"/>' + dot(x, y, 4.8);
+      g += T(x + 11 * Math.cos(t) + 4, y - 11 * Math.sin(t) + (q[2] < 0 ? 12 : -2), q[0], 'fg-txt bold', 'start');
+    });
+    g += dot(cx, cy, 3);
+    // legend
+    var lx = 492, ly = 96;
+    g += '<rect x="' + lx + '" y="' + (ly - 13) + '" width="16" height="16" rx="8" class="fg-core ' + cls + '"/>' +
+         T(lx + 26, ly, 'Insulating sphere, ' + sym('Q', '', ' = ' + (pos ? '+' : '−') + p.Q + ' nC'), 'fg-txt sm', 'start');
+    var shellQ = p.n === 1 ? 'Q' : p.n === -1 ? '−Q' : (p.n < 0 ? '−' : '') + Math.abs(p.n) + 'Q';
+    g += '<rect x="' + lx + '" y="' + (ly + 15) + '" width="16" height="16" rx="3" fill="url(#' + id + '-metal)" class="fg-shell"/>' +
+         T(lx + 26, ly + 28, 'Conducting shell, net charge ' + shellQ, 'fg-txt sm', 'start');
+    var ty = ly + 80;
+    g += T(lx, ty, 'Distances from the center', 'fg-txt sm muted', 'start');
+    [['A', p.rAcm], ['B', p.rBcm], ['C', p.rCcm], ['D', p.rDcm]].forEach(function (q, i) {
+      g += T(lx, ty + 26 + i * 24, sym('r', q[0], ' = ' + num(q[1]) + ' cm'), 'fg-txt', 'start');
+    });
+    return frame(id, W, H, g, 'A uniformly charged insulating sphere of radius ' + p.acm + ' cm at the center of a conducting shell with inner radius ' + p.bcm + ' cm and outer radius ' + p.ccm + ' cm. Points A, B, C and D are inside the sphere, in the gap, inside the metal, and outside the shell.');
+  }
+
+  function solShell(p, c, idp) {
+    var id = idp || ('f' + (++uid)), e = 8.8541878128e-12, kN = 1e3, rmax = c.rD * 1.15, segs = [[], [], []], vals = [], i;
+    var k = 1 / (4 * PI * e);
+    for (i = 0; i <= 60; i++) { var r = c.a * i / 60; segs[0].push([r * 100, k * c.Q * r / Math.pow(c.a, 3) / kN]); }
+    for (i = 0; i <= 60; i++) { var r2 = c.a + (c.b - c.a) * i / 60; segs[1].push([r2 * 100, k * c.Q / (r2 * r2) / kN]); }
+    for (i = 0; i <= 60; i++) { var r3 = c.c + (rmax - c.c) * i / 60; segs[2].push([r3 * 100, k * c.qOuter / (r3 * r3) / kN]); }
+    segs.forEach(function (sg) { sg.forEach(function (pt) { vals.push(pt[1]); }); });
+    var lo = Math.min(0, Math.min.apply(null, vals)), hi = Math.max(0, Math.max.apply(null, vals)), pad = (hi - lo) * 0.14;
+    var up = function (v) { return v >= 0 ? -12 : 22; };
+    return plot(id, {
+      xmin: 0, xmax: rmax * 100, ymin: lo - (lo < 0 ? pad : 0), ymax: hi + (hi > 0 ? pad : 0), xlabel: 'r (cm)', ylabel: 'Eᵣ (kN/C)',
+      regions: [[c.b * 100, c.c * 100]],
+      series: [segs[0], segs[1], [[c.b * 100, 0], [c.c * 100, 0]], segs[2]],
+      connectors: [[c.b * 100, segs[1][60][1], 0], [c.c * 100, 0, segs[2][0][1]]],
+      marks: [{ x: c.rA * 100, y: c.EA / kN, label: 'A', dy: up(c.EA) }, { x: c.rB * 100, y: c.EB / kN, label: 'B', dy: up(c.EB) },
+              { x: c.rC * 100, y: 0, label: 'C', dy: c.Q > 0 ? 22 : -12 }, { x: c.rD * 100, y: c.ED / kN, label: 'D', dy: up(c.ED) || -12 }],
+      vlabels: [{ x: c.a * 100, label: 'a' }, { x: c.b * 100, label: 'b' }, { x: c.c * 100, label: 'c' }],
+      aria: 'Graph of the radial field versus radius: rising linearly inside the sphere, falling as one over r squared in the gap, zero in the metal, and one over r squared outside.'
+    });
+  }
+
+  /* =====================================================================
+   * 7. charged arc
+   * ===================================================================== */
+  function figArc(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 400, ox = 300, oy = 200, Rpx = 142, pos = c.Q > 0, cls = pos ? 'pos' : 'neg', g = '';
+    var mid = { '+x': 0, '+y': 90, '-x': 180, '-y': 270 }[p.side] * PI / 180, th0 = p.deg * PI / 180;
+    function P(r, ang) { return [ox + r * Math.cos(ang), oy - r * Math.sin(ang)]; }
+    // axes
+    g += '<line x1="' + (ox - 200) + '" y1="' + oy + '" x2="' + (ox + 205) + '" y2="' + oy + '" class="fg-axis faint"/><line x1="' + ox + '" y1="' + (oy + 180) + '" x2="' + ox + '" y2="' + (oy - 182) + '" class="fg-axis faint"/>';
+    g += T(ox + 210, oy + 5, sym('x'), 'fg-txt', 'start') + T(ox + 8, oy - 174, sym('y'), 'fg-txt', 'start');
+    // arc body: thick band with ± glyphs
+    var A0 = mid - th0, A1 = mid + th0, p0 = P(Rpx, A0), p1 = P(Rpx, A1), big = 2 * th0 > PI ? 1 : 0;
+    var band = 'M' + f1(p0[0]) + ' ' + f1(p0[1]) + 'A' + Rpx + ' ' + Rpx + ' 0 ' + big + ' 0 ' + f1(p1[0]) + ' ' + f1(p1[1]);
+    g += '<path d="' + band + '" class="fg-arcband ' + cls + '"/><path d="' + band + '" class="fg-arcline ' + cls + '"/>';
+    var nG = Math.max(5, Math.round(2 * th0 * Rpx / 24));
+    for (var i = 0; i < nG; i++) { var q = P(Rpx, A0 + (A1 - A0) * (i + 0.5) / nG); g += pm(q[0], q[1], pos, 3.6, 1); }
+    // end rays and the symmetry line
+    g += '<line x1="' + ox + '" y1="' + oy + '" x2="' + f1(p0[0]) + '" y2="' + f1(p0[1]) + '" class="fg-ray"/><line x1="' + ox + '" y1="' + oy + '" x2="' + f1(p1[0]) + '" y2="' + f1(p1[1]) + '" class="fg-ray"/>';
+    // theta0 angle, between the symmetry axis and one end
+    var ar = 44, s0 = P(ar, mid), s1 = P(ar, A1);
+    g += '<path d="M' + f1(s0[0]) + ' ' + f1(s0[1]) + 'A' + ar + ' ' + ar + ' 0 0 0 ' + f1(s1[0]) + ' ' + f1(s1[1]) + '" class="fg-dim"/>';
+    var lb = P(ar + 18, mid + th0 / 2);
+    g += T(lb[0], lb[1] + 5, 'θ<tspan class="sub" dy="4">0</tspan>', 'fg-txt it', 'middle');
+    // R: from O to a point a little past the midpoint, so it does not sit on the axis
+    var rAng = mid - th0 * 0.55, rp = P(Rpx - 3, rAng), rl = P(Rpx * 0.55, rAng);
+    g += '<line x1="' + ox + '" y1="' + oy + '" x2="' + f1(rp[0]) + '" y2="' + f1(rp[1]) + '" class="fg-dim" marker-end="url(#' + id + '-ah)"/>';
+    var nx = -Math.sin(rAng), ny = -Math.cos(rAng);       // screen-space normal to the ray
+    g += T(rl[0] + nx * 16, rl[1] + ny * 16 + 5, sym('R'), 'fg-txt', 'middle');
+    // a piece dq
+    var dA = mid + th0 * 0.6, dq0 = P(Rpx, dA - 0.06), dq1 = P(Rpx, dA + 0.06), dl = P(Rpx + 26, dA);
+    g += '<path d="M' + f1(dq0[0]) + ' ' + f1(dq0[1]) + 'A' + Rpx + ' ' + Rpx + ' 0 0 0 ' + f1(dq1[0]) + ' ' + f1(dq1[1]) + '" class="fg-arcpiece"/>';
+    g += T(dl[0], dl[1] + 5, sym('dq'), 'fg-txt', 'middle');
+    g += dot(ox, oy, 4.5) + T(ox - 10, oy + 20, 'O', 'fg-txt bold', 'end');
+    // legend
+    var lx = 548, ly = 150;
+    g += T(lx, ly, sym('R', '', ' = ' + p.Rcm + ' cm'), 'fg-txt', 'start');
+    g += T(lx, ly + 28, '2θ<tspan class="sub" dy="4">0</tspan><tspan dy="-4"> = ' + 2 * p.deg + '°</tspan>', 'fg-txt', 'start');
+    g += T(lx, ly + 56, (pos ? '+' : '−') + p.Q + ' nC, uniform', 'fg-txt', 'start');
+    return frame(id, W, H, g, 'A charged circular arc of radius ' + p.Rcm + ' cm subtending ' + 2 * p.deg + ' degrees, centered on the origin O and symmetric about the ' + p.side + ' axis.');
+  }
+
+  /* ---------- registry ---------- */
+  var problem = {
+    'u8-zero-field': figZeroField, 'u8-rod': figRod, 'u8-sphere': figSphere, 'u8-coax': figCoax, 'u8-flux-disk': figFluxDisk,
+    'u8-shell': figShell, 'u8-arc': figArc
+  };
+  var solution = { 'u8-sphere': solSphere, 'u8-coax': solCoax, 'u8-shell': solShell };
+
+  /** Decorative figure for the sign-in screen: two charges and their field lines, nothing to solve. */
+  function hero(seed) {
+    var rng = Engine.makeRng('hero' + (seed || ''));
+    var p = { dcm: 34, hcm: 16, QL: rng.step(3, 6, 1), QR: rng.step(1.5, 2.5, 0.5), sgn: 1 };
+    var c = { qL: p.QL * 1e-6, qR: -p.QR * 1e-6 };
+    return figZeroField(p, c, 'hero');
+  }
+
+  return { problem: problem, solution: solution, hero: hero };
+});
+
+;
+/* review.js: the teacher's review page, opened from the Sheet (Physics C tools > Review student work).
+   Shows each student's photo of their work beside their own numbers, what they typed, and any flags. */
+(function () {
+  'use strict';
+  var CFG = window.CONFIG || {}, Engine = window.Engine, Problems = window.Problems, Figures = window.Figures;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function h(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function typeset(el) { if (window.renderMathInElement) window.renderMathInElement(el, { delimiters: [{ left: '\\[', right: '\\]', display: true }, { left: '\\(', right: '\\)', display: false }], throwOnError: false }); }
+  function run(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return new Promise(function (res, rej) { var r = window.google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); });
+  }
+  var FLAG_WORDS = {
+    paste: 'pasted into the answer box', digits: 'typed far more digits than anyone writes by hand', fast: 'right on the first try within 15 seconds of the previous answer',
+    perfect: 'every part right on the first try', nowork: 'no photo uploaded', late: 'answered after the due date'
+  };
+
+  var list = Problems.list.filter(function (p) { return !CFG.problems || CFG.problems.indexOf(p.id) > -1; });
+  var D = null, sel = null, filter = 'all', photoCache = {};
+
+  /* ---------- fold the raw rows into one record per student and problem ---------- */
+  function build(raw) {
+    var assign = CFG.assignmentId, cells = {};
+    function cell(email, pid) {
+      var k = email + '|' + pid;
+      return cells[k] || (cells[k] = { email: email, pid: pid, parts: {}, flags: {}, seconds: 0, work: [], solution: false, pastes: 0, late: false });
+    }
+    raw.attempts.forEach(function (a) {
+      var email = a[0], asg = a[1], pid = a[2], part = a[3], n = a[4], entered = a[5], correct = a[6], secs = a[7], flags = a[8], late = a[9];
+      if (asg && asg !== assign) return;
+      var c = cell(email, pid), p = c.parts[part] || (c.parts[part] = { tries: 0, correct: false, last: '', firstTry: false });
+      if (n >= p.tries) { p.tries = n; p.last = entered; }
+      if (correct) { p.correct = true; if (n === 1) p.firstTry = true; }
+      c.seconds = Math.max(c.seconds, secs);
+      String(flags || '').split(',').filter(Boolean).forEach(function (f) { c.flags[f] = (c.flags[f] || 0) + 1; });
+      if (late) c.late = true;
+    });
+    raw.events.forEach(function (e) {
+      if (e[1] && e[1] !== assign) return;
+      var c = cell(e[0], e[2]);
+      if (e[3] === 'solution_view') c.solution = true;
+      if (e[3] === 'paste') c.pastes++;
+    });
+    raw.work.forEach(function (w) { if (w.assignment && w.assignment !== assign) return; cell(w.email, w.problem).work.push(w); });
+    Object.keys(cells).forEach(function (k) {
+      var c = cells[k], pr = Problems.byId(c.pid); if (!pr) return;
+      var done = pr.parts.every(function (pt) { return c.parts[pt.id] && c.parts[pt.id].correct; });
+      if (done && pr.parts.every(function (pt) { return c.parts[pt.id].firstTry; })) c.flags.perfect = 1;
+      if (Object.keys(c.parts).length && !c.work.length && CFG.work !== 'off') c.flags.nowork = 1;
+      if (c.late) c.flags.late = 1;
+    });
+    return { roster: raw.roster, cells: cells };
+  }
+  function C(email, pid) { return D.cells[email + '|' + pid] || null; }
+  function status(c) {
+    if (!c || !c.work.length) return c && Object.keys(c.parts).length ? 'missing' : 'none';
+    var r = c.work.map(function (w) { return w.review; });
+    if (r.indexOf('Follow up') >= 0) return 'follow';
+    if (r.every(function (x) { return x === 'Looks good'; })) return 'ok';
+    return 'new';
+  }
+  function concerning(c) { return !!c && Object.keys(c.flags).some(function (f) { return f !== 'nowork'; }); }
+
+  /* ---------- the grid ---------- */
+  function renderGrid() {
+    var head = '<tr><th scope="col" class="nm">Student</th>' + list.map(function (pr, i) { return '<th scope="col" title="' + h(pr.title) + '">' + (i + 1) + '</th>'; }).join('') + '</tr>';
+    var rows = D.roster.map(function (s) {
+      var tds = list.map(function (pr) {
+        var c = C(s.email, pr.id), st = status(c), got = c ? pr.parts.filter(function (pt) { return c.parts[pt.id] && c.parts[pt.id].correct; }).length : 0;
+        var show = filter === 'all' || (filter === 'new' && st === 'new') || (filter === 'follow' && st === 'follow') || (filter === 'flagged' && concerning(c)) || (filter === 'missing' && st === 'missing');
+        var label = (c && c.work.length ? c.work.length + ' photo' + (c.work.length > 1 ? 's' : '') : 'no photo') + ', ' + got + ' of ' + pr.parts.length + ' correct';
+        return '<td><button class="cell st-' + st + (show ? '' : ' dim') + (sel && sel.email === s.email && sel.pid === pr.id ? ' on' : '') + '" data-e="' + h(s.email) + '" data-p="' + pr.id + '" title="' + h(label) + '" aria-label="' + h(s.name + ', problem ' + (list.indexOf(pr) + 1) + ': ' + label) + '">' +
+          '<span class="frac">' + (c ? got + '/' + pr.parts.length : '') + '</span>' + (concerning(c) ? '<i class="flagdot"></i>' : '') + '</button></td>';
+      }).join('');
+      return '<tr><th scope="row" class="nm">' + h(s.name) + '</th>' + tds + '</tr>';
+    }).join('');
+    $('#grid').innerHTML = '<table><thead>' + head + '</thead><tbody>' + rows + '</tbody></table>';
+    $$('#grid .cell').forEach(function (b) { b.onclick = function () { open(b.getAttribute('data-e'), b.getAttribute('data-p')); }; });
+    var counts = { new: 0, follow: 0, flagged: 0, missing: 0 };
+    D.roster.forEach(function (s) { list.forEach(function (pr) { var c = C(s.email, pr.id), st = status(c); if (counts[st] !== undefined) counts[st]++; if (concerning(c)) counts.flagged++; }); });
+    $$('#filters button').forEach(function (b) { var f = b.getAttribute('data-f'); b.setAttribute('aria-pressed', f === filter ? 'true' : 'false'); var n = b.querySelector('.n'); if (n) n.textContent = counts[f]; });
+  }
+
+  /* ---------- one student, one problem ---------- */
+  function open(email, pid) {
+    sel = { email: email, pid: pid, photo: 0 }; renderGrid();
+    var s = D.roster.filter(function (r) { return r.email === email; })[0] || { name: email, email: email };
+    var pr = Problems.byId(pid), p = Problems.instantiate(pr, email, CFG.seedSalt), c = C(email, pid) || { parts: {}, flags: {}, work: [], seconds: 0 };
+    var rows = pr.parts.map(function (pt) {
+      var a = c.parts[pt.id], key = Engine.keyFor(pt, p);
+      var keyHtml = key ? (key.tex ? '\\(' + key.tex + '\\)' : h(key.text)) : h(Engine.sig(pt.answer(p) / (pt.scale || 1), 4).replace('\u00d710^{', 'e').replace('}', ''));
+      return '<tr><td>(' + pt.label + ')</td><td class="mono">' + (a ? h(a.last) : '<span class="muted">not tried</span>') + '</td><td>' + (a ? a.tries : 0) + '</td><td>' +
+        (a ? (a.correct ? '<span class="good">Right</span>' : '<span class="bad">Not yet</span>') : '') + '</td><td>' + keyHtml + '</td></tr>';
+    }).join('');
+    var flags = Object.keys(c.flags).map(function (f) { return '<li>' + h(FLAG_WORDS[f] || f) + (c.flags[f] > 1 && f !== 'perfect' && f !== 'nowork' && f !== 'late' ? ' (' + c.flags[f] + ' times)' : '') + '</li>'; }).join('');
+    var mins = Math.round(c.seconds / 60), pastes = c.pastes ? ' \u00b7 ' + c.pastes + ' paste' + (c.pastes > 1 ? 's' : '') : '';
+    var note = c.work.length ? c.work[c.work.length - 1].note : '';
+    $('#detail').innerHTML =
+      '<div class="d-head"><div><h2>' + h(s.name) + '</h2><p class="muted">' + h(pr.title) + ' \u00b7 ' + (Object.keys(c.parts).length ? 'longest open ' + mins + ' min' : 'not started') + (c.solution ? ' \u00b7 opened the solution' : '') + pastes + '</p></div>' +
+      '<div class="nav"><button class="btn secondary small" id="prevS">Previous student</button><button class="btn secondary small" id="nextS">Next student</button></div></div>' +
+      '<div class="d-body"><div class="photo-col"><div class="photo" id="photo">' + (c.work.length ? '<span class="muted">Loading photo\u2026</span>' : '<span class="muted">No photo uploaded for this problem.</span>') + '</div>' +
+      (c.work.length > 1 ? '<div class="pager">' + c.work.map(function (w, i) { return '<button class="btn secondary small pg" data-i="' + i + '">Page ' + (i + 1) + '</button>'; }).join('') + '</div>' : '') +
+      (c.work.length ? '<p class="muted small">' + c.work.map(function (w, i) { return 'Page ' + (i + 1) + ': ' + new Date(w.time).toLocaleString() + ' (' + h(w.source) + ', ' + w.kb + ' KB)'; }).join('<br>') + '</p>' : '') +
+      '<div class="mark"><label for="note">Note (saved with the photo)</label><textarea id="note" rows="2">' + h(note) + '</textarea>' +
+      '<div class="row"><button class="btn small" id="okBtn"' + (c.work.length ? '' : ' disabled') + '>Looks good</button><button class="btn secondary small" id="fuBtn"' + (c.work.length ? '' : ' disabled') + '>Follow up</button><span id="saved" class="muted small" role="status"></span></div></div></div>' +
+      '<div class="info-col">' + (flags ? '<div class="flags"><b>Worth a look:</b><ul>' + flags + '</ul></div>' : '') +
+      '<h3>Their numbers</h3><div class="stmt">' + pr.statement(p) + '</div>' +
+      '<div class="figbox">' + Figures.problem[pid](p, pr.calc(p)) + '</div>' +
+      '<h3>Their answers</h3><table class="ans"><thead><tr><th>Part</th><th>Last entry</th><th>Tries</th><th></th><th>Key for their numbers</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+    typeset($('#detail'));
+    if (c.work.length) showPhoto(c, 0);
+    $$('#detail .pg').forEach(function (b) { b.onclick = function () { showPhoto(c, +b.getAttribute('data-i')); }; });
+    $('#okBtn').onclick = function () { mark(c, 'ok'); };
+    $('#fuBtn').onclick = function () { mark(c, 'follow'); };
+    $('#prevS').onclick = function () { step(-1); };
+    $('#nextS').onclick = function () { step(1); };
+  }
+  function showPhoto(c, i) {
+    var w = c.work[i], box = $('#photo'); sel.photo = i;
+    $$('#detail .pg').forEach(function (b, j) { b.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
+    var paint = function (d) { if (sel && sel.photo === i && $('#photo') === box) box.innerHTML = '<a href="https://drive.google.com/file/d/' + h(w.fileId) + '/view" target="_blank" title="Open in Drive"><img src="' + d + '" alt="Photo of the student\u2019s work"></a>'; };
+    if (photoCache[w.fileId]) return paint(photoCache[w.fileId]);
+    box.innerHTML = '<span class="muted">Loading photo\u2026</span>';
+    run('reviewPhoto', w.fileId).then(function (d) { photoCache[w.fileId] = d; paint(d); }, function (e) { box.innerHTML = '<span class="bad">Could not load the photo (' + h(e.message || e) + ').</span>'; });
+  }
+  function mark(c, how) {
+    var note = $('#note').value;
+    $('#saved').textContent = 'Saving\u2026';
+    Promise.all(c.work.map(function (w) { return run('reviewMark', w.row, how, note); })).then(function () {
+      c.work.forEach(function (w) { w.review = how === 'ok' ? 'Looks good' : 'Follow up'; w.note = note; });
+      $('#saved').textContent = how === 'ok' ? 'Marked: looks good.' : 'Marked: follow up.';
+      renderGrid();
+      if (how === 'ok') setTimeout(function () { step(1); }, 450);
+    }, function (e) { $('#saved').textContent = 'Not saved (' + (e.message || e) + ').'; });
+  }
+  /* next cell in the current filter, moving down the class for the same problem */
+  function step(dir) {
+    if (!sel) return;
+    var emails = D.roster.map(function (r) { return r.email; }), i = emails.indexOf(sel.email);
+    for (var k = 1; k <= emails.length; k++) {
+      var e = emails[(i + dir * k + emails.length * 2) % emails.length], c = C(e, sel.pid), st = status(c);
+      var ok = filter === 'all' || (filter === 'new' && st === 'new') || (filter === 'follow' && st === 'follow') || (filter === 'flagged' && concerning(c)) || (filter === 'missing' && st === 'missing');
+      if (ok) return open(e, sel.pid);
+    }
+  }
+
+  /* ---------- start ---------- */
+  var root = $('#review');
+  root.innerHTML =
+    '<header class="r-top"><div><h1>' + h(CFG.assignmentTitle) + ': student work</h1><p class="muted">Each photo sits beside that student\u2019s own numbers and answers. Choose a cell to review it.</p></div>' +
+    '<div id="filters" class="filters" role="group" aria-label="Show">' +
+    '<button data-f="all" class="btn secondary small">Everyone</button>' +
+    '<button data-f="new" class="btn secondary small">Not reviewed <span class="n"></span></button>' +
+    '<button data-f="flagged" class="btn secondary small">Flagged <span class="n"></span></button>' +
+    '<button data-f="follow" class="btn secondary small">Follow up <span class="n"></span></button>' +
+    '<button data-f="missing" class="btn secondary small">Started, no photo <span class="n"></span></button></div></header>' +
+    '<div class="r-main"><div class="grid" id="grid"><p class="muted">Loading the gradebook\u2026</p></div><section class="detail" id="detail" aria-live="polite">' +
+    '<div class="empty"><p>Choose a student and problem on the left.</p><p class="legend"><span class="cell st-new"></span> photo, not reviewed <span class="cell st-ok"></span> looks good <span class="cell st-follow"></span> follow up <span class="cell st-missing"></span> started, no photo <i class="flagdot"></i> flagged</p></div></section></div>';
+  $$('#filters button').forEach(function (b) { b.onclick = function () { filter = b.getAttribute('data-f'); renderGrid(); }; });
+  run('reviewData').then(function (raw) { D = build(raw); renderGrid(); },
+    function (e) { $('#grid').innerHTML = '<p class="bad">Could not load the gradebook: ' + h(e.message || e) + '</p>'; });
+})();
+</script>
+</body></html>
