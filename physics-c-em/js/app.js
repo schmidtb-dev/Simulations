@@ -5,9 +5,29 @@
   var CFG = window.CONFIG || {};
   var Engine = window.Engine, Problems = window.Problems, Figures = window.Figures;
   var qs = new URLSearchParams(location.search);
-  var TEACHER = qs.get('teacher') === '1';               // preview mode: shows the key, reports nothing
+  // Served by the gradebook's Apps Script: the server says who is signed in (their school Google account).
+  var BOOT = window.__BOOT__ || null;
+  var GAS = !!(BOOT && window.google && window.google.script && window.google.script.run);
+  function param(k) { return BOOT ? ((BOOT.params || {})[k] || '') : (qs.get(k) || ''); }
+  var VERIFIED = GAS && !!BOOT.email;                    // identity comes from Google, not from a typed email
+  // preview mode: shows the key, reports nothing. When served by Apps Script, only the Sheet's owner gets it.
+  var TEACHER = param('teacher') === '1' && (!BOOT || BOOT.teacher === true);
   var MAX = CFG.maxAttempts || 5;
-  var VERSION = 'web-0.1';
+  var VERSION = GAS ? 'gas-0.2' : 'web-0.2';
+
+  /* ---------- talking to the gradebook: fetch to the web app URL, or google.script.run when served by it ---------- */
+  var Net = {
+    enabled: GAS || !!CFG.sheetsUrl,
+    post: function (payload) {
+      if (GAS) return new Promise(function (res, rej) { window.google.script.run.withSuccessHandler(res).withFailureHandler(rej).api(payload); });
+      return fetch(CFG.sheetsUrl, { method: 'POST', body: JSON.stringify(payload) }).then(function (r) { return r.json(); });   // text/plain: no CORS preflight
+    },
+    get: function (params) {
+      if (GAS) return Net.post(params);
+      var u = new URL(CFG.sheetsUrl); Object.keys(params).forEach(function (k) { u.searchParams.set(k, params[k]); });
+      return fetch(u.toString()).then(function (r) { return r.json(); });
+    }
+  };
 
   /* ---------- storage that never throws ---------- */
   var mem = {};
@@ -35,7 +55,10 @@
     lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
     sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></svg>',
     book: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16M8 7h8"/></svg>',
-    out: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></svg>'
+    out: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></svg>',
+    cam: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>',
+    file: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h9l5 5v11H5z"/><path d="M14 4v5h5M9 15l3-3 3 3M12 12v6"/></svg>'
   };
 
   /* ---------- theme ---------- */
@@ -48,7 +71,8 @@
   }
 
   /* ---------- state ---------- */
-  var state = { student: null, progress: {}, active: null, solutionOpen: {}, openedAt: {}, inst: {} };
+  var state = { student: null, progress: {}, active: null, solutionOpen: {}, openedAt: {}, lastAct: {}, inst: {}, work: {}, thumbs: {} };
+  var WORK = CFG.work || 'off';                          // 'required' | 'optional' | 'off'
   var list = Problems.list.filter(function (p) { return !CFG.problems || CFG.problems.indexOf(p.id) > -1; });
   if (CFG.problems) list.sort(function (a, b) { return CFG.problems.indexOf(a.id) - CFG.problems.indexOf(b.id); });
 
@@ -71,7 +95,7 @@
   /* ---------- reporting to the Google Sheet ---------- */
   var Reporter = {
     queue: loadJSON('pcem:queue', []), busy: false, lastOk: false,
-    enabled: function () { return !!CFG.sheetsUrl && !TEACHER; },
+    enabled: function () { return Net.enabled && !TEACHER; },
     status: function () { if (!this.enabled()) return 'demo'; return this.queue.length ? 'pending' : 'ok'; },
     push: function (payload) {
       if (!this.enabled()) { this.paint(); return; }
@@ -82,8 +106,7 @@
       if (self.busy || !self.queue.length || !self.enabled()) return;
       self.busy = true;
       var item = self.queue[0];
-      fetch(CFG.sheetsUrl, { method: 'POST', body: JSON.stringify(item) })     // text/plain body: no CORS preflight
-        .then(function (r) { return r.json(); })
+      Net.post(item)
         .then(function (j) {
           if (j && j.ok === false && j.error === 'duplicate') { /* already recorded: fine */ }
           else if (j && j.ok === false) { throw new Error(j.error || 'rejected'); }
@@ -100,10 +123,7 @@
       el.title = s === 'demo' ? (TEACHER ? 'Teacher preview mode does not write to the gradebook.' : 'No gradebook is connected, so attempts are only kept in this browser.') :
         s === 'pending' ? 'Your answers are saved on this device and will upload when the connection returns.' : 'Every attempt is recorded.';
     },
-    call: function (params) {
-      var u = new URL(CFG.sheetsUrl); Object.keys(params).forEach(function (k) { u.searchParams.set(k, params[k]); });
-      return fetch(u.toString()).then(function (r) { return r.json(); });
-    }
+    call: function (params) { return Net.get(params); }
   };
   window.addEventListener('online', function () { Reporter.flush(); });
 
@@ -112,7 +132,7 @@
 
   function showSignin(msg) {
     document.title = 'Sign in \u00b7 ' + CFG.assignmentTitle;
-    var last = loadJSON('pcem:lastStudent', {}), demo = !CFG.sheetsUrl;
+    var last = loadJSON('pcem:lastStudent', {}), demo = !Net.enabled;
     if (demo && !last.email) last = { name: 'Demo Student', email: 'demo.student@school.org' };
     app.innerHTML =
       '<header class="topbar"><div class="topbar-in"><div class="brand"><b>' + h(CFG.courseTitle) + '</b><span>' + h(CFG.assignmentTitle) + '</span></div>' +
@@ -133,19 +153,32 @@
       if (!name) return showSignin('Enter your name.');
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return showSignin('Enter a full email address, such as name@school.org.');
       saveJSON('pcem:lastStudent', { name: name, email: email });
-      if (!Reporter.enabled()) return beginSession({ name: name, email: email }, []);
+      if (!Reporter.enabled()) return beginSession({ name: name, email: email }, [], []);
       var btn = $('#go'); btn.disabled = true; btn.textContent = 'Checking class list\u2026';
       Reporter.call({ action: 'login', email: email, token: CFG.token || '' })
         .then(function (j) {
           if (!j || j.ok !== true) return showSignin(j && j.error === 'roster' ? 'That email is not on the class list. Check the spelling, or ask your teacher to add it.' : 'The gradebook refused the sign-in (' + ((j && j.error) || 'unknown error') + '). Tell your teacher.');
-          beginSession({ name: j.name || name, email: email }, j.attempts || []);
+          beginSession({ name: j.name || name, email: email }, j.attempts || [], j.work || []);
         })
         .catch(function () { showSignin('Could not reach the gradebook. Check your internet connection and try again.'); });
     };
   }
 
-  function beginSession(student, serverAttempts) {
+  /* Signed in with a school Google account that is not on the class list: nothing to type, so just say so. */
+  function showNotOnRoster(email) {
+    app.innerHTML = '<main class="signin"><div class="hero">' + Figures.hero(new Date().getDate()) + '</div><div><h1>' + h(CFG.assignmentTitle) + '</h1>' +
+      '<p class="error" role="alert">You are signed in to Google as <b>' + h(email) + '</b>, and that account is not on this class list.</p>' +
+      '<p class="lede">If you have more than one Google account, switch to your school account and reload this page. Otherwise, ask your teacher to add you.</p></div></main>';
+  }
+
+  function beginSession(student, serverAttempts, serverWork) {
     state.student = student; state.progress = {}; state.inst = {}; state.solutionOpen = {};
+    state.work = loadJSON(workKey(student.email), {});
+    (serverWork || []).forEach(function (w) {
+      if (w.assignment && w.assignment !== CFG.assignmentId) return;
+      var cur = state.work[w.problem] || { count: 0, last: '' };
+      state.work[w.problem] = { count: Math.max(cur.count, w.count), last: w.last > cur.last ? w.last : cur.last };
+    });
     if (!TEACHER) saveJSON('pcem:student', student);
     // local progress first, then fold in what the gradebook already has (another device, cleared browser)
     var local = loadJSON(progKey(), {});
@@ -161,11 +194,12 @@
     renderShell();
     Reporter.flush();
   }
+  function workKey(email) { return 'pcem:work:' + CFG.assignmentId + ':' + email; }
   function firstOpen() { for (var i = 0; i < list.length; i++) if (!problemDone(list[i])) return list[i].id; return list[0].id; }
-  function persist() { if (!TEACHER) saveJSON(progKey(), state.progress); }
+  function persist() { if (!TEACHER) { saveJSON(progKey(), state.progress); saveJSON(workKey(state.student.email), state.work || {}); } }
 
   function signOut() {
-    store.del('pcem:student'); state.student = null; history.replaceState(null, '', location.pathname + location.search);
+    store.del('pcem:student'); state.student = null; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* sandboxed frame */ }
     showSignin();
   }
 
@@ -182,7 +216,7 @@
       '<button class="icon-btn has-label" id="signout" title="Signed in as ' + h(state.student.email) + '">' + ICON.out + '<span class="txt">' + h(state.student.name.split(' ')[0]) + '</span></button></div></div></header>' +
       '<div class="shell"><nav class="rail" aria-label="Problems"><h2>Problems</h2><ol id="rail"></ol>' +
       '<div class="rail-foot">Numbers are checked to within ' + Math.round((CFG.tolerance || 0.02) * 100) + '%. Numerical and symbolic parts allow ' + MAX + ' tries; multiple-choice and ranking parts allow fewer.</div></nav>' +
-      '<main id="main"></main></div>' + refDialog() + outDialog();
+      '<main id="main"></main></div>' + refDialog() + outDialog() + cameraDialog() + phoneDialog();
     $('#theme').onclick = toggleTheme;
     $('#signout').onclick = function () { $('#outd').showModal(); };
     $('#outd .close').onclick = function () { $('#outd').close(); };
@@ -195,6 +229,8 @@
   }
 
   function outDialog() {
+    if (VERIFIED && !TEACHER) return '<dialog id="outd" aria-labelledby="outt"><div class="d-in"><h2 id="outt">Signed in with Google</h2><p>You are signed in as <b>' + h(state.student.email) + '</b>, your school Google account. Every answer and photo is saved to your teacher\u2019s gradebook as you go, so you can close this page at any time and pick up where you left off.</p>' +
+      '<div class="row"><button class="btn small close" type="button">Close</button><button class="btn small go" type="button" hidden>Sign out</button></div></div></dialog>';
     return '<dialog id="outd" aria-labelledby="outt"><div class="d-in"><h2 id="outt">Sign out?</h2><p>You are signed in as <b>' + h(state.student.email) + '</b>. Your answers are saved' + (Reporter.enabled() ? ' in the gradebook' : ' on this device') + ', and signing back in with the same email restores them.</p>' +
       '<div class="row"><button class="btn secondary small close" type="button">Stay signed in</button><button class="btn small go" type="button">Sign out</button></div></div></dialog>';
   }
@@ -211,7 +247,9 @@
       '<li>For an expression, type symbols such as <b>Q r/(4 pi eps0 a^3)</b> or <b>k Q r/a^3</b>. Check the preview under the box: it shows how your entry was read. Put a whole denominator in parentheses.</li>' +
       '<li>For a ranking, list the greatest first with &gt; and use = for ties, like <b>C &gt; A = D &gt; B</b>.</li>' +
       '<li>Answers within ' + Math.round((CFG.tolerance || 0.02) * 100) + '% count as correct. Carry extra digits until the last step.</li>' +
-      '<li>An entry that is not a number does not use up a try.</li></ul>' + demoKey +
+      '<li>An entry that is not a number does not use up a try.</li>' +
+      (WORK === 'off' ? '' : '<li>For each problem, upload a photo of your handwritten work, with your numbers showing.' + (WORK === 'required' ? ' A problem counts toward your score once its work is uploaded.' : '') + '</li>') +
+      '</ul>' + demoKey +
       '<div class="row"><button class="btn secondary small close" type="button">Close</button></div></div></dialog>';
   }
 
@@ -221,8 +259,9 @@
         var ps = getPart(pr.id, pt.id);
         return '<i class="' + (ps.correct ? 'done' : ps.attempts >= maxFor(pr, pt) ? 'out' : ps.attempts ? 'some' : '') + '" title="Part ' + pt.label + '"></i>';
       }).join('');
+      var wk = WORK === 'off' ? '' : '<span class="wmark ' + (hasWork(pr.id) ? 'done' : '') + '" title="' + (hasWork(pr.id) ? 'Work uploaded' : 'No photo of your work yet') + '">' + ICON.cam + '</span>';
       return '<li><button data-pid="' + pr.id + '"' + (pr.id === state.active ? ' aria-current="true"' : '') + '><span class="p-title">' + h(pr.title) + '</span><span class="p-topic">' + h(pr.topic) + '</span><span class="pips" aria-label="' +
-        pr.parts.filter(function (pt) { return getPart(pr.id, pt.id).correct; }).length + ' of ' + pr.parts.length + ' parts correct">' + pips + '</span></button></li>';
+        pr.parts.filter(function (pt) { return getPart(pr.id, pt.id).correct; }).length + ' of ' + pr.parts.length + ' parts correct' + (WORK === 'off' ? '' : hasWork(pr.id) ? ', work uploaded' : ', no work uploaded') + '">' + pips + wk + '</span></button></li>';
     }).join('');
     $$('#rail button').forEach(function (b) { b.onclick = function () { state.active = b.getAttribute('data-pid'); renderRail(); renderProblem(state.active, true); window.scrollTo({ top: 0 }); }; });
   }
@@ -236,7 +275,7 @@
   /* ---------- a problem ---------- */
   function renderProblem(pid, scrollTop) {
     var pr = Problems.byId(pid), p = inst(pid), idx = list.indexOf(pr);
-    history.replaceState(null, '', location.pathname + location.search + '#' + pid);
+    try { history.replaceState(null, '', location.pathname + location.search + '#' + pid); } catch (e) { /* sandboxed frame */ }
     state.openedAt[pid] = state.openedAt[pid] || Date.now();
     var figure = Figures.problem[pid](p, pr.calc(p));
     var diff = '<span class="diff" aria-label="Difficulty ' + pr.difficulty + ' of 5" title="Difficulty">' + [1, 2, 3, 4, 5].map(function (i) { return '<i class="' + (i <= pr.difficulty ? 'on' : '') + '"></i>'; }).join('') + '</span>';
@@ -248,8 +287,9 @@
       '<div class="figure-wrap" tabindex="0" role="region" aria-label="Figure for this problem">' + figure + '</div><p class="fig-hint">Swipe the figure sideways to see all of it.</p>' +
       '<div class="statement">' + fixPunct(pr.statement(p)) + '</div>' +
       '<div class="parts" id="parts">' + pr.parts.map(function (pt) { return partMarkup(pr, pt, p); }).join('') + '</div>' +
+      workMarkup(pr) +
       '<div id="solbox"></div>' +
-      '<div class="sheet-foot"><div class="grp"><button class="btn secondary" id="solbtn">Show worked solution</button></div><div class="grp">' +
+      '<div class="sheet-foot"><div class="grp"><button class="btn secondary" id="solbtn">Show worked solution</button><span class="solnote" id="solnote"></span></div><div class="grp">' +
       '<button class="btn secondary" id="prev"' + (idx === 0 ? ' disabled' : '') + '>Previous problem</button>' +
       '<button class="btn" id="next"' + (idx === list.length - 1 ? ' disabled' : '') + '>Next problem</button></div></div></article>';
     typeset($('#main'));
@@ -262,7 +302,16 @@
         input.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); submit(pr, pt, el); } };
       });
       if (pt.type === 'expr') { var inp = $('input', el); inp.oninput = function () { paintPreview(pt, el); }; paintPreview(pt, el); }
+      $$('input[type="text"]', el).forEach(function (input) {
+        input.addEventListener('paste', function (ev) {
+          var t = ''; try { t = (ev.clipboardData && ev.clipboardData.getData('text')) || ''; } catch (e) { /* ignore */ }
+          getPart(pr.id, pt.id).pasted = true;
+          Reporter.push({ action: 'event', token: CFG.token || '', v: VERSION, assignment: CFG.assignmentId, email: state.student.email, name: state.student.name,
+            type: 'paste', problem: pr.id, detail: 'part ' + pt.id + ', ' + t.length + ' characters', clientTime: new Date().toISOString() });
+        });
+      });
     });
+    wireWork(pr);
     $('#solbtn').onclick = function () { openSolution(pr); };
     $('#prev').onclick = function () { go(idx - 1); }; $('#next').onclick = function () { go(idx + 1); };
     if (state.solutionOpen[pid]) showSolution(pr);
@@ -338,7 +387,7 @@
     if (ps.correct) { fb.className = 'fb ok'; fb.innerHTML = ''; }
     else if (ps.lastMsg) { fb.className = 'fb ' + (ps.lastStatus === 'info' ? 'info' : 'wrong'); fb.innerHTML = ps.lastMsg; }
     else { fb.className = 'fb'; fb.innerHTML = ''; }
-    if (left === 0 && !ps.correct) { fb.className = 'fb info'; fb.innerHTML = (ps.lastMsg && ps.lastStatus === 'wrong' ? ps.lastMsg + ' ' : '') + 'You have used all ' + max + (max === 1 ? ' try' : ' tries') + ' on this part. ' + (CFG.showSolution === 'never' ? '' : 'The worked solution unlocks when every part is finished.'); }
+    if (left === 0 && !ps.correct) { fb.className = 'fb info'; fb.innerHTML = (ps.lastMsg && ps.lastStatus === 'wrong' ? ps.lastMsg + ' ' : '') + 'You have used all ' + max + (max === 1 ? ' try' : ' tries') + ' on this part. ' + (CFG.showSolution === 'never' ? '' : 'The worked solution unlocks when every part is finished' + (WORK === 'required' ? ' and your work is uploaded.' : '.')); }
   }
 
   function submit(pr, pt, el) {
@@ -352,26 +401,203 @@
     if (tried.indexOf(raw) >= 0 || (raw === ps.lastRaw && ps.lastStatus === 'wrong')) { ps.lastMsg = pt.type === 'choice' ? 'You already tried that choice. Pick a different one.' : 'You already tried that exact entry. Change something before checking again.'; ps.lastStatus = 'info'; paintPart(pr, pt); input.focus(); return; }
     ps.attempts += 1; ps.lastRaw = raw; ps.lastStatus = res.status; ps.lastMsg = res.status === 'correct' ? '' : res.msg;
     if (res.status === 'correct') ps.correct = true; else tried.push(raw);
+    // signals for the teacher, never shown to the student: pasted, more digits than anyone writes by hand, or a first-try answer seconds after the last one
+    var flags = [], since = Date.now() - (state.lastAct[pr.id] || state.openedAt[pr.id] || Date.now());
+    if (ps.pasted) flags.push('paste');
+    ps.pasted = false;
+    if (pt.type !== 'choice' && pt.type !== 'rank' && longDigits(raw)) flags.push('digits');
+    if (ps.correct && ps.attempts === 1 && pt.type !== 'choice' && pt.type !== 'rank' && since < 15000) flags.push('fast');
+    state.lastAct[pr.id] = Date.now();
     persist();
     Reporter.push({
       action: 'attempt', token: CFG.token || '', v: VERSION, assignment: CFG.assignmentId,
       email: state.student.email, name: state.student.name, problem: pr.id, part: pt.id, attempt: ps.attempts,
       raw: raw, value: res.value, expected: res.expected, unit: pt.unit || pt.type || '', correct: ps.correct, status: res.status,
       params: JSON.stringify(p), seconds: Math.round((Date.now() - (state.openedAt[pr.id] || Date.now())) / 1000),
-      late: isLate(), clientTime: new Date().toISOString()
+      late: isLate(), flags: flags.join(','), clientTime: new Date().toISOString()
     });
     paintPart(pr, pt); renderRail(); updateTop(); paintSolutionButton(pr);
     if (!ps.correct && ps.attempts < max) input.focus();
     if (ps.correct) { var next = $$('.part input:not(:disabled)')[0]; if (next) next.focus(); }
   }
 
+  /* ---------- photos of handwritten work ---------- */
+  function hasWork(pid) { return ((state.work || {})[pid] || {}).count > 0; }
+  function workNeeded(pr) { return WORK === 'required' && !TEACHER && !state.showKey && !hasWork(pr.id); }
+  function canCamera() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
+  function longDigits(raw) {
+    var nums = String(raw).match(/\d*\.?\d+/g) || [];
+    return nums.some(function (n) { var d = n.indexOf('.') >= 0 ? n.replace('.', '').replace(/^0+/, '') : n.replace(/^0+/, '').replace(/0+$/, ''); return d.length >= 7; });
+  }
+
+  function workMarkup(pr) {
+    if (WORK === 'off') return '';
+    var lede = WORK === 'required'
+      ? 'Photograph your handwritten work for this problem with your numbers showing. The problem counts toward your score once a photo is uploaded, and the worked solution unlocks after that.'
+      : 'Photograph your handwritten work for this problem with your numbers showing. Your teacher may look at it.';
+    if (TEACHER) lede = 'Students upload photos of their work here. Uploads appear in the Work tab and in Physics C tools \u203a Review student work.';
+    var actions = TEACHER ? '' :
+      '<div class="work-actions">' +
+      (canCamera() ? '<button class="btn secondary small" id="wcam" type="button">' + ICON.cam + 'Take a photo</button>' : '') +
+      '<button class="btn secondary small" id="wfile" type="button">' + ICON.file + 'Choose a photo</button><input type="file" id="wfin" accept="image/*" hidden>' +
+      (Net.enabled ? '<button class="btn secondary small" id="wphone" type="button">' + ICON.phone + 'Use my phone</button>' : '') + '</div>';
+    return '<section class="work" id="work" aria-labelledby="workt"><div class="work-head"><h3 id="workt">Your work</h3><span class="work-state" id="wstate"></span></div>' +
+      '<p class="work-lede">' + lede + '</p><div class="work-thumbs" id="wthumbs"></div>' + actions +
+      '<p class="work-msg" id="wmsg" role="status" aria-live="polite"></p></section>';
+  }
+  function paintWork(pr) {
+    var st = $('#wstate'); if (!st) return;
+    var w = (state.work || {})[pr.id] || { count: 0 };
+    st.className = 'work-state' + (w.count ? ' done' : '');
+    st.innerHTML = w.count ? ICON.check + '<span>' + w.count + (w.count === 1 ? ' photo' : ' photos') + ' uploaded</span>' : '<span>' + (WORK === 'required' ? 'Not uploaded yet' : 'No photo yet') + '</span>';
+    $('#wthumbs').innerHTML = (state.thumbs[pr.id] || []).map(function (d, i) { return '<img src="' + d + '" alt="Photo ' + (i + 1) + ' of your work">'; }).join('');
+  }
+  function workMsg(t, cls) { var m = $('#wmsg'); if (m) { m.className = 'work-msg' + (cls ? ' ' + cls : ''); m.textContent = t; } }
+  function busy(on) { $$('#work .work-actions button').forEach(function (b) { b.disabled = on; }); }
+  function wireWork(pr) {
+    if (WORK === 'off') return;
+    paintWork(pr);
+    if (TEACHER) return;
+    if ($('#wcam')) $('#wcam').onclick = function () { openCamera(pr); };
+    $('#wfile').onclick = function () { $('#wfin').click(); };
+    $('#wfin').onchange = function () {
+      var f = this.files && this.files[0]; this.value = '';
+      if (!f) return;
+      workMsg('Getting the photo ready\u2026'); busy(true);
+      shrinkFile(f).then(function (d) { uploadWork(pr, d, 'file'); }, function () { busy(false); workMsg('That file could not be read as a photo. Try a JPEG or PNG.', 'bad'); });
+    };
+    if ($('#wphone')) $('#wphone').onclick = function () { openPhone(pr); };
+  }
+
+  /* Shrink to at most 1600 px on the long side and about 0.3 MB: plenty to read handwriting. */
+  function encodeCanvas(c) { var q = 0.72, d = c.toDataURL('image/jpeg', q); while (d.length > 1200000 && q > 0.4) { q -= 0.1; d = c.toDataURL('image/jpeg', q); } return d; }
+  function drawScaled(src, w, h0) {
+    var k = Math.min(1, 1600 / Math.max(w, h0)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h0 * k));
+    var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(src, 0, 0, c.width, c.height);
+    return c;
+  }
+  function shrinkFile(file) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () { try { res(encodeCanvas(drawScaled(img, img.naturalWidth, img.naturalHeight))); } catch (e) { rej(e); } URL.revokeObjectURL(url); };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('unreadable')); };
+      img.src = url;
+    });
+  }
+
+  function uploadWork(pr, dataUrl, source) {
+    busy(true); workMsg('Uploading\u2026');
+    var done = function (count) {
+      state.work[pr.id] = { count: count, last: new Date().toISOString() };
+      (state.thumbs[pr.id] = state.thumbs[pr.id] || []).push(dataUrl);
+      persist(); paintWork(pr); renderRail(); paintSolutionButton(pr); busy(false);
+    };
+    if (!Reporter.enabled()) {
+      done(((state.work[pr.id] || {}).count || 0) + 1);
+      workMsg('Demo mode: the photo stays in this browser and is not sent anywhere.', 'ok');
+      return;
+    }
+    Net.post({ action: 'work', token: CFG.token || '', v: VERSION, assignment: CFG.assignmentId, email: state.student.email, name: state.student.name,
+      problem: pr.id, image: dataUrl, source: source })
+      .then(function (j) {
+        if (j && j.ok) { done(j.count || 1); workMsg('Uploaded. You can add another page if your work runs over.', 'ok'); return; }
+        busy(false);
+        var why = j && j.error;
+        workMsg(why === 'too many photos' ? 'You have uploaded the most photos allowed for this problem. If one is wrong, tell your teacher.' :
+          why === 'too large' ? 'That photo is too large. Try again, or use your phone.' :
+          why === 'roster' ? 'The gradebook does not recognize your account. Tell your teacher.' :
+          'The upload did not go through (' + (why || 'unknown error') + '). Try again.', 'bad');
+      })
+      .catch(function () { busy(false); workMsg('The upload did not go through. Check your connection and try again.', 'bad'); });
+  }
+
+  /* --- camera, inside the page --- */
+  var camStream = null;
+  function cameraDialog() {
+    return '<dialog id="camd" class="camd" aria-labelledby="camt"><div class="d-in"><h2 id="camt">Take a photo of your work</h2>' +
+      '<div class="cam-stage"><video id="camv" playsinline muted></video><img id="camimg" alt="Your photo" hidden></div>' +
+      '<p class="hint" id="camhint">Hold your paper flat in good light so every line of your work fills the frame.</p>' +
+      '<div class="row"><button class="btn secondary small" type="button" id="camcancel">Cancel</button><button class="btn secondary small" type="button" id="camretake" hidden>Retake</button>' +
+      '<button class="btn small" type="button" id="camsnap">Capture</button><button class="btn small" type="button" id="camuse" hidden>Upload this photo</button></div></div></dialog>';
+  }
+  function stopCamera() { if (camStream) { camStream.getTracks().forEach(function (t) { t.stop(); }); camStream = null; } }
+  function openCamera(pr) {
+    var d = $('#camd'), v = $('#camv'), img = $('#camimg'), shot = null;
+    var mode = function (live) { v.hidden = !live; img.hidden = live; $('#camsnap').hidden = !live; $('#camretake').hidden = live; $('#camuse').hidden = live; };
+    mode(true); d.showModal();
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+      .then(function (stream) { camStream = stream; v.srcObject = stream; return v.play(); })
+      .catch(function () { stopCamera(); d.close(); workMsg('The camera is not available here. Use Choose a photo' + (Net.enabled ? ', or Use my phone.' : '.'), 'bad'); });
+    $('#camsnap').onclick = function () {
+      if (!v.videoWidth) return;
+      shot = encodeCanvas(drawScaled(v, v.videoWidth, v.videoHeight)); img.src = shot; mode(false);
+    };
+    $('#camretake').onclick = function () { shot = null; mode(true); };
+    $('#camuse').onclick = function () { stopCamera(); d.close(); if (shot) uploadWork(pr, shot, 'camera'); };
+    $('#camcancel').onclick = function () { stopCamera(); d.close(); };
+    d.onclose = stopCamera;
+  }
+
+  /* --- phone, through a QR code that opens a short-lived upload link --- */
+  var phonePoll = null;
+  function phoneDialog() {
+    return '<dialog id="phd" class="phd" aria-labelledby="pht"><div class="d-in"><h2 id="pht">Upload from your phone</h2>' +
+      '<div class="ph-body"><div class="qr" id="qr" aria-label="QR code for the upload link"></div><ol>' +
+      '<li>Point your phone\u2019s camera at this code and tap the link.</li>' +
+      '<li>Take a photo of your work. If asked, sign in with your school Google account.</li>' +
+      '<li>This page updates when the photo arrives. The link works for 30 minutes.</li></ol></div>' +
+      '<p class="hint ph-link" id="phlink"></p><p class="work-msg" id="phmsg" role="status" aria-live="polite"></p>' +
+      '<div class="row"><button class="btn small" type="button" id="phdone">Done</button></div></div></dialog>';
+  }
+  function openPhone(pr) {
+    var d = $('#phd'), msg = function (t, c) { var m = $('#phmsg'); m.className = 'work-msg' + (c ? ' ' + c : ''); m.textContent = t; };
+    $('#qr').innerHTML = '<span class="hint">Making a link\u2026</span>'; $('#phlink').textContent = ''; msg('');
+    d.showModal();
+    var start = ((state.work || {})[pr.id] || {}).count || 0, began = Date.now();
+    var stop = function () { if (phonePoll) { clearInterval(phonePoll); phonePoll = null; } };
+    $('#phdone').onclick = function () { stop(); d.close(); };
+    d.onclose = stop;
+    Net.post({ action: 'uploadToken', token: CFG.token || '', assignment: CFG.assignmentId, email: state.student.email, problem: pr.id })
+      .then(function (j) {
+        if (!j || !j.ok) throw new Error((j && j.error) || 'no link');
+        try { var q = window.qrcode(0, 'M'); q.addData(j.url); q.make(); $('#qr').innerHTML = q.createSvgTag({ cellSize: 5, margin: 2, scalable: true }); }
+        catch (e) { $('#qr').innerHTML = ''; }
+        $('#phlink').textContent = j.url;
+        msg('Waiting for your photo\u2026');
+        stop();
+        phonePoll = setInterval(function () {
+          if (Date.now() - began > 30 * 60000) { stop(); msg('This link has expired. Close this and choose Use my phone again.', 'bad'); return; }
+          Net.post({ action: 'workStatus', token: CFG.token || '', email: state.student.email }).then(function (k) {
+            if (!k || !k.ok) return;
+            var mine = (k.work || []).filter(function (w) { return w.problem === pr.id && (!w.assignment || w.assignment === CFG.assignmentId); })[0];
+            var n = mine ? mine.count : 0;
+            if (n > start) {
+              start = n; state.work[pr.id] = { count: n, last: mine.last };
+              persist(); paintWork(pr); renderRail(); paintSolutionButton(pr);
+              msg('Got it: ' + n + (n === 1 ? ' photo' : ' photos') + ' uploaded for this problem. Add another page from your phone, or choose Done.', 'ok');
+              workMsg('Uploaded from your phone.', 'ok');
+            }
+          }).catch(function () { /* keep waiting */ });
+        }, 4000);
+      })
+      .catch(function (e) { $('#qr').innerHTML = ''; msg('Could not make an upload link (' + e.message + '). Use Choose a photo instead.', 'bad'); });
+  }
+
   /* ---------- worked solution ---------- */
-  function solutionAllowed(pr) { return CFG.showSolution === 'always' || TEACHER || state.showKey || (CFG.showSolution !== 'never' && problemDone(pr)); }
+  function solutionAllowed(pr) {
+    if (TEACHER || state.showKey) return true;
+    if (CFG.showSolution === 'never' || workNeeded(pr)) return false;
+    return CFG.showSolution === 'always' || problemDone(pr);
+  }
   function paintSolutionButton(pr) {
     var b = $('#solbtn'); if (!b) return;
     var ok = solutionAllowed(pr);
     b.disabled = !ok; b.textContent = state.solutionOpen[pr.id] ? 'Hide worked solution' : 'Show worked solution';
-    b.title = ok ? '' : (CFG.showSolution === 'never' ? 'Solutions are turned off for this assignment.' : 'Finish every part, or use all your tries, to unlock the solution.');
+    b.title = ok ? '' : (CFG.showSolution === 'never' ? 'Solutions are turned off for this assignment.' :
+      !problemDone(pr) ? 'Finish every part, or use all your tries, to unlock the solution.' : 'Upload a photo of your work to unlock the solution.');
+    var note = $('#solnote');
+    if (note) note.textContent = ok || CFG.showSolution === 'never' ? '' : !problemDone(pr) ? 'The worked solution unlocks when every part is finished' + (WORK === 'required' ? ' and your work is uploaded.' : '.') : 'Upload a photo of your work to unlock the worked solution.';
   }
   function openSolution(pr) {
     if (state.solutionOpen[pr.id]) { state.solutionOpen[pr.id] = false; $('#solbox').innerHTML = ''; paintSolutionButton(pr); return; }
@@ -388,15 +614,26 @@
   /* ---------- go ---------- */
   function boot() {
     if (TEACHER) {
-      var as = (qs.get('as') || 'preview.student@example.org').toLowerCase();
-      return beginSession({ name: 'Teacher preview', email: as }, []);
+      var as = (param('as') || 'preview.student@example.org').toLowerCase();
+      return beginSession({ name: 'Teacher preview', email: as }, [], []);
+    }
+    if (VERIFIED) {
+      if (!BOOT.onRoster) return showNotOnRoster(BOOT.email);
+      app.innerHTML = '<p class="loading">Loading your problem set\u2026</p>';
+      return Net.post({ action: 'login' })
+        .then(function (j) {
+          if (j && j.ok) return beginSession({ name: j.name || BOOT.name, email: BOOT.email }, j.attempts || [], j.work || []);
+          if (j && j.error === 'roster') return showNotOnRoster(BOOT.email);
+          app.innerHTML = '<main class="signin"><div><p class="error" role="alert">The gradebook could not load your progress (' + h((j && j.error) || 'unknown error') + '). Reload the page; if it happens again, tell your teacher.</p></div></main>';
+        })
+        .catch(function () { beginSession({ name: BOOT.name || BOOT.email, email: BOOT.email }, [], []); });
     }
     var saved = loadJSON('pcem:student', null);
     if (saved && saved.email) {
-      if (!Reporter.enabled()) return beginSession(saved, []);
+      if (!Reporter.enabled()) return beginSession(saved, [], []);
       return Reporter.call({ action: 'login', email: saved.email, token: CFG.token || '' })
-        .then(function (j) { if (j && j.ok) beginSession({ name: j.name || saved.name, email: saved.email }, j.attempts || []); else { store.del('pcem:student'); showSignin(); } })
-        .catch(function () { beginSession(saved, []); });          // offline: carry on with what this device has
+        .then(function (j) { if (j && j.ok) beginSession({ name: j.name || saved.name, email: saved.email }, j.attempts || [], j.work || []); else { store.del('pcem:student'); showSignin(); } })
+        .catch(function () { beginSession(saved, [], []); });          // offline: carry on with what this device has
     }
     showSignin();
   }

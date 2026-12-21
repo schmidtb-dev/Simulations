@@ -1,19 +1,21 @@
 /**
- * Physics C E&M problem sets: Google Sheets backend.
+ * Physics C E&M problem sets: Google Sheets backend and host.
  *
  * What it does
- *   - Receives every attempt from the student web page and appends it to the "Attempts" tab.
- *   - Checks each student against the "Roster" tab, so only your class can write to the Sheet.
- *   - Lets a student sign in on a new device and get their progress back.
+ *   - Serves the problem set to students (Deploy > Web app). The page itself is loaded from GitHub,
+ *     so a change pushed to the repository shows up here without touching this file.
+ *   - Signs students in with their school Google account and checks them against the "Roster" tab.
+ *   - Records every attempt in "Attempts", and each photo of handwritten work in a Drive folder
+ *     you own, with a row in "Work". Students can upload from the page or from a phone via a QR code.
  *   - Builds live-formula report tabs:
- *       Students       one row per student: score, percent, tries, solutions viewed, late work, time, first and last activity
+ *       Students       one row per student: score, score counted with work, tries, time, flags
  *       Gradebook      one column per part: 1 = correct
  *       Tries          one column per part: how many graded tries (green = got it, red = tried but not yet right)
  *       Item analysis  one row per part: how many students got it, and how many tries it took
+ *   - Physics C tools > Review student work: each photo beside that student's own numbers and answers.
  *
- * Setup is in the README (about ten minutes). In short: paste this file into Extensions > Apps Script
- * of a new Google Sheet, run setup() once, add your roster, then Deploy > New deployment > Web app
- * (Execute as: Me, Who has access: Anyone), and paste the web app URL into js/config.js.
+ * Setup is in the README. In short: paste this file into Extensions > Apps Script of the gradebook
+ * Sheet, run setup(), fill in the Roster, then Deploy > New deployment > Web app (Execute as: Me).
  */
 
 var SHEET_ATTEMPTS = 'Attempts';
@@ -23,10 +25,17 @@ var SHEET_GRADEBOOK = 'Gradebook';
 var SHEET_ITEMS = 'Item analysis';
 var SHEET_TRIES = 'Tries';
 var SHEET_STUDENTS = 'Students';
+var SHEET_WORK = 'Work';
+
+// Where the student page and the review page are loaded from. Override with the script property SITE_BASE.
+var SITE_BASE_DEFAULT = 'https://raw.githubusercontent.com/schmidtb-dev/Simulations/main/physics-c-em/dist/';
+var MAX_PHOTOS_PER_PROBLEM = 6;
+var MAX_PHOTO_CHARS = 4500000;            // a data URL of about 3.3 MB; the page sends about 0.3 MB
 
 var ATTEMPT_HEADERS = ['Timestamp', 'Email', 'Name', 'Assignment', 'Problem', 'Part', 'Attempt', 'Entered', 'Parsed value',
-  'Expected', 'Correct', 'Result', 'Late', 'Seconds on problem', 'Params', 'Client'];
-var EVENT_HEADERS = ['Timestamp', 'Email', 'Name', 'Assignment', 'Problem', 'Event'];
+  'Expected', 'Correct', 'Result', 'Late', 'Seconds on problem', 'Params', 'Client', 'Flags'];
+var EVENT_HEADERS = ['Timestamp', 'Email', 'Name', 'Assignment', 'Problem', 'Event', 'Detail'];
+var WORK_HEADERS = ['Timestamp', 'Email', 'Name', 'Assignment', 'Problem', 'Photo', 'File ID', 'Size (KB)', 'Source', 'Review', 'Teacher note'];
 
 /* Problems and parts, used to lay out the Gradebook. Regenerate with:  node tools/make-manifest.js  */
 /* MANIFEST:BEGIN */
@@ -112,40 +121,59 @@ var MANIFEST = [
 /* ---------------------------------------------------------------- web app entry points */
 
 function doPost(e) {
-  var lock = LockService.getScriptLock();
-  var locked = false;
   try {
-    var data = JSON.parse(e.postData.contents);
-    if (!tokenOk_(data.token)) return json_({ ok: false, error: 'token' });
-    var email = String(data.email || '').trim().toLowerCase();
-    if (!onRoster_(email)) return json_({ ok: false, error: 'roster' });
-    lock.waitLock(20000);
-    locked = true;
-    if (data.action === 'attempt') return json_(recordAttempt_(data, email));
-    if (data.action === 'event') return json_(recordEvent_(data, email));
-    return json_({ ok: false, error: 'unknown action' });
+    return json_(handle_(JSON.parse(e.postData.contents), ''));
   } catch (err) {
     return json_({ ok: false, error: 'server: ' + err.message });
-  } finally {
-    if (locked) lock.releaseLock();
   }
 }
 
 function doGet(e) {
+  var p = (e && e.parameter) || {};
   try {
-    var p = (e && e.parameter) || {};
-    if (p.action === 'ping') return json_({ ok: true, roster: getRoster_().count });
-    if (!tokenOk_(p.token)) return json_({ ok: false, error: 'token' });
-    var email = String(p.email || '').trim().toLowerCase();
-    if (p.action === 'login') {
-      var roster = getRoster_();
-      if (!roster.byEmail[email]) return json_({ ok: false, error: 'roster' });
-      return json_({ ok: true, name: roster.byEmail[email], attempts: attemptsFor_(email) });
-    }
-    return json_({ ok: false, error: 'unknown action' });
+    if (p.action) return json_(handle_(p, ''));          // older pages: ?action=login&email=...
+    if (p.upload) return phonePage_(p.upload);
+    return sitePage_(p);
   } catch (err) {
-    return json_({ ok: false, error: 'server: ' + err.message });
+    if (p.action) return json_({ ok: false, error: 'server: ' + err.message });
+    return HtmlService.createHtmlOutput('<p style="font:16px sans-serif;padding:24px">The problem set could not load (' + escHtml_(err.message) + '). Tell your teacher.</p>');
   }
+}
+
+/** Called by the page with google.script.run when the page is served from here. */
+function api(req) {
+  try { return handle_(req || {}, activeEmail_()); }
+  catch (err) { return { ok: false, error: 'server: ' + err.message }; }
+}
+
+/** Every request goes through here. `verified` is the Google account the request came from, or ''. */
+function handle_(data, verified) {
+  var action = data.action;
+  if (action === 'ping') return { ok: true, roster: getRoster_().count };
+  if (!verified && !tokenOk_(data.token)) return { ok: false, error: 'token' };
+  var email = verified || String(data.email || '').trim().toLowerCase();
+  if (!onRoster_(email)) return { ok: false, error: 'roster', email: verified || undefined };
+  if (action === 'login') return { ok: true, name: getRoster_().byEmail[email], email: email, attempts: attemptsFor_(email), work: workFor_(email) };
+  if (action === 'workStatus') return { ok: true, work: workFor_(email) };
+  if (action === 'uploadToken') return uploadToken_(email, data);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (action === 'attempt') return recordAttempt_(data, email);
+    if (action === 'event') return recordEvent_(data, email);
+    if (action === 'work') return recordWork_(data, email, data.source || 'page');
+    return { ok: false, error: 'unknown action' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function activeEmail_() { try { return String(Session.getActiveUser().getEmail() || '').trim().toLowerCase(); } catch (e) { return ''; } }
+function ownerEmail_() { try { return String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase(); } catch (e) { return ''; } }
+/** Teacher-only functions check this: google.script.run can call any public function from a student's page. */
+function teacherOnly_() {
+  var me = activeEmail_(), owner = ownerEmail_();
+  if (!me || me !== owner) throw new Error('Only the teacher can do that.');
 }
 
 /* ---------------------------------------------------------------- recording */
@@ -168,14 +196,16 @@ function recordAttempt_(d, email) {
   sh.appendRow([
     new Date(), email, roster.byEmail[email] || d.name || '', d.assignment || '', d.problem || '', d.part || '', Number(d.attempt) || 0,
     String(d.raw === undefined ? '' : d.raw), valOrBlank_(d.value), valOrBlank_(d.expected),
-    d.correct === true, d.status || '', d.late === true, Number(d.seconds) || 0, String(d.params || ''), d.v || ''
+    d.correct === true, d.status || '', d.late === true, Number(d.seconds) || 0, String(d.params || ''), d.v || '',
+    String(d.flags || '').replace(/[^a-z,]/g, '').slice(0, 60)
   ]);
   return { ok: true };
 }
 
 function recordEvent_(d, email) {
   var roster = getRoster_();
-  sheet_(SHEET_EVENTS).appendRow([new Date(), email, roster.byEmail[email] || d.name || '', d.assignment || '', d.problem || '', d.type || '']);
+  sheet_(SHEET_EVENTS).appendRow([new Date(), email, roster.byEmail[email] || d.name || '', d.assignment || '', d.problem || '',
+    String(d.type || '').slice(0, 40), String(d.detail || '').slice(0, 80)]);
   return { ok: true };
 }
 
@@ -189,6 +219,231 @@ function attemptsFor_(email) {
     out.push({ assignment: r[3], problem: r[4], part: r[5], attempt: Number(r[6]), raw: String(r[7]), correct: r[10] === true });
   }
   return out;
+}
+
+/* ---------------------------------------------------------------- photos of work */
+
+function knownProblem_(id) { return MANIFEST.some(function (p) { return p.id === id; }); }
+
+/** Saves one photo to Drive and logs it in the Work tab. d.image is a data URL from the page. */
+function recordWork_(d, email, source) {
+  var problem = String(d.problem || ''), assignment = String(d.assignment || '');
+  if (!knownProblem_(problem)) return { ok: false, error: 'unknown problem' };
+  var m = /^data:(image\/(jpeg|png|webp));base64,([A-Za-z0-9+\/=]+)$/.exec(String(d.image || ''));
+  if (!m) return { ok: false, error: 'not an image' };
+  if (d.image.length > MAX_PHOTO_CHARS) return { ok: false, error: 'too large' };
+  var have = workFor_(email).filter(function (w) { return w.problem === problem && w.assignment === assignment; });
+  if (have.length && have[0].count >= MAX_PHOTOS_PER_PROBLEM) return { ok: false, error: 'too many photos' };
+  var name = getRoster_().byEmail[email] || email;
+  var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH.mm.ss');
+  var ext = m[2] === 'jpeg' ? 'jpg' : m[2];
+  var bytes = Utilities.base64Decode(m[3]);
+  var file = workFolder_(assignment).createFile(Utilities.newBlob(bytes, m[1], problem + ' - ' + name + ' - ' + stamp + '.' + ext));
+  file.setDescription(email + ' | ' + assignment + ' | ' + problem);
+  var src = String(source || 'page').replace(/[^a-z]/g, '').slice(0, 12);
+  sheet_(SHEET_WORK).appendRow([new Date(), email, name, assignment, problem,
+    '=HYPERLINK("' + file.getUrl() + '","Open photo")', file.getId(), Math.round(bytes.length / 1024), src, '', '']);
+  var mine = workFor_(email).filter(function (w) { return w.problem === problem && w.assignment === assignment; })[0];
+  return { ok: true, count: mine ? mine.count : 1 };
+}
+
+/** One folder per assignment inside "Physics C E&M student work" in your Drive. Private to you. */
+function workFolder_(assignment) {
+  var props = PropertiesService.getScriptProperties(), root = null, id = props.getProperty('WORK_FOLDER_ID');
+  if (id) { try { root = DriveApp.getFolderById(id); } catch (e) { root = null; } }
+  if (!root) { root = DriveApp.createFolder('Physics C E&M student work'); props.setProperty('WORK_FOLDER_ID', root.getId()); }
+  var name = assignment || 'unassigned', it = root.getFoldersByName(name);
+  return it.hasNext() ? it.next() : root.createFolder(name);
+}
+
+/** [{assignment, problem, count, last}] for one student. */
+function workFor_(email) {
+  var sh = sheet_(SHEET_WORK, true), last = sh.getLastRow(), by = {}, out = [];
+  if (last < 2) return out;
+  var rows = sh.getRange(2, 1, last - 1, 5).getValues();
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i][1]).toLowerCase() !== email) continue;
+    var k = rows[i][3] + '|' + rows[i][4];
+    if (!by[k]) { by[k] = { assignment: String(rows[i][3]), problem: String(rows[i][4]), count: 0, last: '' }; out.push(by[k]); }
+    by[k].count++;
+    var t = rows[i][0] instanceof Object && rows[i][0].toISOString ? rows[i][0].toISOString() : String(rows[i][0]);
+    if (t > by[k].last) by[k].last = t;
+  }
+  return out;
+}
+
+/** A short-lived link for uploading from a phone: the QR code on the page. */
+function uploadToken_(email, d) {
+  if (!knownProblem_(String(d.problem || ''))) return { ok: false, error: 'unknown problem' };
+  var token = Utilities.getUuid().replace(/-/g, '');
+  CacheService.getScriptCache().put('up:' + token, JSON.stringify({ email: email, assignment: String(d.assignment || ''), problem: String(d.problem) }), 1800);
+  return { ok: true, token: token, url: ScriptApp.getService().getUrl() + '?upload=' + token };
+}
+
+/** Called by the phone page. The token says whose work it is. */
+function uploadByToken(token, image) {
+  try {
+    var hit = CacheService.getScriptCache().get('up:' + String(token || '').replace(/[^a-f0-9]/g, ''));
+    if (!hit) return { ok: false, error: 'expired' };
+    var info = JSON.parse(hit);
+    if (!onRoster_(info.email)) return { ok: false, error: 'roster' };
+    var lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try { return recordWork_({ assignment: info.assignment, problem: info.problem, image: image }, info.email, 'phone'); }
+    finally { lock.releaseLock(); }
+  } catch (err) {
+    return { ok: false, error: 'server: ' + err.message };
+  }
+}
+
+function phonePage_(token) {
+  var hit = CacheService.getScriptCache().get('up:' + String(token).replace(/[^a-f0-9]/g, ''));
+  var info = hit ? JSON.parse(hit) : null, title = '';
+  if (info) MANIFEST.forEach(function (p) { if (p.id === info.problem) title = p.title; });
+  var html = PHONE_PAGE_
+    .replace('%%STATE%%', info ? 'ready' : 'expired')
+    .replace('%%TITLE%%', escHtml_(title))
+    .replace('%%NAME%%', escHtml_(info ? (getRoster_().byEmail[info.email] || '') : ''))
+    .replace('%%TOKEN%%', info ? String(token).replace(/[^a-f0-9]/g, '') : '');
+  return HtmlService.createHtmlOutput(html).setTitle('Upload your work').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+var PHONE_PAGE_ = [
+  '<!doctype html><html><head><meta charset="utf-8"><style>',
+  ':root{--ink:#1c2541;--paper:#fbfaf7;--rule:#d8d4ca;--ok:#1f7a4d;--bad:#b3261e;color-scheme:light dark}',
+  '@media (prefers-color-scheme:dark){:root{--ink:#e6e8ef;--paper:#15171d;--rule:#3a3e4a;--ok:#5fc48f;--bad:#ff8a80}}',
+  'body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.45 system-ui,sans-serif}',
+  'main{max-width:460px;margin:0 auto;padding:24px 16px}h1{font-size:22px;margin:0 0 4px}p{margin:8px 0}',
+  '.btn{display:block;width:100%;box-sizing:border-box;margin:14px 0 0;padding:15px;border-radius:10px;border:1.5px solid var(--ink);background:var(--ink);color:var(--paper);font:600 18px system-ui,sans-serif;text-align:center}',
+  '.btn.secondary{background:transparent;color:var(--ink)}.msg{min-height:1.5em;font-weight:600}.ok{color:var(--ok)}.bad{color:var(--bad)}',
+  'img{display:block;max-width:100%;margin:14px 0 0;border:1px solid var(--rule);border-radius:8px}input{display:none}',
+  '</style></head><body><main id="m"></main><script>',
+  'var STATE="%%STATE%%",TOKEN="%%TOKEN%%",TITLE="%%TITLE%%",NAME="%%NAME%%";',
+  'var m=document.getElementById("m");',
+  'if(STATE!=="ready"){m.innerHTML="<h1>This link has expired</h1><p>Upload links last 30 minutes. On your Chromebook, choose <b>Use my phone</b> again to get a new QR code.</p>";}',
+  'else{m.innerHTML="<h1>Upload your work</h1><p>"+TITLE+(NAME?"<br><span style=\\"opacity:.7\\">for "+NAME+"</span>":"")+"</p>"+',
+  '"<p>Lay your paper flat in good light, with every line of your work and your numbers in the frame.</p>"+',
+  '"<label class=\\"btn\\" for=\\"f\\">Take a photo</label><input id=\\"f\\" type=\\"file\\" accept=\\"image/*\\" capture=\\"environment\\">"+',
+  '"<label class=\\"btn secondary\\" for=\\"g\\">Choose from photos</label><input id=\\"g\\" type=\\"file\\" accept=\\"image/*\\">"+',
+  '"<p class=\\"msg\\" id=\\"s\\" role=\\"status\\"></p><img id=\\"pv\\" alt=\\"\\" hidden>";',
+  'document.getElementById("f").onchange=pick;document.getElementById("g").onchange=pick;}',
+  'function say(t,c){var s=document.getElementById("s");s.textContent=t;s.className="msg "+(c||"");}',
+  'function pick(e){var f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;say("Getting the photo ready\\u2026");',
+  'var img=new Image(),url=URL.createObjectURL(f);img.onload=function(){var k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement("canvas");',
+  'c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);',
+  'var q=0.72,d=c.toDataURL("image/jpeg",q);while(d.length>1200000&&q>0.4){q-=0.1;d=c.toDataURL("image/jpeg",q);}URL.revokeObjectURL(url);',
+  'var pv=document.getElementById("pv");pv.src=d;pv.hidden=false;say("Uploading\\u2026");',
+  'google.script.run.withSuccessHandler(function(r){if(r&&r.ok)say("Uploaded. Photo "+r.count+" for this problem is saved. Add another page, or go back to your Chromebook.","ok");',
+  'else say(r&&r.error==="expired"?"This link expired. Make a new QR code on your Chromebook.":"That did not upload ("+((r&&r.error)||"unknown")+"). Try again.","bad");})',
+  '.withFailureHandler(function(){say("That did not upload. Check your connection and try again.","bad");}).uploadByToken(TOKEN,d);};',
+  'img.onerror=function(){say("That file could not be read as a photo.","bad");};img.src=url;}',
+  '</script></body></html>'
+].join('\n');
+
+/* ---------------------------------------------------------------- serving the pages */
+
+/** The student page, loaded from GitHub, with who is signed in added at the top. */
+function sitePage_(p) {
+  var email = activeEmail_(), roster = getRoster_();
+  var boot = {
+    mode: 'gas', email: email, name: roster.byEmail[email] || '', onRoster: !!roster.byEmail[email],
+    teacher: !!email && email === ownerEmail_(), params: { teacher: p.teacher || '', as: p.as || '' },
+    url: ScriptApp.getService().getUrl()
+  };
+  var html = siteFile_('app.html').replace('<!--BOOT-->', '<script>window.__BOOT__=' + JSON.stringify(boot).replace(/</g, '\\u003c') + ';</script>');
+  return HtmlService.createHtmlOutput(html).setTitle('Physics C problem set')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
+}
+
+/** Fetches a page from GitHub and keeps it for 10 minutes (Physics C tools > Refresh site clears it). */
+function siteFile_(name) {
+  var cache = CacheService.getScriptCache(), key = 'site:' + name, n = cache.get(key + ':n');
+  if (n) {
+    var parts = [];
+    for (var i = 0; i < Number(n); i++) { var c = cache.get(key + ':' + i); if (c === null) { parts = null; break; } parts.push(c); }
+    if (parts) return parts.join('');
+  }
+  var base = PropertiesService.getScriptProperties().getProperty('SITE_BASE') || SITE_BASE_DEFAULT;
+  var res = UrlFetchApp.fetch(base + name, { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('could not load ' + name + ' from GitHub (HTTP ' + res.getResponseCode() + ')');
+  var text = res.getContentText('UTF-8'), size = 40000, count = Math.ceil(text.length / size);
+  try {
+    for (var j = 0; j < count; j++) cache.put(key + ':' + j, text.slice(j * size, (j + 1) * size), 600);
+    cache.put(key + ':n', String(count), 600);
+  } catch (e) { /* caching is optional */ }
+  return text;
+}
+
+/* ---------------------------------------------------------------- teacher tools in the Sheet */
+
+/** Physics C tools > Review student work */
+function reviewWork() {
+  teacherOnly_();
+  var html = HtmlService.createHtmlOutput(siteFile_('review.html')).setWidth(1280).setHeight(820);
+  SpreadsheetApp.getUi().showModalDialog(html, 'Review student work');
+}
+
+/** Everything the review page needs, in one call. */
+function reviewData() {
+  teacherOnly_();
+  var at = sheet_(SHEET_ATTEMPTS), ev = sheet_(SHEET_EVENTS), wk = sheet_(SHEET_WORK, true);
+  var attempts = [], events = [], work = [];
+  if (at.getLastRow() > 1) at.getRange(2, 1, at.getLastRow() - 1, 17).getValues().forEach(function (r) {
+    attempts.push([String(r[1]).toLowerCase(), r[3], r[4], r[5], Number(r[6]), String(r[7]), r[10] === true, Number(r[13]) || 0, String(r[16] || ''), r[12] === true]);
+  });
+  if (ev.getLastRow() > 1) ev.getRange(2, 1, ev.getLastRow() - 1, 7).getValues().forEach(function (r) {
+    events.push([String(r[1]).toLowerCase(), r[3], r[4], String(r[5]), String(r[6] || '')]);
+  });
+  if (wk.getLastRow() > 1) wk.getRange(2, 1, wk.getLastRow() - 1, 11).getValues().forEach(function (r, i) {
+    work.push({ row: i + 2, time: r[0] && r[0].toISOString ? r[0].toISOString() : String(r[0]), email: String(r[1]).toLowerCase(), assignment: r[3], problem: r[4],
+      fileId: String(r[6]), kb: Number(r[7]) || 0, source: String(r[8]), review: String(r[9] || ''), note: String(r[10] || '') });
+  });
+  return { roster: rosterList_(), attempts: attempts, events: events, work: work };
+}
+
+/** The photo itself, as a data URL, for the review page. */
+function reviewPhoto(fileId) {
+  teacherOnly_();
+  var id = String(fileId || ''), wk = sheet_(SHEET_WORK, true), ok = false;
+  if (wk.getLastRow() > 1) ok = wk.getRange(2, 7, wk.getLastRow() - 1, 1).getValues().some(function (r) { return String(r[0]) === id; });
+  if (!ok) throw new Error('That photo is not in the Work tab.');
+  var blob = DriveApp.getFileById(id).getBlob();
+  return 'data:' + blob.getContentType() + ';base64,' + Utilities.base64Encode(blob.getBytes());
+}
+
+/** Saves "Looks good" / "Follow up" and a note on a Work row. */
+function reviewMark(row, status, note) {
+  teacherOnly_();
+  var wk = sheet_(SHEET_WORK), r = Number(row);
+  if (!(r >= 2 && r <= wk.getLastRow())) throw new Error('No such row.');
+  var s = { ok: 'Looks good', follow: 'Follow up', '': '' }[status];
+  if (s === undefined) throw new Error('Unknown status.');
+  wk.getRange(r, 10, 1, 2).setValues([[s, String(note || '').slice(0, 500)]]);
+  return { ok: true };
+}
+
+/** Physics C tools > Get the student link */
+function showStudentLink() {
+  teacherOnly_();
+  var url = '';
+  try { url = ScriptApp.getService().getUrl() || ''; } catch (e) { url = ''; }
+  var body = url
+    ? '<p style="font:15px sans-serif">Give students this link (it also works for you, with your answer-key preview at the end):</p><p style="font:15px monospace;word-break:break-all"><a href="' + escHtml_(url) + '" target="_blank">' + escHtml_(url) + '</a></p><p style="font:15px sans-serif">Teacher preview of a student: add <code>?teacher=1&amp;as=their.email@school</code> to the end.</p>'
+    : '<p style="font:15px sans-serif">Not deployed yet. In Apps Script choose Deploy &gt; New deployment &gt; Web app, then run this again.</p>';
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(body).setWidth(560).setHeight(240), 'Student link');
+}
+
+/** Physics C tools > Refresh site from GitHub */
+function refreshSite() {
+  teacherOnly_();
+  var cache = CacheService.getScriptCache();
+  ['app.html', 'review.html'].forEach(function (n) {
+    var c = Number(cache.get('site:' + n + ':n') || 0);
+    cache.remove('site:' + n + ':n');
+    for (var i = 0; i < c; i++) cache.remove('site:' + n + ':' + i);
+  });
+  SpreadsheetApp.getActive().toast('The next page load will fetch the latest version from GitHub.', 'Physics C tools', 6);
 }
 
 /* ---------------------------------------------------------------- roster */
@@ -216,14 +471,23 @@ function onRoster_(email) { return !!email && getRoster_().byEmail.hasOwnPropert
 
 /** Run this once. Safe to run again: it never deletes your data. */
 function setup() {
+  teacherOnly_();
   var att = sheet_(SHEET_ATTEMPTS, true);
   if (att.getLastRow() === 0) att.appendRow(ATTEMPT_HEADERS);
+  else att.getRange(1, 1, 1, ATTEMPT_HEADERS.length).setValues([ATTEMPT_HEADERS]);   // adds columns new in this version
   att.setFrozenRows(1);
   att.getRange('H:H').setNumberFormat('@');            // keep "1/2" or "3e-6" as typed text, never a date or number
   att.getRange('A:A').setNumberFormat('yyyy-mm-dd hh:mm:ss');
   att.getRange(1, 1, 1, ATTEMPT_HEADERS.length).setFontWeight('bold');
   var ev = sheet_(SHEET_EVENTS, true);
   if (ev.getLastRow() === 0) ev.appendRow(EVENT_HEADERS);
+  else ev.getRange(1, 1, 1, EVENT_HEADERS.length).setValues([EVENT_HEADERS]);
+  var wk = sheet_(SHEET_WORK, true);
+  if (wk.getLastRow() === 0) wk.appendRow(WORK_HEADERS);
+  wk.setFrozenRows(1);
+  wk.getRange(1, 1, 1, WORK_HEADERS.length).setFontWeight('bold');
+  wk.getRange('A:A').setNumberFormat('yyyy-mm-dd hh:mm');
+  workFolder_('');                                       // makes the Drive folder now, so the permission prompt comes at setup
   ev.setFrozenRows(1);
   ev.getRange(1, 1, 1, EVENT_HEADERS.length).setFontWeight('bold');
   var ro = sheet_(SHEET_ROSTER, true);
@@ -231,23 +495,25 @@ function setup() {
   ro.setFrozenRows(1);
   ro.getRange(1, 1, 1, 2).setFontWeight('bold');
   ro.setColumnWidth(1, 200); ro.setColumnWidth(2, 280);
-  buildReports();
+  buildReports_();
   try {                                                  // a new Sheet starts with an empty "Sheet1"; remove it if nothing was put there
     var blank = SpreadsheetApp.getActive().getSheetByName('Sheet1');
     if (blank && blank.getLastRow() === 0 && blank.getLastColumn() === 0) SpreadsheetApp.getActive().deleteSheet(blank);
   } catch (e) { /* cosmetic */ }
+  try { UrlFetchApp.fetch(SITE_BASE_DEFAULT + 'app.html', { muteHttpExceptions: true }); } catch (e) { /* asks for permission now, not on a student's first visit */ }
   SpreadsheetApp.getActive().toast('Setup done. Add your students to the Roster tab, then deploy as a web app.', 'Physics C tools', 8);
 }
 
 /** Rebuilds every report tab. Runs by itself when you edit the Roster tab. */
-function buildReports() {
-  buildGradebook();
-  buildTries();
-  buildStudents();
-  buildItemAnalysis();
+function buildReports() { teacherOnly_(); buildReports_(); }
+function buildReports_() {
+  buildGradebook_();
+  buildTries_();
+  buildStudents_();
+  buildItemAnalysis_();
   try {                                                  // put the reports in a sensible order
     var ss = SpreadsheetApp.getActive();
-    [SHEET_STUDENTS, SHEET_GRADEBOOK, SHEET_TRIES, SHEET_ITEMS, SHEET_ATTEMPTS, SHEET_EVENTS, SHEET_ROSTER].forEach(function (n, i) {
+    [SHEET_STUDENTS, SHEET_GRADEBOOK, SHEET_TRIES, SHEET_ITEMS, SHEET_WORK, SHEET_ATTEMPTS, SHEET_EVENTS, SHEET_ROSTER].forEach(function (n, i) {
       var sh = ss.getSheetByName(n); if (sh) { ss.setActiveSheet(sh); ss.moveActiveSheet(i + 1); }
     });
     ss.setActiveSheet(ss.getSheetByName(SHEET_STUDENTS));
@@ -259,12 +525,12 @@ function onEdit(e) {
   try {
     if (!e || !e.range || e.range.getSheet().getName() !== SHEET_ROSTER) return;
     try { CacheService.getScriptCache().remove('roster'); } catch (err) { /* cache is optional */ }
-    buildReports();
+    buildReports_();
   } catch (err) { /* never block an edit */ }
 }
 
 /** Rebuilds the Gradebook from the Roster. Run again after you change the roster or add problems. */
-function buildGradebook() {
+function buildGradebook_() {
   var gb = sheet_(SHEET_GRADEBOOK, true);
   gb.clear();
   var cols = partColumns_();
@@ -322,7 +588,7 @@ function buildGradebook() {
 }
 
 /** Same shape as the Gradebook, but each cell counts graded tries on that part. */
-function buildTries() {
+function buildTries_() {
   var tr = sheet_(SHEET_TRIES, true);
   tr.clear();
   var cols = partColumns_(), roster = rosterList_(), firstPart = 6, lastCol = firstPart + cols.length - 1, A = SHEET_ATTEMPTS;
@@ -364,12 +630,13 @@ function buildTries() {
 }
 
 /** One row per student: the at-a-glance report. */
-function buildStudents() {
+function buildStudents_() {
   var st = sheet_(SHEET_STUDENTS, true);
   st.clear();
   var cols = partColumns_(), roster = rosterList_(), A = SHEET_ATTEMPTS, n = roster.length;
   var head = ['Name', 'Email', 'Score (parts correct)', 'Out of', 'Percent', 'Parts attempted', 'Total tries', 'Tries per correct part',
-    'Solutions viewed', 'Late attempts', 'Minutes on task (approx.)', 'First activity', 'Last activity'];
+    'Solutions viewed', 'Late attempts', 'Minutes on task (approx.)', 'First activity', 'Last activity',
+    'Problems with work uploaded', 'Score counted (problems with work)', 'Percent counted', 'Pastes into answer boxes', 'Flagged tries', 'Work marked follow up'];
   st.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
   if (n) {
     var names = [], formulas = [];
@@ -377,6 +644,13 @@ function buildStudents() {
       var r = i + 2, g = i + 3, me = A + '!$B:$B,$B' + r, any = 'COUNTIF(' + A + '!$B:$B,$B' + r + ')=0';
       // time: the longest a problem was open before a try, summed over problems
       var mins = MANIFEST.map(function (pr) { return 'MAXIFS(' + A + '!$N:$N,' + me + ',' + A + '!$E:$E,"' + pr.id + '")'; }).join('+');
+      var W = SHEET_WORK, gb = SHEET_GRADEBOOK, col = 6, hasWork = [], counted = [];
+      MANIFEST.forEach(function (pr) {
+        var w = 'COUNTIFS(' + W + '!$B:$B,$B' + r + ',' + W + '!$E:$E,"' + pr.id + '")>0';
+        hasWork.push('(' + w + ')');
+        counted.push('IF(' + w + ',SUM(' + gb + '!' + a1_(g, col) + ':' + a1_(g, col + pr.parts.length - 1) + '),0)');
+        col += pr.parts.length;
+      });
       names.push([roster[i].name, roster[i].email]);
       formulas.push([
         '=' + SHEET_GRADEBOOK + '!C' + g, cols.length, '=IF(D' + r + '=0,"",C' + r + '/D' + r + ')',
@@ -385,18 +659,25 @@ function buildStudents() {
         '=COUNTIFS(' + me + ',' + A + '!$M:$M,TRUE)',
         '=IF(' + any + ',"",ROUND((' + (mins || '0') + ')/60,0))',
         '=IF(' + any + ',"",MINIFS(' + A + '!$A:$A,' + me + '))',
-        '=IF(' + any + ',"",MAXIFS(' + A + '!$A:$A,' + me + '))'
+        '=IF(' + any + ',"",MAXIFS(' + A + '!$A:$A,' + me + '))',
+        '=' + (hasWork.join('+') || '0'),
+        '=' + (counted.join('+') || '0'),
+        '=IF(D' + r + '=0,"",O' + r + '/D' + r + ')',
+        '=COUNTIFS(' + SHEET_EVENTS + '!$B:$B,$B' + r + ',' + SHEET_EVENTS + '!$F:$F,"paste")',
+        '=COUNTIFS(' + me + ',' + A + '!$Q:$Q,"?*")',
+        '=COUNTIFS(' + W + '!$B:$B,$B' + r + ',' + W + '!$J:$J,"Follow up")'
       ]);
     }
     st.getRange(2, 1, n, 2).setValues(names);
-    st.getRange(2, 3, n, 11).setFormulas(formulas);
+    st.getRange(2, 3, n, 17).setFormulas(formulas);
+    st.getRange(2, 16, n, 1).setNumberFormat('0%');
     st.getRange(2, 5, n, 1).setNumberFormat('0%');
     st.getRange(2, 8, n, 1).setNumberFormat('0.0');
     st.getRange(2, 12, n, 2).setNumberFormat('yyyy-mm-dd hh:mm');
     var sr = n + 3;
     st.getRange(sr, 1).setValue('Class average');
-    [3, 5, 6, 7, 8, 9, 10, 11].forEach(function (c) {
-      st.getRange(sr, c).setFormula('=IFERROR(AVERAGE(' + a1_(2, c) + ':' + a1_(n + 1, c) + '),"")').setNumberFormat(c === 5 ? '0%' : '0.0');
+    [3, 5, 6, 7, 8, 9, 10, 11, 14, 15, 16, 17, 18].forEach(function (c) {
+      st.getRange(sr, c).setFormula('=IFERROR(AVERAGE(' + a1_(2, c) + ':' + a1_(n + 1, c) + '),"")').setNumberFormat(c === 5 || c === 16 ? '0%' : '0.0');
     });
     st.getRange(sr, 1, 1, head.length).setFontWeight('bold');
     st.setConditionalFormatRules([
@@ -408,7 +689,7 @@ function buildStudents() {
 }
 
 /** One row per problem part: who attempted it, who got it, how many tries it took. */
-function buildItemAnalysis() {
+function buildItemAnalysis_() {
   var it = sheet_(SHEET_ITEMS, true);
   it.clear();
   var cols = partColumns_();
@@ -441,7 +722,11 @@ function buildItemAnalysis() {
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Physics C tools')
     .addItem('Set up tabs', 'setup')
+    .addItem('Review student work', 'reviewWork')
+    .addItem('Get the student link', 'showStudentLink')
+    .addSeparator()
     .addItem('Rebuild all reports', 'buildReports')
+    .addItem('Refresh site from GitHub', 'refreshSite')
     .addToUi();
 }
 
@@ -479,3 +764,4 @@ function valOrBlank_(v) { return typeof v === 'string' ? v.slice(0, 300) : numOr
 function json_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
 function colLetter_(n) { var s = ''; while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
 function a1_(row, col, absRow) { return colLetter_(col) + (absRow ? '$' : '') + row; }
+function escHtml_(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
