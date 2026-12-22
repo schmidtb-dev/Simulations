@@ -1,4 +1,4 @@
-/* problems.js — Unit 8: Electric Charges, Fields, and Gauss's Law; Unit 9: Electric Potential Energy, Electric Potential, and Conservation of Energy; Unit 10: Conductors and Capacitors; Unit 11: Electric Circuits; Unit 12: Magnetic Fields and Electromagnetism
+/* problems.js — Unit 8: Electric Charges, Fields, and Gauss's Law; Unit 9: Electric Potential Energy, Electric Potential, and Conservation of Energy; Unit 10: Conductors and Capacitors; Unit 11: Electric Circuits; Unit 12: Magnetic Fields and Electromagnetism; Unit 13: Electromagnetic Induction
  *
  * Each problem:
  *   generate(rng)  -> small object of the random choices (this is what gets logged to the Sheet)
@@ -3115,6 +3115,614 @@ The components perpendicular to the ${axis}-axis cancel in pairs; only \(dE\cos\
 <p><b>(d)</b> \(\Phi=${tex(c.Phi * 1e6)}\ \mu\text{Wb}\). The middle-radius estimate would give \(${tex(c.PhiMean * 1e6)}\ \mu\text{Wb}\).</p>
 <p><b>(e)</b> A loop in the hole encloses no current, and in an ideal toroid \(B\) circles the axis, so <b>\(B=0\)</b> there (and outside the toroid too).</p>`;
     }
+  });
+
+  /* #####################################################################
+   * UNIT 13: Electromagnetic induction
+   * ##################################################################### */
+
+  /* =====================================================================
+   * 13.1 A loop pulled away from a long wire   (flux by integration; motional emf; force)
+   * ===================================================================== */
+  problems.push({
+    id: 'u13-loop-wire',
+    title: 'A loop pulled away from a long wire',
+    topic: 'Magnetic flux of a non-uniform field; Faraday’s law; induced currents and forces',
+    difficulty: 4,
+    minutes: 15,
+
+    generate: function (rng) {
+      return { I: rng.step(20, 100, 5), sI: rng.sign(), a: rng.step(5, 20, 1), b: rng.step(4, 15, 1), d: rng.step(1, 8, 0.5), v: rng.step(1, 10, 0.5), Rm: rng.step(2, 20, 1) };
+    },
+
+    calc: function (p) {
+      var a = p.a / 100, b = p.b / 100, d = p.d / 100, k = MU0 * p.I / (2 * PI), R = p.Rm / 1000;
+      var Phi = k * a * Math.log((d + b) / d), emf = k * a * p.v * (1 / d - 1 / (d + b)), i = emf / R;
+      return { a: a, b: b, d: d, k: k, R: R, Phi: Phi, emf: emf, i: i, F: i * a * k * (1 / d - 1 / (d + b)), Bnear: k / d, Bfar: k / (d + b),
+               dir: p.sI > 0 ? 'cw' : 'ccw', Bdir: p.sI > 0 ? 'into' : 'out of' };
+    },
+
+    statement: function (p) {
+      return R`<p>A long straight wire carries a steady current \(I=${g(p.I)}\ \text{A}\) to the ${p.sI > 0 ? 'right' : 'left'}. A rectangular loop lies in the same plane, below the wire. Its sides of length \(a=${g(p.a)}\ \text{cm}\) are parallel to the wire and its other sides have length \(b=${g(p.b)}\ \text{cm}\). The loop has resistance \(R=${g(p.Rm)}\ \text{m}\Omega\).</p>
+<p>The loop is pulled straight away from the wire at a constant speed \(v=${g(p.v)}\ \text{m/s}\). At the instant shown, its near side is \(d=${g(p.d)}\ \text{cm}\) from the wire. Ignore the loop’s self-inductance.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a', type: 'expr', vars: ['mu0', 'I', 'a', 'b', 'd'],
+        prompt: function () { return R`Find the magnetic flux through the loop when its near side is a distance \(d\) from the wire, in terms of \(\mu_0\), \(I\), \(a\), \(b\) and \(d\).`; },
+        answer: function () { return 'mu0*I*a*ln((d+b)/d)/(2*pi)'; },
+        traps: function () { return [
+          { expr: 'mu0*I*a*b/(2*pi*d)', msg: 'That uses the field at the near side over the whole loop. The field falls off as 1/r across the loop, so integrate: dA = a dr.' },
+          { expr: 'mu0*I*a*b/(2*pi*(d+b/2))', msg: 'The field at the middle of the loop times the area is only an estimate. Integrate B(r) a dr from d to d + b.' },
+          { expr: 'mu0*I*b*ln((d+a)/d)/(2*pi)', msg: 'The strips of equal field run parallel to the wire, so each strip has length a and width dr, and r runs from d to d + b.' },
+          { expr: 'mu0*I*a*ln((d+b)/d)/(2*pi*d)', msg: 'After integrating, ∫dr/r = ln((d + b)/d); no extra 1/d remains.' }
+        ]; } },
+      { id: 'b', label: 'b',
+        prompt: function () { return R`Use your numbers to find the flux through the loop at the instant shown.`; },
+        unit: R`\mu\text{Wb}`, scale: 1e-6,
+        answer: function (p) { return this.__p.calc(p).Phi; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.Bnear * c.a * c.b, msg: 'The field is not uniform over the loop. Integrate B(r) a dr from d to d + b.' },
+          { value: c.k / (c.d + c.b / 2) * c.a * c.b, msg: 'The field at the middle of the loop times the area is only an estimate here. Integrate.' }
+        ]; } },
+      { id: 'c', label: 'c',
+        prompt: function () { return R`What is the emf induced in the loop at this instant?`; },
+        unit: R`\mu\text{V}`, scale: 1e-6,
+        answer: function (p) { return this.__p.calc(p).emf; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.Bnear * c.a * p.v, msg: 'That is the motional emf of the near side alone. The far side also moves through a field and pushes the other way; subtract.' },
+          { value: c.Bfar * c.a * p.v, msg: 'That is the far side alone. Both long sides cut field lines, in opposite senses around the loop.' },
+          { value: (c.Bnear + c.Bfar) * c.a * p.v, msg: 'The two long sides push current in opposite senses around the loop, so their emfs subtract. Or differentiate your flux: dΦ/dt = (dΦ/dd)(dd/dt).' }
+        ]; } },
+      { id: 'd', label: 'd',
+        prompt: function () { return R`What current flows in the loop at this instant?`; },
+        unit: R`\text{mA}`, scale: 1e-3,
+        answer: function (p) { return this.__p.calc(p).i; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.Bnear * c.a * p.v / c.R, msg: 'Use the net emf around the loop: both long sides contribute, in opposite senses.' },
+          { value: c.emf / p.Rm, msg: 'Convert the resistance to ohms: 1 mΩ = 0.001 Ω.' }
+        ]; } },
+      { id: 'e', label: 'e', type: 'choice',
+        prompt: function () { return R`Which way does the induced current circulate around the loop, as seen in the figure?`; },
+        options: function (p) {
+          var why = 'Below the wire its field points ' + (p.sI > 0 ? 'into' : 'out of') + ' the page. As the loop moves away, that flux decreases. Lenz’s law: the induced current makes a field that tries to keep the flux from changing.';
+          return [
+            { id: 'cw', text: 'Clockwise.', why: why },
+            { id: 'ccw', text: 'Counterclockwise.', why: why },
+            { id: 'none', text: 'There is no induced current, because the wire’s current is steady.', why: 'The current is steady, but the loop moves into weaker field, so the flux through it changes. ' + why }
+          ];
+        },
+        answer: function (p) { return this.__p.calc(p).dir; } },
+      { id: 'f', label: 'f',
+        prompt: function () { return R`The wire’s field pushes on the induced current. What force must you apply to keep the loop moving at constant speed?`; },
+        unit: R`\mu\text{N}`, scale: 1e-6,
+        answer: function (p) { return this.__p.calc(p).F; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.i * c.a * c.Bnear, msg: 'That is the force on the near side only. The far side carries the same current the other way in a weaker field, so its force partly cancels.' },
+          { value: c.i * c.a * (c.Bnear + c.Bfar), msg: 'The two long sides carry current in opposite directions, so their forces point opposite ways. Subtract.' },
+          { value: c.i * c.b * c.Bnear, msg: 'The forces on the two short sides cancel each other. The net force comes from the two long sides, of length a.' }
+        ]; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      return R`
+<p><b>(a)</b> Below the wire the field is \(B=\dfrac{\mu_0I}{2\pi r}\), ${c.Bdir} the page. Cut the loop into strips parallel to the wire, each of length \(a\) and width \(dr\):</p>
+\[\Phi=\int_d^{d+b}\frac{\mu_0I}{2\pi r}\,a\,dr=\frac{\mu_0Ia}{2\pi}\ln\frac{d+b}{d}\]
+<p><b>(b)</b> \(\Phi=(${tex(c.k)})(${tex(c.a)})\ln\dfrac{${tex(c.d + c.b)}}{${tex(c.d)}}=${tex(c.Phi * 1e6)}\ \mu\text{Wb}\).</p>
+<p><b>(c)</b> Only \(d\) changes, with \(\dfrac{dd}{dt}=v\):</p>
+\[\varepsilon=\Big|\frac{d\Phi}{dt}\Big|=\frac{\mu_0Ia}{2\pi}\Big(\frac1d-\frac1{d+b}\Big)v=${tex(c.emf * 1e6)}\ \mu\text{V}\]
+<p>That is the same as \((B_\text{near}-B_\text{far})av\): each long side is a moving rod with emf \(Bav\), and the two push current in opposite senses.</p>
+<p><b>(d)</b> \(i=\varepsilon/R=${tex(c.i * 1000)}\ \text{mA}\).</p>
+<p><b>(e)</b> The flux ${c.Bdir} the page is decreasing. The induced current tries to replace it, so inside the loop it makes field ${c.Bdir} the page: the current runs <b>${c.dir === 'cw' ? 'clockwise' : 'counterclockwise'}</b>.</p>
+<p><b>(f)</b> The forces on the short sides cancel. The near side is in the stronger field, so the net force on the loop points toward the wire, opposing the motion (Lenz’s law again):</p>
+\[F=ia(B_\text{near}-B_\text{far})=${tex(c.F * 1e6)}\ \mu\text{N}\]
+<p>You must pull away from the wire with this force. Check: your power \(Fv=${tex(c.F * p.v * 1e6)}\ \mu\text{W}\) equals the heating \(\varepsilon^2/R=${tex(c.emf * c.emf / c.R * 1e6)}\ \mu\text{W}\).</p>`;
+    }
+  });
+
+  /* =====================================================================
+   * 13.2 A sliding bar slowed by magnetic braking   (motional emf; exponential decay; energy)
+   * ===================================================================== */
+  problems.push({
+    id: 'u13-rail',
+    title: 'Magnetic braking of a sliding bar',
+    topic: 'Motional emf; induced currents and magnetic forces; energy',
+    difficulty: 4,
+    minutes: 15,
+
+    generate: function (rng) {
+      var o;
+      for (var k = 0; k < 400; k++) {
+        o = { B: rng.step(0.2, 1.5, 0.1), L: rng.step(10, 50, 5), R: rng.step(0.5, 5, 0.5), m: rng.step(20, 200, 10), v0: rng.step(1, 8, 0.5) };
+        if (o.R !== 1 && this.calc(o).tau >= 0.3 && this.calc(o).tau <= 8) break;
+      }
+      o.t1 = Number((this.calc(o).tau * rng.pick([0.4, 0.5, 1, 1.2])).toPrecision(2));
+      return o;
+    },
+
+    calc: function (p) {
+      var m = p.m / 1000, L = p.L / 100, tau = m * p.R / (p.B * p.B * L * L), t1 = p.t1 || 0;
+      var KE = 0.5 * m * p.v0 * p.v0;
+      return { m: m, L: L, tau: tau, i0: p.B * L * p.v0 / p.R, F0: p.B * p.B * L * L * p.v0 / p.R, v1: p.v0 * Math.exp(-t1 / tau), x: p.v0 * tau,
+               KE: KE, Q1: KE * (1 - Math.exp(-2 * t1 / tau)) };
+    },
+
+    statement: function (p) {
+      return R`<p>A metal bar of mass \(m=${g(p.m)}\ \text{g}\) rests across two long horizontal rails \(L=${g(p.L)}\ \text{cm}\) apart. The rails are joined at the left end by a resistor \(R=${g(p.R)}\ \Omega\); the bar and rails have negligible resistance and there is no friction. A uniform vertical magnetic field \(B=${g(p.B)}\ \text{T}\) fills the region.</p>
+<p>At \(t=0\) the bar is given a push to the right, so that it starts with speed \(v_0=${g(p.v0)}\ \text{m/s}\). After that nothing pushes it.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a',
+        prompt: function () { return R`What is the current in the resistor just after the push?`; },
+        unit: R`\text{A}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).i0; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: p.B * c.L * p.v0, msg: 'That is the emf, BLv₀, in volts. Divide by the resistance.' },
+          { value: p.B * p.L * p.v0 / p.R, msg: 'Convert L to meters.' }
+        ]; } },
+      { id: 'b', label: 'b',
+        prompt: function () { return R`What is the magnitude of the magnetic force on the bar just after the push?`; },
+        unit: R`\text{N}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).F0; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: p.B * c.L * p.v0, msg: 'That is the emf. The force on the bar is F = iLB, with i from part (a).' },
+          { value: c.i0 * p.B, msg: 'The force on a current-carrying rod is F = iLB; include its length L.' }
+        ]; } },
+      { id: 'c', label: 'c', type: 'expr', vars: ['m', 'R', 'B', 'L'],
+        prompt: function () { return R`The bar’s speed decays as \(v=v_0e^{-t/\tau}\). Find the time constant \(\tau\) in terms of \(m\), \(R\), \(B\) and \(L\).`; },
+        answer: function () { return 'm*R/(B^2*L^2)'; },
+        traps: function () { return [
+          { expr: 'B^2*L^2/(m*R)', msg: 'Upside down. From m dv/dt = −B²L²v/R, the constant in e<sup>−t/τ</sup> is τ = mR/(B²L²).' },
+          { expr: 'm*R/(B*L)', msg: 'B and L each appear twice: once in the emf BLv and once in the force iLB.' },
+          { expr: 'm/(B^2*L^2*R)', msg: 'A larger resistance means a smaller current and a weaker brake, so τ grows with R.' }
+        ]; } },
+      { id: 'd', label: 'd',
+        prompt: function (p) { return R`What is the bar’s speed at \(t=${g(p.t1)}\ \text{s}\)?`; },
+        unit: R`\text{m/s}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).v1; },
+        traps: function (p) { var c = this.__p.calc(p), lin = p.v0 - c.F0 / c.m * p.t1; return [
+          { value: p.v0 * Math.exp(-2 * p.t1 / c.tau), msg: 'The speed decays with τ = mR/(B²L²). It is the kinetic energy, ∝ v², that decays twice as fast.' },
+          { value: p.v0 * (1 - Math.exp(-p.t1 / c.tau)), msg: 'The bar is slowing down from v₀, so v = v₀e<sup>−t/τ</sup>, not v₀(1 − e<sup>−t/τ</sup>).' }
+        ].concat(lin > 0 ? [{ value: lin, msg: 'The braking force is not constant: it is proportional to the speed, so the bar slows exponentially.' }] : []); } },
+      { id: 'e', label: 'e',
+        prompt: function () { return R`How far does the bar slide in total before it stops?`; },
+        unit: R`\text{m}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).x; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: p.v0 * c.tau / 2, msg: 'That assumes a constant deceleration F₀/m. The force fades with the speed, so integrate: x = ∫v₀e<sup>−t/τ</sup> dt = v₀τ.' },
+          { value: p.v0 * c.tau * (1 - Math.exp(-p.t1 / c.tau)), msg: 'That is how far it has gone by t = ' + p.t1 + ' s. It keeps sliding after that; integrate to t → ∞.' },
+          { value: p.v0 * p.v0 / (2 * c.F0 / c.m), msg: 'That treats the force as constant. It weakens as the bar slows, so integrate v(t).' }
+        ]; } },
+      { id: 'f', label: 'f',
+        prompt: function (p) { return R`How much energy has been turned into heat in the resistor by \(t=${g(p.t1)}\ \text{s}\)?`; },
+        unit: R`\text{mJ}`, scale: 1e-3,
+        answer: function (p) { return this.__p.calc(p).Q1; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.KE, msg: 'That is all of the starting kinetic energy, which is the heat after the bar stops. By this time some kinetic energy is left.' },
+          { value: 0.5 * c.m * c.v1 * c.v1, msg: 'That is the kinetic energy left at this time. The heat is what has been lost: ½mv₀² − ½mv².' },
+          { value: c.KE * (1 - Math.exp(-p.t1 / c.tau)), msg: 'The kinetic energy goes as v², so it decays as e<sup>−2t/τ</sup>.' }
+        ]; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      return R`
+<p><b>(a)</b> The moving bar has emf \(\varepsilon=BLv_0=(${g(p.B)})(${tex(c.L)})(${g(p.v0)})=${tex(p.B * c.L * p.v0)}\ \text{V}\), so \(i=\varepsilon/R=${tex(c.i0)}\ \text{A}\).</p>
+<p><b>(b)</b> \(F=iLB=\dfrac{B^2L^2v_0}{R}=${tex(c.F0)}\ \text{N}\). By Lenz’s law it opposes the motion.</p>
+<p><b>(c)</b> Newton’s second law for the bar:</p>
+\[m\frac{dv}{dt}=-\frac{B^2L^2}{R}v\quad\Rightarrow\quad v=v_0e^{-t/\tau},\qquad \tau=\frac{mR}{B^2L^2}=${tex(c.tau)}\ \text{s}\]
+<p><b>(d)</b> \(v=${g(p.v0)}\,e^{-${g(p.t1)}/${tex(c.tau)}}=${tex(c.v1)}\ \text{m/s}\).</p>
+<p><b>(e)</b> \(x=\displaystyle\int_0^\infty v_0e^{-t/\tau}\,dt=v_0\tau=${tex(c.x)}\ \text{m}\). The bar never quite stops, but it travels only a finite distance.</p>
+<p><b>(f)</b> Every joule of kinetic energy the bar loses goes into the resistor:</p>
+\[Q=\tfrac12mv_0^2-\tfrac12mv^2=\tfrac12mv_0^2\big(1-e^{-2t/\tau}\big)=${tex(c.Q1 * 1000)}\ \text{mJ}\]
+<p>You can check it by integrating \(i^2R=\dfrac{B^2L^2v_0^2}{R}e^{-2t/\tau}\) from 0 to \(t\). The graph below shows \(v(t)\).</p>`;
+    },
+    solutionFigure: true
+  });
+
+  /* =====================================================================
+   * 13.3 An AC generator   (flux through a rotating coil; power and torque)
+   * ===================================================================== */
+  problems.push({
+    id: 'u13-generator',
+    title: 'A coil turning in a magnetic field',
+    topic: 'Faraday’s law for a rotating coil; power and the torque needed to turn it',
+    difficulty: 3,
+    minutes: 12,
+
+    generate: function (rng) {
+      var o;
+      for (var k = 0; k < 400; k++) {
+        o = { N: rng.step(50, 500, 50), a: rng.step(5, 20, 1), b: rng.step(5, 20, 1), B: rng.step(0.05, 0.5, 0.05), f: rng.step(10, 60, 5), R: rng.step(5, 50, 5) };
+        var e0 = this.calc(o).e0; if (e0 >= 10 && e0 <= 300) break;
+      }
+      return o;
+    },
+
+    calc: function (p) {
+      var A = p.a * p.b / 1e4, w = 2 * PI * p.f, e0 = p.N * p.B * A * w, I0 = e0 / p.R;
+      return { A: A, w: w, e0: e0, I0: I0, P: e0 * e0 / (2 * p.R), tmax: p.N * I0 * A * p.B, th: 1 / (12 * p.f), T: 1 / p.f };
+    },
+
+    statement: function (p) {
+      return R`<p>A rectangular coil of \(N=${g(p.N)}\) turns, \(a=${g(p.a)}\ \text{cm}\) by \(b=${g(p.b)}\ \text{cm}\), turns at a steady \(${g(p.f)}\) revolutions per second about an axis perpendicular to a uniform field \(B=${g(p.B)}\ \text{T}\). Through slip rings it drives a load; the total resistance of the coil and load is \(R=${g(p.R)}\ \Omega\). At \(t=0\) the plane of the coil is perpendicular to the field. Ignore the coil’s self-inductance.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a', type: 'expr', vars: ['N', 'B', 'a', 'b', 'omega', 't'],
+        prompt: function () { return R`The coil turns with angular speed \(\omega\). Find the emf \(\varepsilon(t)\) in terms of \(N\), \(B\), \(a\), \(b\), \(\omega\) and \(t\). (Take it positive just after \(t=0\).)`; },
+        answer: function () { return 'N*B*a*b*omega*sin(omega*t)'; },
+        traps: function () { return [
+          { expr: 'N*B*a*b*omega*cos(omega*t)', msg: 'At t = 0 the coil faces the field, so the flux NBab cos ωt is at its maximum and changing least: the emf starts at zero. Differentiate cos ωt.' },
+          { expr: 'N*B*a*b*cos(omega*t)', msg: 'That is the flux linkage, NΦ. The emf is minus its rate of change.' },
+          { expr: 'B*a*b*omega*sin(omega*t)', msg: 'Each of the N turns has this emf, and they add in series.' },
+          { expr: 'N*B*a*b*sin(omega*t)', msg: 'Differentiating cos ωt brings out a factor ω.' }
+        ]; } },
+      { id: 'b', label: 'b',
+        prompt: function () { return R`What is the peak emf?`; },
+        unit: R`\text{V}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).e0; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: p.N * p.B * c.A * p.f, msg: 'Use the angular speed: ω = 2πf, in rad/s.' },
+          { value: p.B * c.A * c.w, msg: 'Multiply by the number of turns.' },
+          { value: c.e0 / Math.SQRT2, msg: 'That is the rms value. The peak emf is NBAω.' },
+          { value: p.N * p.B * p.a * p.b * c.w, msg: 'Convert the area to square meters.' }
+        ]; } },
+      { id: 'c', label: 'c',
+        prompt: function () { return R`What is the average power delivered to the circuit?`; },
+        unit: R`\text{W}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).P; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.e0 * c.e0 / p.R, msg: 'That is the peak power. The power goes as sin²ωt, which averages to ½ over a cycle.' },
+          { value: c.e0 * c.e0 / (4 * p.R), msg: 'The average of sin²ωt is ½, so P̄ = ε₀²/(2R).' },
+          { value: 0, msg: 'The emf averages to zero, but the power ε²/R is never negative.' }
+        ]; } },
+      { id: 'd', label: 'd',
+        prompt: function () { return R`The field exerts a torque on the current-carrying coil that opposes its rotation. What is the maximum torque that must be applied to keep the coil turning steadily?`; },
+        unit: R`\text{N}\cdot\text{m}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).tmax; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.tmax / 2, msg: 'That is the average torque. The torque NiAB sin ωt peaks at NI₀AB.' },
+          { value: c.I0 * c.A * p.B, msg: 'The coil’s magnetic moment is NIA: include the number of turns.' },
+          { value: c.P / c.w, msg: 'P̄/ω gives the average torque. The maximum is twice that, NI₀AB.' }
+        ]; } },
+      { id: 'e', label: 'e',
+        prompt: function () { return R`How long after \(t=0\) does the emf first reach half its peak value?`; },
+        unit: R`\text{ms}`, scale: 1e-3,
+        answer: function (p) { return this.__p.calc(p).th; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: 1 / (6 * p.f), msg: 'That solves cos ωt = ½. The emf here goes as sin ωt, which reaches ½ at ωt = π/6.' },
+          { value: 1 / (8 * p.f), msg: 'The emf is not linear in time, so half the peak is not halfway to the peak. Solve sin ωt = ½.' },
+          { value: PI / 6 / p.f, msg: 'Convert with ω = 2πf: t = (π/6)/ω.' }
+        ]; } },
+      { id: 'f', label: 'f', type: 'choice',
+        prompt: function () { return R`At the instant the emf is largest, how is the coil oriented?`; },
+        options: function () {
+          var why = 'The emf is the rate of change of flux, not the flux. The flux changes fastest as it passes through zero.';
+          return [
+            { id: 'par', text: 'Its plane is parallel to the field, so no field lines pass through it.' },
+            { id: 'perp', text: 'Its plane is perpendicular to the field, so the flux through it is largest.', why: why },
+            { id: '45', text: 'Its plane is at 45° to the field, halfway between.', why: why },
+            { id: 'any', text: 'The emf is the same at every angle, because the coil turns steadily.', why: 'A steady rotation makes a steady ω, but the flux NBA cos ωt changes at a rate that varies with the angle.' }
+          ];
+        },
+        answer: function () { return 'par'; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      return R`
+<p><b>(a)</b> The flux through one turn is \(\Phi=Bab\cos\omega t\), largest at \(t=0\) when the coil faces the field. With \(N\) turns in series,</p>
+\[\varepsilon=-N\frac{d\Phi}{dt}=NBab\,\omega\sin\omega t\]
+<p><b>(b)</b> \(\omega=2\pi(${g(p.f)})=${tex(c.w)}\ \text{rad/s}\) and \(A=${tex(c.A)}\ \text{m}^2\), so \(\varepsilon_0=NBA\omega=${tex(c.e0)}\ \text{V}\).</p>
+<p><b>(c)</b> \(P=\dfrac{\varepsilon^2}{R}=\dfrac{\varepsilon_0^2}{R}\sin^2\omega t\), and \(\sin^2\) averages to \(\tfrac12\): \(\bar P=\dfrac{\varepsilon_0^2}{2R}=${tex(c.P)}\ \text{W}\).</p>
+<p><b>(d)</b> The current is \(i=I_0\sin\omega t\) with \(I_0=\varepsilon_0/R=${tex(c.I0)}\ \text{A}\). The torque on the coil is \(\tau=NiAB\sin\omega t=NI_0AB\sin^2\omega t\), so</p>
+\[\tau_\text{max}=NI_0AB=${tex(c.tmax)}\ \text{N}\cdot\text{m}\]
+<p>Check: the average torque, \(\tfrac12\tau_\text{max}\), times \(\omega\) is \(${tex(c.tmax / 2 * c.w)}\ \text{W}\), the average power.</p>
+<p><b>(e)</b> \(\sin\omega t=\tfrac12\Rightarrow\omega t=\dfrac{\pi}{6}\), so \(t=\dfrac{\pi}{6\omega}=\dfrac{1}{12f}=${tex(c.th * 1000)}\ \text{ms}\).</p>
+<p><b>(f)</b> The emf is largest when \(\sin\omega t=\pm1\): the plane of the coil is <b>parallel to the field</b> and the flux is zero, but changing fastest.</p>`;
+    }
+  });
+
+  /* =====================================================================
+   * 13.4 The induced electric field of a solenoid   (Faraday’s law in integral form; mutual inductance)
+   * ===================================================================== */
+  problems.push({
+    id: 'u13-solenoid',
+    title: 'The electric field around a changing solenoid',
+    topic: 'Induced electric fields; mutual inductance',
+    difficulty: 4,
+    minutes: 15,
+
+    generate: function (rng) {
+      var R = rng.step(1, 4, 0.5);
+      return { R: R, n: rng.step(500, 3000, 100), beta: rng.step(20, 500, 10), N2: rng.step(10, 200, 10), rc: +(R + rng.step(1, 4, 0.5)).toFixed(2),
+               r1: +(R * rng.pick([0.3, 0.5, 0.6, 0.8])).toFixed(2), r3: +(R * rng.pick([1.5, 2, 2.5, 3])).toFixed(2), sd: rng.sign() };
+    },
+
+    calc: function (p) {
+      var R = p.R / 100, r1 = p.r1 / 100, r3 = p.r3 / 100, rc = p.rc / 100, dB = MU0 * p.n * p.beta;
+      return { R: R, r1: r1, r3: r3, rc: rc, dB: dB, E1: dB * r1 / 2, E3: dB * R * R / (2 * r3), emf2: p.N2 * dB * PI * R * R, M: MU0 * p.n * p.N2 * PI * R * R,
+               dir: p.sd > 0 ? 'cw' : 'ccw', E: function (r) { return r < R ? dB * r / 2 : dB * R * R / (2 * r); } };
+    },
+
+    statement: function (p) {
+      return R`<p>A long solenoid of radius \(R=${g(p.R)}\ \text{cm}\) has \(n=${g(p.n)}\) turns per meter. Seen from above, its current runs ${p.sd > 0 ? 'counterclockwise' : 'clockwise'} and is increasing at a steady rate \(\dfrac{dI}{dt}=\beta=${g(p.beta)}\ \text{A/s}\). A coil of \(N_2=${g(p.N2)}\) turns and radius \(${g(p.rc)}\ \text{cm}\) is wrapped loosely around the middle of the solenoid. Distances are measured from the solenoid’s axis.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a', type: 'expr', vars: ['mu0', 'n', 'beta', 'r'],
+        prompt: function () { return R`Find the magnitude of the induced electric field inside the solenoid, a distance \(r\lt R\) from its axis, in terms of \(\mu_0\), \(n\), \(\beta\) and \(r\).`; },
+        answer: function () { return 'mu0*n*beta*r/2'; },
+        traps: function () { return [
+          { expr: 'mu0*n*beta*r', msg: 'Faraday’s law: E(2πr) = πr² dB/dt. The 2π and π leave a factor ½.' },
+          { expr: 'mu0*n*beta*pi*r^2', msg: 'That is the emf around a circle of radius r. The field is that emf spread over the circle’s length, 2πr.' },
+          { expr: 'mu0*n*beta/(2*pi*r)', msg: 'The enclosed flux grows as r², so the field grows with r inside: E(2πr) = πr² μ₀nβ.' }
+        ]; } },
+      { id: 'b', label: 'b',
+        prompt: function (p) { return R`What is the magnitude of the induced electric field at \(r=${g(p.r1)}\ \text{cm}\)?`; },
+        unit: R`\text{mV/m}`, scale: 1e-3,
+        answer: function (p) { return this.__p.calc(p).E1; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.dB * c.r1, msg: 'E(2πr) = πr² dB/dt leaves a factor ½.' },
+          { value: c.dB * PI * c.r1 * c.r1, msg: 'That is the emf around the circle, in volts. Divide by its length, 2πr.' },
+          { value: c.dB * c.R / 2, msg: 'That is the field at the solenoid’s edge. Inside, only the flux within radius r counts.' }
+        ]; } },
+      { id: 'c', label: 'c',
+        prompt: function (p) { return R`What is the magnitude of the induced electric field at \(r=${g(p.r3)}\ \text{cm}\), outside the solenoid?`; },
+        unit: R`\text{mV/m}`, scale: 1e-3,
+        answer: function (p) { return this.__p.calc(p).E3; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: 0, msg: 'B is zero out here, but E is not: a circle of this radius still encloses the solenoid’s changing flux.' },
+          { value: c.dB * c.r3 / 2, msg: 'The inside formula does not apply here. Outside, all the flux is within radius R: E(2πr) = πR² dB/dt.' },
+          { value: c.dB * c.R * c.R / c.r3, msg: 'E(2πr) = πR² dB/dt leaves a factor ½.' }
+        ]; } },
+      { id: 'd', label: 'd',
+        prompt: function () { return R`What emf is induced in the outer coil?`; },
+        unit: R`\text{mV}`, scale: 1e-3,
+        answer: function (p) { return this.__p.calc(p).emf2; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: p.N2 * c.dB * PI * c.rc * c.rc, msg: 'The field is (nearly) zero outside the solenoid, so only its own area, πR², carries flux.' },
+          { value: c.dB * PI * c.R * c.R, msg: 'That is the emf of one turn. The N₂ turns add in series.' },
+          { value: p.N2 * c.E3 * 2 * PI * c.rc, msg: 'Close: use the field at the coil’s own radius, not at r = ' + p.r3 + ' cm. Or more simply, N₂πR² dB/dt.' }
+        ]; } },
+      { id: 'e', label: 'e',
+        prompt: function () { return R`What is the mutual inductance of the solenoid and the outer coil?`; },
+        unit: R`\mu\text{H}`, scale: 1e-6,
+        answer: function (p) { return this.__p.calc(p).M; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: MU0 * p.n * p.N2 * PI * c.rc * c.rc, msg: 'Use the area that carries flux, πR², not the outer coil’s area.' },
+          { value: MU0 * p.n * PI * c.R * c.R, msg: 'M = N₂Φ/I: include the outer coil’s number of turns.' },
+          { value: c.emf2, msg: 'That is the emf. M is the emf per unit rate of change of current: M = ε₂/(dI/dt).' }
+        ]; } },
+      { id: 'f', label: 'f', type: 'choice',
+        prompt: function () { return R`Seen from above, which way does the induced emf drive current around the outer coil?`; },
+        options: function (p) {
+          var why = 'The solenoid’s field points ' + (p.sd > 0 ? 'up' : 'down') + ' (right-hand rule) and is growing. Lenz’s law: the induced current makes a field that opposes the increase.';
+          return [
+            { id: 'cw', text: 'Clockwise.', why: why },
+            { id: 'ccw', text: 'Counterclockwise.', why: why },
+            { id: 'none', text: 'No current: the outer coil is where B is zero.', why: 'The field at the coil’s wire is zero, but the flux through the coil is not, and it is changing. ' + why }
+          ];
+        },
+        answer: function (p) { return this.__p.calc(p).dir; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      return R`
+<p>Inside the solenoid \(B=\mu_0nI\), so \(\dfrac{dB}{dt}=\mu_0n\beta=${tex(c.dB)}\ \text{T/s}\). By symmetry the induced \(\vec E\) circles the axis, with the same size all the way around a circle of radius \(r\). Faraday’s law around that circle:</p>
+\[\oint\vec E\cdot d\vec\ell=E(2\pi r)=\frac{d\Phi_\text{enc}}{dt}\]
+<p><b>(a)</b> Inside, \(\Phi_\text{enc}=\pi r^2B\): \(E(2\pi r)=\pi r^2\mu_0n\beta\), so \(E=\dfrac{\mu_0n\beta r}{2}\).</p>
+<p><b>(b)</b> \(E=\tfrac12(${tex(c.dB)})(${tex(c.r1)})=${tex(c.E1 * 1000)}\ \text{mV/m}\).</p>
+<p><b>(c)</b> Outside, all the flux is inside radius \(R\): \(E(2\pi r)=\pi R^2\mu_0n\beta\), so</p>
+\[E=\frac{\mu_0n\beta R^2}{2r}=${tex(c.E3 * 1000)}\ \text{mV/m}\]
+<p>There is an electric field where there is no magnetic field. The graph below shows \(E(r)\).</p>
+<p><b>(d)</b> Each turn of the outer coil encloses flux \(\pi R^2B\): \(\varepsilon_2=N_2\pi R^2\mu_0n\beta=${tex(c.emf2 * 1000)}\ \text{mV}\). (Equivalently, \(N_2E(2\pi r_c)\) with \(E\) at the coil’s radius.)</p>
+<p><b>(e)</b> \(M=\dfrac{N_2\Phi}{I}=\mu_0nN_2\pi R^2=${tex(c.M * 1e6)}\ \mu\text{H}\), so that \(\varepsilon_2=M\beta\).</p>
+<p><b>(f)</b> The solenoid’s field points ${p.sd > 0 ? 'up' : 'down'} and is increasing, so the induced current makes field pointing ${p.sd > 0 ? 'down' : 'up'} inside the coil: it runs <b>${c.dir === 'cw' ? 'clockwise' : 'counterclockwise'}</b> seen from above, opposite to the solenoid’s current.</p>`;
+    },
+    solutionFigure: true
+  });
+
+  /* =====================================================================
+   * 13.5 An inductor in parallel with a resistor   (LR circuit: switch closed, then opened)
+   * ===================================================================== */
+  problems.push({
+    id: 'u13-lr',
+    title: 'An inductor in parallel with a resistor',
+    topic: 'LR circuits: instants, steady state, growth and decay',
+    difficulty: 4,
+    minutes: 15,
+
+    generate: function (rng) {
+      var R1 = rng.step(2, 40, 1), R2 = rng.step(2, 40, 1);
+      while (Math.abs(R2 / R1 - 1) < 0.25) R2 = rng.step(2, 40, 1);
+      return { V0: rng.step(6, 24, 1), R1: R1, R2: R2, LmH: rng.pick([10, 22, 47, 100, 150, 220, 330, 470]), g: rng.pick([0.5, 0.25, 0.2, 0.1]) };
+    },
+
+    calc: function (p) {
+      var L = p.LmH / 1000, iL = p.V0 / p.R1;
+      return { L: L, i0: p.V0 / (p.R1 + p.R2), iL: iL, tauCl: L * (p.R1 + p.R2) / (p.R1 * p.R2), U: 0.5 * L * iL * iL, V2: iL * p.R2, tauOp: L / p.R2,
+               tg: L / p.R2 * Math.log(1 / p.g) };
+    },
+
+    statement: function (p) {
+      return R`<p>In the circuit shown, a \(${g(p.V0)}\ \text{V}\) battery, a switch and \(R_1=${g(p.R1)}\ \Omega\) are in series with a parallel pair: \(R_2=${g(p.R2)}\ \Omega\) and an ideal inductor \(L=${g(p.LmH)}\ \text{mH}\). The battery has no internal resistance. The switch has been open for a long time.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a',
+        prompt: function () { return R`What is the current through the battery just after the switch is closed?`; },
+        unit: R`\text{A}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).i0; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.iL, msg: 'That is the current long after closing. An inductor’s current cannot jump, so just after closing it is still zero: the current must go through R₂.' },
+          { value: 0, msg: 'The inductor blocks current at first, but R₂ gives the current another path.' },
+          { value: p.V0 / p.R2, msg: 'R₁ is in series with the battery, so it carries this current too.' }
+        ]; } },
+      { id: 'b', label: 'b',
+        prompt: function () { return R`What is the current through the inductor long after the switch is closed?`; },
+        unit: R`\text{A}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).iL; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.i0, msg: 'Once the current is steady, an ideal inductor has no voltage across it: it acts like a wire and shorts out R₂.' },
+          { value: p.V0 / p.R2, msg: 'In steady state the inductor shorts R₂, so R₂ carries no current. The battery sees only R₁.' },
+          { value: 0, msg: 'An inductor opposes changes in current, not steady current. Long after closing, it acts like a wire.' }
+        ]; } },
+      { id: 'c', label: 'c', type: 'expr', vars: ['L', 'R1', 'R2'],
+        prompt: function () { return R`While the switch is closed, the inductor’s current approaches its final value with a time constant \(\tau\). Find \(\tau\) in terms of \(L\), \(R_1\) and \(R_2\).`; },
+        answer: function () { return 'L*(R1+R2)/(R1*R2)'; },
+        traps: function () { return [
+          { expr: 'L/(R1+R2)', msg: 'As seen by the inductor, R₁ (through the battery) and R₂ both connect across it: they are in parallel, not series.' },
+          { expr: 'L/R1', msg: 'R₂ also connects across the inductor. Write the junction rule at the top of L: (V₀ − V)/R₁ = V/R₂ + i<sub>L</sub>, with V = L di<sub>L</sub>/dt.' },
+          { expr: 'L/R2', msg: 'That is the time constant after the switch is opened. While it is closed, R₁ also connects across L (through the battery).' },
+          { expr: 'L*R1*R2/(R1+R2)', msg: 'For an inductor τ = L/R, with R the resistance it sees: here R₁R₂/(R₁ + R₂).' }
+        ]; } },
+      { id: 'd', label: 'd',
+        prompt: function () { return R`Long after the switch is closed, how much energy is stored in the inductor?`; },
+        unit: R`\text{mJ}`, scale: 1e-3,
+        answer: function (p) { return this.__p.calc(p).U; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: 0.5 * c.L * c.i0 * c.i0, msg: 'Use the inductor’s steady current from (b).' },
+          { value: c.L * c.iL * c.iL, msg: 'U = ½Li².' },
+          { value: 0.5 * c.L * c.iL, msg: 'Square the current: U = ½Li².' }
+        ]; } },
+      { id: 'e', label: 'e',
+        prompt: function () { return R`After a long time the switch is opened. What is the magnitude of the voltage across \(R_2\) just after it opens?`; },
+        unit: R`\text{V}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).V2; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: p.V0, msg: 'The battery is disconnected. The inductor keeps its current, ' + Number(c.iL.toPrecision(3)) + ' A, flowing, and the only path is through R₂: V = i<sub>L</sub>R₂.' },
+          { value: 0, msg: 'Before opening, R₂ had no voltage. But the inductor’s current cannot stop at once, and now it must go through R₂.' },
+          { value: p.V0 * p.R2 / (p.R1 + p.R2), msg: 'The inductor’s current just after opening equals its steady current, V₀/R₁, and all of it goes through R₂.' }
+        ]; } },
+      { id: 'f', label: 'f',
+        prompt: function (p) { return R`How long after the switch is opened does the inductor’s current fall to \(${g(Math.round(p.g * 100))}\%\) of its value just before opening?`; },
+        unit: R`\text{ms}`, scale: 1e-3,
+        answer: function (p) { return this.__p.calc(p).tg; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.tauCl * Math.log(1 / p.g), msg: 'With the switch open, no current flows through R₁. The inductor discharges through R₂ alone: τ = L/R₂.' },
+          { value: c.L / (p.R1 + p.R2) * Math.log(1 / p.g), msg: 'With the switch open, R₁ is cut off. The current circulates through L and R₂ only.' },
+          { value: c.tauOp * (1 - p.g), msg: 'The current decays exponentially: i = i<sub>0</sub>e<sup>−t/τ</sup>. Solve e<sup>−t/τ</sup> = fraction.' },
+          { value: c.tauOp, msg: 'One time constant brings it to 1/e (37%). Solve e<sup>−t/τ</sup> = ' + p.g + '.' }
+        ]; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      return R`
+<p><b>(a)</b> Before closing, the inductor carries no current, and its current cannot jump. Just after closing it acts like a break in the wire, so \(R_1\) and \(R_2\) are in series: \(i=\dfrac{V_0}{R_1+R_2}=${tex(c.i0)}\ \text{A}\).</p>
+<p><b>(b)</b> Long after, the current is steady, so \(L\,di/dt=0\): the inductor acts like a wire and shorts out \(R_2\). Then \(i_L=V_0/R_1=${tex(c.iL)}\ \text{A}\).</p>
+<p><b>(c)</b> Let \(V\) be the voltage across the parallel pair. The junction rule gives \(\dfrac{V_0-V}{R_1}=\dfrac{V}{R_2}+i_L\) with \(V=L\dfrac{di_L}{dt}\), so</p>
+\[L\frac{di_L}{dt}\Big(\frac1{R_1}+\frac1{R_2}\Big)=\frac{V_0}{R_1}-i_L\ \Rightarrow\ \tau=\frac{L}{R_1R_2/(R_1+R_2)}=${tex(c.tauCl * 1000)}\ \text{ms}\]
+<p>The inductor sees \(R_1\) and \(R_2\) in parallel.</p>
+<p><b>(d)</b> \(U=\tfrac12Li_L^2=\tfrac12(${tex(c.L)})(${tex(c.iL)})^2=${tex(c.U * 1000)}\ \text{mJ}\).</p>
+<p><b>(e)</b> Opening the switch cuts off the battery and \(R_1\). The inductor’s current, \(${tex(c.iL)}\ \text{A}\), continues, and its only path is around the loop through \(R_2\):</p>
+\[V_{R_2}=i_LR_2=\frac{V_0R_2}{R_1}=${tex(c.V2)}\ \text{V}\]
+<p>The current through \(R_2\) now flows upward, opposite to its direction while the switch was closed.${c.V2 > p.V0 ? ' The voltage is larger than the battery’s: an inductor can briefly drive a bigger voltage than the source that charged it.' : ''}</p>
+<p><b>(f)</b> In the loop of \(L\) and \(R_2\), \(i=i_Le^{-t/\tau'}\) with \(\tau'=L/R_2=${tex(c.tauOp * 1000)}\ \text{ms}\). Setting \(e^{-t/\tau'}=${g(p.g)}\):</p>
+\[t=\frac{L}{R_2}\ln\frac1{${g(p.g)}}=${tex(c.tg * 1000)}\ \text{ms}\]
+<p>The graph below shows the inductor’s current through both stages.</p>`;
+    },
+    solutionFigure: true
+  });
+
+  /* =====================================================================
+   * 13.6 An LC circuit   (oscillation; energy sharing)
+   * ===================================================================== */
+  problems.push({
+    id: 'u13-lc',
+    title: 'Energy sloshing in an LC circuit',
+    topic: 'LC oscillations: frequency, maximum current, energy',
+    difficulty: 3,
+    minutes: 12,
+
+    generate: function (rng) {
+      return { CuF: rng.pick([1, 2.2, 4.7, 10, 22, 47]), LmH: rng.step(5, 200, 5), V0: rng.step(5, 50, 1) };
+    },
+
+    calc: function (p) {
+      var C = p.CuF * 1e-6, L = p.LmH / 1000, w = 1 / Math.sqrt(L * C), f = w / (2 * PI), T = 1 / f, Q0 = C * p.V0;
+      return { C: C, L: L, w: w, f: f, T: T, Q0: Q0, Imax: p.V0 * Math.sqrt(C / L), qe: Q0 / Math.SQRT2, te: T / 8, U0: 0.5 * C * p.V0 * p.V0 };
+    },
+
+    statement: function (p) {
+      return R`<p>A \(${g(p.CuF)}\ \mu\text{F}\) capacitor is charged to \(V_0=${g(p.V0)}\ \text{V}\) and disconnected from its battery. At \(t=0\) a switch connects it across an ideal \(${g(p.LmH)}\ \text{mH}\) inductor. The circuit has no resistance.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a',
+        prompt: function () { return R`At what frequency does the charge on the capacitor oscillate?`; },
+        unit: R`\text{Hz}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).f; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.w, msg: 'That is the angular frequency ω = 1/√(LC), in rad/s. The frequency is f = ω/2π.' },
+          { value: c.T, msg: 'That is the period, 2π√(LC). The frequency is its reciprocal.' },
+          { value: 1 / (2 * PI * Math.sqrt(p.LmH * p.CuF)), msg: 'Convert to SI first: henries and farads.' }
+        ]; } },
+      { id: 'b', label: 'b', type: 'expr', vars: ['V0', 'L', 'C'],
+        prompt: function () { return R`Find the maximum current in the circuit in terms of \(V_0\), \(L\) and \(C\).`; },
+        answer: function () { return 'V0*sqrt(C/L)'; },
+        traps: function () { return [
+          { expr: 'V0*sqrt(L/C)', msg: 'Upside down. ½CV₀² = ½LI²<sub>max</sub> gives I<sub>max</sub> = V₀√(C/L).' },
+          { expr: 'V0*sqrt(2*C/L)', msg: 'Both energies carry a ½: ½CV₀² = ½LI²<sub>max</sub>.' },
+          { expr: 'V0/sqrt(L*C)', msg: 'That is V₀ω, which has units of volts per second. The current peaks at Q₀ω = CV₀/√(LC).' }
+        ]; } },
+      { id: 'c', label: 'c',
+        prompt: function () { return R`Use your numbers to find the maximum current.`; },
+        unit: R`\text{mA}`, scale: 1e-3,
+        answer: function (p) { return this.__p.calc(p).Imax; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: p.V0 * Math.sqrt(c.L / c.C), msg: 'Upside down: ½CV₀² = ½LI²<sub>max</sub> gives I<sub>max</sub> = V₀√(C/L).' },
+          { value: p.V0 * Math.sqrt(2 * c.C / c.L), msg: 'Both energies carry a ½.' },
+          { value: c.Q0 * c.f, msg: 'The charge is Q₀cos ωt, so the current peaks at Q₀ω, with ω = 2πf.' }
+        ]; } },
+      { id: 'd', label: 'd',
+        prompt: function () { return R`What is the charge on the capacitor at the moment the energy is shared equally between the capacitor and the inductor?`; },
+        unit: R`\mu\text{C}`, scale: 1e-6,
+        answer: function (p) { return this.__p.calc(p).qe; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.Q0 / 2, msg: 'The capacitor’s energy goes as q², not q. Half the energy needs q²/2C = ½·Q₀²/2C, so q = Q₀/√2.' },
+          { value: c.Q0, msg: 'At t = 0 all the energy is in the capacitor. Find q when q²/2C is half of Q₀²/2C.' },
+          { value: c.Q0 * Math.sqrt(3) / 2, msg: 'Set the capacitor’s energy, q²/2C, equal to half the total, Q₀²/4C.' }
+        ]; } },
+      { id: 'e', label: 'e',
+        prompt: function () { return R`When does that first happen, after the switch is closed?`; },
+        unit: R`\text{ms}`, scale: 1e-3,
+        answer: function (p) { return this.__p.calc(p).te; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.T / 4, msg: 'At a quarter period the charge is zero and all the energy is in the inductor. Equal sharing comes earlier: cos ωt = 1/√2.' },
+          { value: c.T / 6, msg: 'That solves cos ωt = ½ (half the charge). Half the energy needs cos ωt = 1/√2, so ωt = π/4.' },
+          { value: 1 / (8 * c.w), msg: 'ωt = π/4, so t = π/(4ω), with ω = 1/√(LC).' }
+        ]; } },
+      { id: 'f', label: 'f', type: 'choice',
+        prompt: function () { return R`A quarter of a period after the switch is closed, where is the energy?`; },
+        options: function () {
+          return [
+            { id: 'L', text: 'All in the inductor’s magnetic field; the capacitor is uncharged and the current is largest.' },
+            { id: 'C', text: 'All back in the capacitor, with the opposite polarity.', why: 'That happens after half a period. At a quarter period the capacitor has just finished discharging.' },
+            { id: 'half', text: 'Half in each.', why: 'That happens at an eighth of a period, part (e).' },
+            { id: 'gone', text: 'None remains; with no resistance the energy has been radiated away.', why: 'An ideal LC circuit keeps its energy; it moves back and forth between C and L.' }
+          ];
+        },
+        answer: function () { return 'L'; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      return R`
+<p>The loop rule gives \(\dfrac qC+L\dfrac{d^2q}{dt^2}=0\), so \(q=Q_0\cos\omega t\) with \(\omega=\dfrac1{\sqrt{LC}}\) and \(Q_0=CV_0=${tex(c.Q0 * 1e6)}\ \mu\text{C}\).</p>
+<p><b>(a)</b> \(\omega=\dfrac1{\sqrt{(${tex(c.L)})(${tex(c.C)})}}=${tex(c.w)}\ \text{rad/s}\), so \(f=\dfrac{\omega}{2\pi}=${tex(c.f)}\ \text{Hz}\).</p>
+<p><b>(b)</b> When the capacitor is empty, all the energy is in the inductor: \(\tfrac12CV_0^2=\tfrac12LI_\text{max}^2\), so \(I_\text{max}=V_0\sqrt{C/L}\). (The same as \(Q_0\omega\).)</p>
+<p><b>(c)</b> \(I_\text{max}=${g(p.V0)}\sqrt{\dfrac{${tex(c.C)}}{${tex(c.L)}}}=${tex(c.Imax * 1000)}\ \text{mA}\).</p>
+<p><b>(d)</b> \(\dfrac{q^2}{2C}=\dfrac12\cdot\dfrac{Q_0^2}{2C}\Rightarrow q=\dfrac{Q_0}{\sqrt2}=${tex(c.qe * 1e6)}\ \mu\text{C}\).</p>
+<p><b>(e)</b> \(\cos\omega t=\dfrac1{\sqrt2}\Rightarrow\omega t=\dfrac\pi4\), so \(t=\dfrac{\pi}{4\omega}=\dfrac T8=${tex(c.te * 1000)}\ \text{ms}\).</p>
+<p><b>(f)</b> At \(t=T/4\), \(q=Q_0\cos\frac\pi2=0\): <b>all the energy is in the inductor</b>, and the current is at its maximum. The graph below shows both energies.</p>`;
+    },
+    solutionFigure: true
   });
 
   /* Give every part a back-reference so part.answer(p) can call its problem's calc(). */

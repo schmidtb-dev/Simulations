@@ -359,8 +359,8 @@
     g += T(L + w, H - 8, o.xlabel, 'fg-txt', 'end') + '<text transform="translate(18 ' + (Tm + h / 2) + ') rotate(-90)" class="fg-txt" text-anchor="middle">' + o.ylabel + '</text>';
     (o.regions || []).forEach(function (r) { g += '<rect x="' + f1(X(r[0])) + '" y="' + Tm + '" width="' + f1(X(r[1]) - X(r[0])) + '" height="' + h + '" class="fg-region"/>'; });
     (o.series || []).forEach(function (sr) {
-      var d = ''; sr.forEach(function (pt, i) { d += (i ? 'L' : 'M') + f1(X(pt[0])) + ' ' + f1(Y(pt[1])); });
-      g += '<path d="' + d + '" class="fg-fn"/>';
+      var pts = sr.pts || sr, d = ''; pts.forEach(function (pt, i) { d += (i ? 'L' : 'M') + f1(X(pt[0])) + ' ' + f1(Y(pt[1])); });
+      g += '<path d="' + d + '" class="fg-fn' + (sr.cls ? ' ' + sr.cls : '') + '"/>';
     });
     (o.hlines || []).forEach(function (hl) {
       g += '<path d="M' + L + ' ' + f1(Y(hl.y)) + 'H' + (L + w) + '" class="fg-ray"/>' + (hl.left ? T(L + 8, Y(hl.y) + (hl.dy || -8), hl.label, 'fg-txt sm', 'start') : T(L + w - 6, Y(hl.y) + (hl.dy || -8), hl.label, 'fg-txt sm', 'end'));
@@ -1232,6 +1232,188 @@
     });
   }
 
+  /* #####################################################################
+   * UNIT 13 figures
+   * ##################################################################### */
+  /** vertical inductor from y1 to y2 at x: four loops bulging to the right */
+  function indV(x, y1, y2, label, left) {
+    var m = (y1 + y2) / 2, n = 4, step = 17, s = m - n * step / 2, d = 'M' + f1(x) + ' ' + f1(s);
+    for (var k = 1; k <= n; k++) d += 'A' + f1(step / 2 + 2) + ' ' + f1(step / 2) + ' 0 0 1 ' + f1(x) + ' ' + f1(s + k * step);
+    return '<path d="M' + f1(x) + ' ' + f1(y1) + 'V' + f1(s) + 'M' + f1(x) + ' ' + f1(s + n * step) + 'V' + f1(y2) + '" class="fg-wire"/><path d="' + d + '" class="fg-coil"/>' +
+      (label ? T(x + (left ? -22 : 26), m + 5, label, 'fg-txt sm', left ? 'end' : 'start') : '');
+  }
+  /** a field mark sized by the field strength (bigger = stronger) */
+  function bMarkScaled(x, y, into, rel) { return bMark(x, y, into, Math.max(2.2, Math.min(7, 6 * rel))); }
+
+  /* 13.1 a loop below a long wire, moving away */
+  function figLoopWire(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 390, yw = 56, g = '';
+    var s = Math.min(270 / (p.d + p.b), 330 / p.a), xl = 300 - p.a * s / 2, xr = 300 + p.a * s / 2, yt = yw + p.d * s, yb = yw + (p.d + p.b) * s;
+    var into = p.sI > 0;
+    // field marks: one column every 40 px, rows spaced so the drawing shows B falling as 1/r
+    for (var x = 40; x < W - 20; x += 40) for (var y = yw + 22; y < H - 10; y += 34) {
+      if (y < yb + 54 && ((x > xl - 52 && x < xl - 10) || (x > xr + 10 && x < xr + 64) || (x > xl - 10 && x < xr + 10 && y > yt - 12))) continue;
+      g += bMarkScaled(x, y, into, Math.sqrt(30 / (y - yw)));
+    }
+    g += '<rect x="30" y="' + (yw - 6) + '" width="' + (W - 60) + '" height="12" rx="6" fill="url(#' + id + '-metal)" class="fg-plate"/>';
+    var ax0 = p.sI > 0 ? 560 : 640, ax1 = p.sI > 0 ? 640 : 560;
+    g += '<line x1="' + ax0 + '" y1="' + (yw - 18) + '" x2="' + ax1 + '" y2="' + (yw - 18) + '" class="fg-ivec" marker-end="url(#' + id + '-ah)"/>' + T(600, yw - 28, sym('I', '', ' = ' + p.I + ' A'), 'fg-txt sm', 'middle');
+    g += '<rect x="' + f1(xl) + '" y="' + f1(yt) + '" width="' + f1(xr - xl) + '" height="' + f1(yb - yt) + '" class="fg-loopfill"/>';
+    g += '<rect x="' + f1(xl) + '" y="' + f1(yt) + '" width="' + f1(xr - xl) + '" height="' + f1(yb - yt) + '" class="fg-wire thickish" fill="none"/>';
+    for (var yy = yt + 22; yy < yb - 8; yy += 30) g += bMarkScaled((xl + xr) / 2, yy, into, Math.sqrt(30 / (yy - yw)));
+    // dimensions
+    g += dim(id, xl - 26, yw + 8, xl - 26, yt) + T(xl - 34, (yw + yt) / 2 + 5, sym('d'), 'fg-txt sm', 'end');
+    g += dim(id, xl - 26, yt, xl - 26, yb) + T(xl - 34, (yt + yb) / 2 + 5, sym('b'), 'fg-txt sm', 'end');
+    g += dim(id, xl, yb + 22, xr, yb + 22) + T((xl + xr) / 2, yb + 42, sym('a'), 'fg-txt sm', 'middle');
+    g += '<line x1="' + f1(xr + 34) + '" y1="' + f1((yt + yb) / 2 - 24) + '" x2="' + f1(xr + 34) + '" y2="' + f1((yt + yb) / 2 + 30) + '" class="fg-vec" marker-end="url(#' + id + '-ah)"/>' +
+         T(xr + 44, (yt + yb) / 2 + 10, sym('v'), 'fg-txt', 'start');
+    g += T(W - 30, H - 14, (into ? '⊗' : '⊙') + ' wire’s field (' + (into ? 'into' : 'out of') + ' page), weaker farther away', 'fg-txt sm muted', 'end');
+    return frame(id, W, H, g, 'A long wire with current ' + p.I + ' A to the ' + (p.sI > 0 ? 'right' : 'left') + ', and below it a rectangular loop with sides a = ' + p.a + ' cm (parallel to the wire) and b = ' + p.b + ' cm, its near side d = ' + p.d + ' cm from the wire, moving away at speed v.');
+  }
+
+  /* 13.2 bar on rails, top view */
+  function figRail(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 360, y1 = 90, y2 = 270, xl = 120, xb = 380, g = '';
+    g += '<rect x="' + xl + '" y="' + y1 + '" width="' + (W - 40 - xl) + '" height="' + (y2 - y1) + '" class="fg-region"/>';
+    for (var mx = xl + 15; mx < W - 40; mx += 30) for (var my = y1 + 15; my < y2; my += 30) {
+      if ((mx > xb - 120 && mx < xb - 20 && my > (y1 + y2) / 2 + 4 && my < (y1 + y2) / 2 + 48) || (mx > xb + 10 && mx < xb + 190 && Math.abs(my - (y1 + y2) / 2) < 26) || (mx > xb - 46 && mx < xb - 22)) continue;
+      g += bMark(mx, my, true, 4);
+    }
+    g += '<rect x="' + xl + '" y="' + (y1 - 5) + '" width="' + (W - 30 - xl) + '" height="10" rx="3" fill="url(#' + id + '-metal)" class="fg-plate"/>';
+    g += '<rect x="' + xl + '" y="' + (y2 - 5) + '" width="' + (W - 30 - xl) + '" height="10" rx="3" fill="url(#' + id + '-metal)" class="fg-plate"/>';
+    g += resV(xl, y1, y2, sym('R', '', ' = ' + p.R + ' Ω'), true);
+    g += '<rect x="' + (xb - 7) + '" y="' + (y1 - 16) + '" width="14" height="' + (y2 - y1 + 32) + '" rx="4" fill="url(#' + id + '-metalx)" class="fg-plate"/>';
+    g += '<line x1="' + (xb + 12) + '" y1="' + ((y1 + y2) / 2) + '" x2="' + (xb + 92) + '" y2="' + ((y1 + y2) / 2) + '" class="fg-vec" marker-end="url(#' + id + '-ah)"/>' +
+         T(xb + 98, (y1 + y2) / 2 + 6, sym('v', '0', ' = ' + p.v0 + ' m/s'), 'fg-txt sm', 'start');
+    g += T(xb, y1 - 26, sym('m', '', ' = ' + p.m + ' g'), 'fg-txt sm', 'middle');
+    g += dim(id, xb - 34, y1, xb - 34, y2) + T(xb - 42, (y1 + y2) / 2 + 30, sym('L', '', ' = ' + p.L + ' cm'), 'fg-txt sm', 'end');
+    g += T(W - 40, y2 + 40, sym('B', '', ' = ' + p.B + ' T, vertical (top view)'), 'fg-txt sm', 'end');
+    return frame(id, W, H, g, 'Top view: a bar of mass ' + p.m + ' g across two rails ' + p.L + ' cm apart, joined at the left by a ' + p.R + ' ohm resistor, in a vertical field of ' + p.B + ' T; the bar starts moving right at ' + p.v0 + ' m/s.');
+  }
+
+  /* 13.3 a coil turning between magnet poles */
+  function figGenerator(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 420, cx = 380, cy = 165, g = '';
+    // poles and field
+    g += '<rect x="40" y="50" width="90" height="220" rx="6" class="fg-pole n"/>' + T(85, 168, 'N', 'fg-txt big', 'middle');
+    g += '<rect x="' + (W - 130) + '" y="50" width="90" height="220" rx="6" class="fg-pole s"/>' + T(W - 85, 168, 'S', 'fg-txt big', 'middle');
+    for (var k = 0; k < 5; k++) { var y = 74 + k * 43; g += '<line x1="140" y1="' + y + '" x2="' + (W - 140) + '" y2="' + y + '" class="fg-bline" marker-end="url(#' + id + '-ah)"/>'; }
+    g += T(150, 38, sym('B', '', ' = ' + p.B + ' T'), 'fg-txt', 'start');
+    // the coil, turned 35° from facing the field: a parallelogram in perspective
+    var hw = Math.max(50, Math.min(120, p.b * 6)), hh = Math.max(45, Math.min(82, p.a * 4.5)), ph = 0.6, dx = hw * Math.cos(ph), dy = hw * Math.sin(ph) * 0.35;
+    var pts = [[cx - dx, cy - hh + dy], [cx + dx, cy - hh - dy], [cx + dx, cy + hh - dy], [cx - dx, cy + hh + dy]];
+    for (var t = 2; t >= 1; t--) {
+      var o = t * 4; g += '<path d="M' + pts.map(function (q) { return f1(q[0] + o) + ' ' + f1(q[1] - o); }).join('L') + 'Z" class="fg-wire faint" fill="none"/>';
+    }
+    var dc = 'M' + pts.map(function (q) { return f1(q[0]) + ' ' + f1(q[1]); }).join('L') + 'Z';
+    g += '<path d="' + dc + '" class="fg-loopfill"/><path d="' + dc + '" class="fg-wire thickish" fill="none"/>';
+    g += T(cx - dx - 12, cy + 28, sym('a'), 'fg-txt sm', 'end') + T(cx + dx * 0.5 + 4, cy + hh - dy * 0.5 + 20, sym('b'), 'fg-txt sm', 'start');
+    // axis, rotation arrow, slip rings and load
+    var yr = 318;
+    g += '<line x1="' + cx + '" y1="30" x2="' + cx + '" y2="' + (yr + 22) + '" class="fg-ext dash"/>';
+    g += '<path d="M' + (cx - 34) + ' 40A34 10 0 1 0 ' + (cx + 30) + ' 34" class="fg-vec" marker-end="url(#' + id + '-ah)"/>' +
+         T(cx + 44, 36, sym('f', '', ' = ' + p.f + ' rev/s'), 'fg-txt sm', 'start');
+    g += '<ellipse cx="' + cx + '" cy="' + yr + '" rx="16" ry="5" class="fg-wire"/><ellipse cx="' + cx + '" cy="' + (yr + 16) + '" rx="16" ry="5" class="fg-wire"/>';
+    g += wire([[cx + 16, yr], [cx + 150, yr]]) + wire([[cx + 16, yr + 16], [cx + 120, yr + 16], [cx + 120, yr + 60], [cx + 280, yr + 60], [cx + 280, yr]]) + wire([[cx + 150, yr], [cx + 180, yr]]);
+    g += resH(cx + 180, cx + 280, yr, 'load', false);
+    g += T(60, yr + 10, sym('N', '', ' = ' + p.N + ' turns'), 'fg-txt sm', 'start') + T(60, yr + 34, sym('a', '', ' = ' + p.a + ' cm, ') + sym('b', '', ' = ' + p.b + ' cm'), 'fg-txt sm', 'start') +
+         T(60, yr + 58, 'slip rings to the load', 'fg-txt sm muted', 'start');
+    return frame(id, W, H, g, 'A rectangular coil of ' + p.N + ' turns, ' + p.a + ' cm by ' + p.b + ' cm, turning at ' + p.f + ' revolutions per second about a vertical axis between the poles of a magnet; slip rings connect it to a load.');
+  }
+
+  /* 13.4 solenoid seen end-on, with the outer coil */
+  function figSolenoid13(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 400, cx = 230, cy = 200, g = '';
+    var s = 165 / Math.max(p.rc, p.r3), Rs = p.R * s, rc = p.rc * s, up = p.sd > 0;
+    g += '<circle cx="' + cx + '" cy="' + cy + '" r="' + f1(Rs) + '" class="fg-region"/>';
+    for (var x = cx - Rs; x <= cx + Rs; x += 22) for (var y = cy - Rs; y <= cy + Rs; y += 22) if (Math.hypot(x - cx, y - cy) < Rs - 6 && Math.hypot(x - (cx + p.r1 * s * Math.cos(0.55)), y - (cy - p.r1 * s * Math.sin(0.55))) > 16) g += bMark(x, y, !up, 4);
+    g += '<circle cx="' + cx + '" cy="' + cy + '" r="' + f1(Rs) + '" class="fg-winding thick" fill="none"/>';
+    g += '<circle cx="' + cx + '" cy="' + cy + '" r="' + f1(rc) + '" class="fg-wire" fill="none"/><circle cx="' + cx + '" cy="' + cy + '" r="' + f1(rc + 4) + '" class="fg-wire faint" fill="none"/>';
+    // current arrow on the solenoid
+    var a0 = 100 * PI / 180, a1 = (up ? 140 : 60) * PI / 180, rr = Rs + 12;
+    g += '<path d="M' + f1(cx + rr * Math.cos(a0)) + ' ' + f1(cy - rr * Math.sin(a0)) + 'A' + f1(rr) + ' ' + f1(rr) + ' 0 0 ' + (up ? 0 : 1) + ' ' + f1(cx + rr * Math.cos(a1)) + ' ' + f1(cy - rr * Math.sin(a1)) + '" class="fg-ivec" marker-end="url(#' + id + '-ah)"/>';
+    g += T(cx + rr * Math.cos(1.2) + 8, cy - rr * Math.sin(1.2) - 6, sym('I'), 'fg-txt sm', 'start');
+    // points
+    var t1 = 0.55, t3 = -0.45, P1 = [cx + p.r1 * s * Math.cos(t1), cy - p.r1 * s * Math.sin(t1)], P3 = [cx + p.r3 * s * Math.cos(t3), cy - p.r3 * s * Math.sin(t3)];
+    g += dot(P1[0], P1[1], 4.5) + T(P1[0] + 9, P1[1] - 6, p.r1 + ' cm', 'fg-txt sm', 'start') + dot(P3[0], P3[1], 4.5) + T(P3[0] + 9, P3[1] + 16, p.r3 + ' cm', 'fg-txt sm', 'start');
+    g += radial(id, cx, cy, Rs, 215, Math.max(p.rc, p.r3) * s + 18, sym('R'));
+    var lx = 470, ly = 80;
+    g += T(lx, ly, 'seen from above, looking down the axis', 'fg-txt sm muted', 'start') +
+         T(lx, ly + 30, sym('R', '', ' = ' + p.R + ' cm, ') + sym('n', '', ' = ' + p.n + ' /m'), 'fg-txt', 'start') +
+         T(lx, ly + 58, 'd' + sym('I') + '/d' + sym('t') + ' = ' + p.beta + ' A/s', 'fg-txt', 'start') +
+         T(lx, ly + 86, 'outer coil: ' + p.N2 + ' turns, ' + p.rc + ' cm', 'fg-txt', 'start') +
+         T(lx, ly + 124, (up ? '⊙' : '⊗') + ' solenoid’s field (growing)', 'fg-txt sm', 'start') +
+         T(lx, ly + 148, 'dots: points for parts (b) and (c)', 'fg-txt sm muted', 'start');
+    return frame(id, W, H, g, 'A solenoid of radius ' + p.R + ' cm seen end-on, its current ' + (up ? 'counterclockwise' : 'clockwise') + ', with an outer coil of radius ' + p.rc + ' cm around it and points at ' + p.r1 + ' cm and ' + p.r3 + ' cm from the axis.');
+  }
+
+  /* 13.5 battery, switch, R1, then R2 parallel with L */
+  function figLR(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 340, xl = 140, xm = 450, xr = 610, yt = 80, yb = 280, g = '';
+    g += batV(xl, yt, yb, true, p.V0 + ' V', true);
+    g += swH(xl, xl + 120, yt, 'switch') + resH(xl + 120, xm, yt, sym('R', '1', ' = ' + p.R1 + ' Ω'));
+    g += wire([[xm, yt], [xr, yt]]) + node(xm, yt) + node(xm, yb);
+    g += resV(xm, yt, yb, sym('R', '2', ' = ' + p.R2 + ' Ω'), true) + indV(xr, yt, yb, sym('L', '', ' = ' + p.LmH + ' mH'));
+    g += wire([[xr, yb], [xl, yb]]);
+    return frame(id, W, H, g, 'A ' + p.V0 + ' V battery, a switch and resistor R1 in series with resistor R2 and an inductor that are in parallel with each other.');
+  }
+
+  /* 13.6 a charged capacitor, a switch and an inductor */
+  function figLC(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 320, xl = 240, xr = 520, yt = 80, yb = 260, g = '';
+    g += capV(xl, yt, yb, p.CuF + ' µF', true) + T(xl + 28, (yt + yb) / 2 - 10, '+', 'fg-txt sm', 'start') + T(xl + 28, (yt + yb) / 2 + 22, '−', 'fg-txt sm', 'start');
+    g += swH(xl, xr, yt, 'closes at t = 0') + indV(xr, yt, yb, p.LmH + ' mH') + wire([[xr, yb], [xl, yb]]);
+    g += T(xl - 28, (yt + yb) / 2 + 30, 'charged to ' + p.V0 + ' V', 'fg-txt sm muted', 'end');
+    return frame(id, W, H, g, 'A ' + p.CuF + ' microfarad capacitor charged to ' + p.V0 + ' V, a switch, and a ' + p.LmH + ' millihenry inductor in a loop.');
+  }
+
+  /* ---------- unit 13 worked-solution graphs ---------- */
+  function solRail(p, c, idp) {
+    var id = idp || ('f' + (++uid)), tmax = Math.max(4 * c.tau, p.t1 * 1.4), ser = [];
+    for (var i = 0; i <= 200; i++) { var t = tmax * i / 200; ser.push([t, p.v0 * Math.exp(-t / c.tau)]); }
+    return plot(id, {
+      xmin: 0, xmax: tmax, ymin: 0, ymax: p.v0 * 1.15, xlabel: 't (s)', ylabel: 'v (m/s)', series: [ser],
+      marks: [{ x: c.tau, y: p.v0 / Math.E, label: 't = τ: 37%', dy: -12 }, { x: p.t1, y: c.v1, label: 't = ' + p.t1 + ' s', dy: 22 }],
+      aria: 'Graph of the bar’s speed falling exponentially from ' + p.v0 + ' m/s toward zero.'
+    });
+  }
+  function solSolenoid13(p, c, idp) {
+    var id = idp || ('f' + (++uid)), rmax = Math.max(p.r3, p.rc) * 1.25, ser = [];
+    for (var i = 1; i <= 240; i++) { var r = rmax * i / 240; ser.push([r, c.E(r / 100) * 1000]); }
+    ser.unshift([0, 0]);
+    return plot(id, {
+      xmin: 0, xmax: rmax, ymin: 0, ymax: c.dB * c.R / 2 * 1000 * 1.2, xlabel: 'r (cm)', ylabel: 'E (mV/m)', series: [ser],
+      regions: [[0, p.R]], vlabels: [{ x: p.R, label: 'R' }],
+      marks: [{ x: p.r1, y: c.E1 * 1000, label: 'b)', dy: -12 }, { x: p.r3, y: c.E3 * 1000, label: 'c)', dy: -12 }],
+      aria: 'Graph of the induced electric field versus distance from the axis: rising linearly inside the solenoid, peaking at its radius, and falling as one over r outside.'
+    });
+  }
+  function solLR(p, c, idp) {
+    var id = idp || ('f' + (++uid)), t1 = 5 * c.tauCl, t2 = 5 * c.tauOp, ser = [], i;
+    for (i = 0; i <= 100; i++) { var t = t1 * i / 100; ser.push([t * 1000, c.iL * (1 - Math.exp(-t / c.tauCl))]); }
+    var top = ser[100][1];
+    for (i = 0; i <= 120; i++) { var u = t2 * i / 120; ser.push([(t1 + u) * 1000, top * Math.exp(-u / c.tauOp)]); }
+    return plot(id, {
+      xmin: 0, xmax: (t1 + t2) * 1000, ymin: 0, ymax: c.iL * 1.2, xlabel: 't (ms)', ylabel: 'inductor current (A)', series: [ser],
+      vlabels: [{ x: t1 * 1000, label: 'switch opened' }],
+      marks: [{ x: (t1 + c.tg) * 1000, y: top * p.g, label: Math.round(p.g * 100) + '%', dy: -12 }],
+      aria: 'Graph of the inductor current: rising to its steady value while the switch is closed, then decaying after the switch is opened.'
+    });
+  }
+  function solLC(p, c, idp) {
+    var id = idp || ('f' + (++uid)), uC = [], uL = [], i;
+    for (i = 0; i <= 240; i++) {
+      var t = c.T * i / 240, q = c.Q0 * Math.cos(c.w * t), cur = c.Q0 * c.w * Math.sin(c.w * t);
+      uC.push([t * 1000, q * q / (2 * c.C) * 1000]); uL.push([t * 1000, 0.5 * c.L * cur * cur * 1000]);
+    }
+    return plot(id, {
+      xmin: 0, xmax: c.T * 1000, ymin: 0, ymax: c.U0 * 1000 * 1.2, xlabel: 't (ms)', ylabel: 'energy (mJ)', series: [uC, { pts: uL, cls: 'alt' }],
+      hlines: [{ y: c.U0 * 1000, label: 'total' }],
+      marks: [{ x: c.te * 1000, y: c.U0 / 2 * 1000, label: 'equal: t = T/8', dy: -12 }, { x: 0, y: c.U0 * 1000, label: 'capacitor', dx: 10, dy: 22 }, { x: c.T / 4 * 1000, y: c.U0 * 1000, label: 'inductor (dashed)', dy: 22 }],
+      aria: 'Graph of the capacitor’s and the inductor’s energies over one period: they trade places twice per period, and are equal at an eighth of a period.'
+    });
+  }
+
   /* ---------- registry ---------- */
   var problem = {
     'u8-zero-field': figZeroField, 'u8-rod': figRod, 'u8-sphere': figSphere, 'u8-coax': figCoax, 'u8-flux-disk': figFluxDisk,
@@ -1243,13 +1425,16 @@
     'u11-tapered': figTapered, 'u11-network': figNetwork, 'u11-kirchhoff': figKirchhoff, 'u11-rc-charge': figRcCharge,
     'u11-rc-network': figRcNetwork, 'u11-power': figPower,
     'u12-mass-spec': figMassSpec, 'u12-helix': figHelix, 'u12-sector': figSector, 'u12-two-wires': figTwoWires,
-    'u12-coax': figCoax12, 'u12-toroid': figToroid
+    'u12-coax': figCoax12, 'u12-toroid': figToroid,
+    'u13-loop-wire': figLoopWire, 'u13-rail': figRail, 'u13-generator': figGenerator, 'u13-solenoid': figSolenoid13,
+    'u13-lr': figLR, 'u13-lc': figLC
   };
   var solution = { 'u8-sphere': solSphere, 'u8-coax': solCoax, 'u8-shell': solShell,
     'u9-ring-axis': solRingAxis, 'u9-v-graph': solVGraph, 'u9-sphere-probe': solSphereProbe,
     'u10-sphere-shell': solSphereShell, 'u10-coax': solCoax10, 'u10-graded': solGraded,
     'u11-rc-charge': solRcCharge, 'u11-rc-network': solRcNetwork, 'u11-power': solPower,
-    'u12-mass-spec': solMassSpec, 'u12-coax': solCoax12 };
+    'u12-mass-spec': solMassSpec, 'u12-coax': solCoax12,
+    'u13-rail': solRail, 'u13-solenoid': solSolenoid13, 'u13-lr': solLR, 'u13-lc': solLC };
 
   /** Decorative figure for the sign-in screen: two charges and their field lines, nothing to solve. */
   function hero(seed) {
