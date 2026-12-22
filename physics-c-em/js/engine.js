@@ -192,9 +192,10 @@
     sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan, abs: Math.abs };
   var FUNC_ALIASES = { arcsin: 'asin', arccos: 'acos', arctan: 'atan' };
   var VAR_TEX = { eps0: '\\varepsilon_0', pi: '\\pi', lambda: '\\lambda', rho0: '\\rho_0', rho: '\\rho', sigma: '\\sigma',
-    theta: '\\theta', theta0: '\\theta_0', alpha: '\\alpha', mu0: '\\mu_0', omega: '\\omega' };
-  var VAR_NICE = { eps0: 'ε₀', pi: 'π', lambda: 'λ', rho0: 'ρ₀', rho: 'ρ', sigma: 'σ', theta: 'θ', theta0: 'θ₀', alpha: 'α', mu0: 'μ₀', omega: 'ω' };
-  var VAR_TYPE = { eps0: 'eps0', pi: 'pi', lambda: 'lambda', rho0: 'rho0', sigma: 'sigma', theta: 'theta', theta0: 'theta0', alpha: 'alpha', mu0: 'mu0' };
+    theta: '\\theta', theta0: '\\theta_0', alpha: '\\alpha', mu0: '\\mu_0', omega: '\\omega',
+    kappa: '\\kappa', kappa1: '\\kappa_1', kappa2: '\\kappa_2' };
+  var VAR_NICE = { eps0: 'ε₀', pi: 'π', lambda: 'λ', rho0: 'ρ₀', rho: 'ρ', sigma: 'σ', theta: 'θ', theta0: 'θ₀', alpha: 'α', mu0: 'μ₀', omega: 'ω', kappa: 'κ', kappa1: 'κ₁', kappa2: 'κ₂' };
+  var VAR_TYPE = { eps0: 'eps0', pi: 'pi', lambda: 'lambda', rho0: 'rho0', sigma: 'sigma', theta: 'theta', theta0: 'theta0', alpha: 'alpha', mu0: 'mu0', kappa: 'kappa', kappa1: 'kappa1', kappa2: 'kappa2' };
   function varTeX(n) { return VAR_TEX[n] || n.replace(/^([A-Za-z]+)(\d+)$/, '$1_{$2}'); }
   function varNice(n) { return VAR_NICE[n] || n; }
   /** How to type a variable, for the help line under the box. */
@@ -207,7 +208,7 @@
     s = s.replace(/[−–—]/g, '-').replace(/[·⋅×∙]/g, '*').replace(/÷/g, '/')
          .replace(/\*\*/g, '^').replace(/[\[{]/g, '(').replace(/[\]}]/g, ')')
          .replace(/[εϵ]\s*[₀0o]/g, 'eps0').replace(/[εϵ]/g, 'eps').replace(/π/g, 'pi').replace(/λ/g, 'lambda')
-         .replace(/ρ/g, 'rho').replace(/σ/g, 'sigma').replace(/θ/g, 'theta').replace(/α/g, 'alpha').replace(/[µμ]/g, 'mu').replace(/ω/g, 'omega')
+         .replace(/ρ/g, 'rho').replace(/σ/g, 'sigma').replace(/θ/g, 'theta').replace(/α/g, 'alpha').replace(/[µμ]/g, 'mu').replace(/ω/g, 'omega').replace(/[κϰ]/g, 'kappa')
          .replace(/√/g, 'sqrt');
     s = s.replace(/[\u2080-\u2089]/g, function (c) { return String(SUB.indexOf(c)); });
     s = s.replace(/\u207b?[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+/g, function (m) {
@@ -218,13 +219,15 @@
     return s.trim();
   }
 
+  /** k means 1/(4πε₀), except where it would be read as kappa (a dielectric constant) */
+  function coulombK(vars) { return vars.indexOf('eps0') >= 0 && vars.indexOf('k') < 0 && !vars.some(function (v) { return /^kappa/.test(v); }); }
   /** Names a student may type for a part, longest first, mapped to the canonical variable. */
   function nameTable(vars) {
     var t = {}; vars.forEach(function (v) { t[v] = v; });
     t.pi = 'pi';
     if (vars.indexOf('eps0') >= 0) {
       ['epsilon0', 'epsilono', 'epsilonnaught', 'epsnaught', 'epso', 'eps', 'epsilon', 'e0'].forEach(function (a) { if (!t[a] && vars.indexOf(a) < 0) t[a] = 'eps0'; });
-      if (vars.indexOf('k') < 0) t.k = 'k';
+      if (coulombK(vars)) t.k = 'k';
     }
     if (vars.indexOf('rho0') >= 0) ['rhoo', 'rhonaught'].forEach(function (a) { t[a] = 'rho0'; });
     Object.keys(FUNCS).forEach(function (f) { t[f] = '#' + f; });
@@ -413,7 +416,7 @@
 
   function symbolHelp(vars) {
     var list = vars.map(function (v) { return VAR_TYPE[v] ? varNice(v) + ' (type ' + varTyped(v) + ')' : v; });
-    if (vars.indexOf('eps0') >= 0) list.push('k');
+    if (coulombK(vars)) list.push('k');
     list.push('π (type pi)');
     return 'Use: ' + list.join(', ') + '.';
   }

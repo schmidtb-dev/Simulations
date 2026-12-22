@@ -731,15 +731,199 @@
   }
   var QE_ = Engine.CONST.E;
 
+  /* #####################################################################
+   * UNIT 10 figures
+   * ##################################################################### */
+  function ring(cx, cy, r, inner, fill, cls) {          // annulus between inner and r
+    function circ(R) { return 'M' + f1(cx - R) + ' ' + f1(cy) + 'a' + f1(R) + ' ' + f1(R) + ' 0 1 0 ' + f1(2 * R) + ' 0a' + f1(R) + ' ' + f1(R) + ' 0 1 0 ' + f1(-2 * R) + ' 0z'; }
+    return '<path fill-rule="evenodd" d="' + circ(r) + circ(inner) + '"' + (fill ? ' fill="' + fill + '"' : '') + ' class="' + cls + '"/>';
+  }
+  function radial(id, cx, cy, r, ang, reach, label) {   // a radius arrow with a label beyond the drawing
+    var t = ang * PI / 180, cs = Math.cos(t), sn = Math.sin(t), x1 = cx + r * cs, y1 = cy - r * sn, x2 = cx + reach * cs, y2 = cy - reach * sn;
+    return '<line x1="' + f1(cx) + '" y1="' + f1(cy) + '" x2="' + f1(x1) + '" y2="' + f1(y1) + '" class="fg-dim" marker-end="url(#' + id + '-ah)"/>' +
+      '<line x1="' + f1(x1) + '" y1="' + f1(y1) + '" x2="' + f1(x2) + '" y2="' + f1(y2) + '" class="fg-ext"/>' +
+      T(x2 + (cs < 0 ? -6 : 6), y2 + 5, label, 'fg-txt sm', cs < 0 ? 'end' : 'start');
+  }
+  function battery(x, ytop, ybot, label) {             // vertical battery between two wires, long plate = +
+    var ym = (ytop + ybot) / 2;
+    return '<path d="M' + f1(x) + ' ' + f1(ytop) + 'V' + f1(ym - 7) + 'M' + f1(x) + ' ' + f1(ym + 7) + 'V' + f1(ybot) + '" class="fg-wire"/>' +
+      '<path d="M' + f1(x - 18) + ' ' + f1(ym - 7) + 'H' + f1(x + 18) + '" class="fg-wire"/><path d="M' + f1(x - 9) + ' ' + f1(ym + 7) + 'H' + f1(x + 9) + '" class="fg-wire thick"/>' +
+      T(x + 26, ym - 8, '+', 'fg-txt sm', 'start') + T(x + 26, ym + 18, '−', 'fg-txt sm', 'start') + T(x + 40, ym + 6, label, 'fg-txt', 'start');
+  }
+  function plates(id, x0, x1, ytop, ybot) {             // two horizontal plates, + on top
+    var g = '<rect x="' + f1(x0) + '" y="' + f1(ytop - 10) + '" width="' + f1(x1 - x0) + '" height="10" rx="2" fill="url(#' + id + '-metal)" class="fg-plate"/>' +
+            '<rect x="' + f1(x0) + '" y="' + f1(ybot) + '" width="' + f1(x1 - x0) + '" height="10" rx="2" fill="url(#' + id + '-metal)" class="fg-plate"/>';
+    for (var x = x0 + 16; x < x1 - 8; x += 28) g += pm(x, ytop - 17, true, 3.6, 1) + pm(x, ybot + 18, false, 3.6, 1);
+    return g;
+  }
+
+  /* 10.1 two spheres joined by a long wire */
+  function figTwoSpheresWire(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 340, cy = 172, g = '';
+    var s = 78 / Math.max(p.R1, p.R2), r1 = Math.max(14, p.R1 * s), r2 = Math.max(14, p.R2 * s), x1 = 180, x2 = 580;
+    // the wire, with a break to show it is long
+    g += '<path d="M' + x1 + ' ' + f1(cy - r1) + 'V70H' + (W / 2 - 18) + 'M' + (W / 2 + 18) + ' 70H' + x2 + 'V' + f1(cy - r2) + '" class="fg-wire"/>';
+    g += '<path d="M' + (W / 2 - 22) + ' 82l10 -24M' + (W / 2 + 12) + ' 82l10 -24" class="fg-ink"/>' + T(W / 2, 50, 'long thin wire', 'fg-txt sm muted', 'middle');
+    [[x1, r1, p.Q1, p.R1, '1'], [x2, r2, p.Q2, p.R2, '2']].forEach(function (S) {
+      var x = S[0], r = S[1], q = S[2], n = Math.min(22, Math.round(Math.abs(q) / 1.5) + 4);
+      g += '<circle cx="' + x + '" cy="' + cy + '" r="' + f1(r) + '" fill="url(#' + id + '-metal)" class="fg-plate"/>';
+      for (var k = 0; k < n; k++) { var t = 2 * PI * (k + 0.5) / n; g += pm(x + (r + 9) * Math.cos(t), cy - (r + 9) * Math.sin(t), q > 0, 3.2, 1); }
+      g += T(x, cy + Math.max(r1, r2) + 44, sym('R', S[4], ' = ' + S[3] + ' cm'), 'fg-txt', 'middle') +
+           T(x, cy + Math.max(r1, r2) + 70, sym('Q', S[4], ' = ' + qtxt(q, 'nC') + ' at first'), 'fg-txt sm', 'middle');
+    });
+    g += T(W / 2, cy + 6, 'far apart (not to scale)', 'fg-txt sm muted', 'middle');
+    return frame(id, W, H, g, 'Two conducting spheres, radii ' + p.R1 + ' cm and ' + p.R2 + ' cm, far apart and joined by a long thin wire. Sphere 1 starts with ' + p.Q1 + ' nC and sphere 2 with ' + p.Q2 + ' nC.');
+  }
+
+  /* 10.2 metal sphere in a thick metal shell */
+  function figSphereShell(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 400, cx = 240, cy = 200, g = '';
+    var s = 165 / p.ccm, a = p.acm * s, b = p.bcm * s, cc = p.ccm * s;
+    g += ring(cx, cy, cc, b, 'url(#' + id + '-metal)', 'fg-plate');
+    g += '<circle cx="' + cx + '" cy="' + cy + '" r="' + f1(a) + '" fill="url(#' + id + '-metal)" class="fg-plate"/>';
+    var n = Math.min(16, Math.abs(p.q) + 4);
+    for (var k = 0; k < n; k++) { var t = 2 * PI * (k + 0.5) / n; g += pm(cx + (a - 7) * Math.cos(t), cy - (a - 7) * Math.sin(t), p.q > 0, 3, 1); }
+    g += dot(cx, cy, 3);
+    g += radial(id, cx, cy, a, 300, cc + 26, sym('a'));
+    g += radial(id, cx, cy, b, 150, cc + 26, sym('b'));
+    g += radial(id, cx, cy, cc, 205, cc + 26, sym('c'));
+    var lx = 500, ly = 110;
+    g += T(lx, ly, sym('a', '', ' = ' + p.acm + ' cm'), 'fg-txt', 'start') + T(lx, ly + 28, sym('b', '', ' = ' + p.bcm + ' cm'), 'fg-txt', 'start') +
+         T(lx, ly + 56, sym('c', '', ' = ' + p.ccm + ' cm'), 'fg-txt', 'start');
+    g += T(lx, ly + 100, 'sphere: ' + sym('q', '', ' = ' + qtxt(p.q, 'nC')), 'fg-txt', 'start') + T(lx, ly + 128, 'shell: ' + sym('Q', 's', ' = ' + qtxt(p.Qs, 'nC')), 'fg-txt', 'start');
+    g += T(lx, ly + 170, 'Both are metal.', 'fg-txt sm muted', 'start');
+    return frame(id, W, H, g, 'A metal sphere of radius ' + p.acm + ' cm at the center of a thick metal shell with inner radius ' + p.bcm + ' cm and outer radius ' + p.ccm + ' cm.');
+  }
+
+  /* 10.3 slab entering an isolated capacitor */
+  function figSlab(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 340, x0 = 150, x1 = 560, ytop = 90, dpx = 170, ybot = ytop + dpx, g = '';
+    var tpx = dpx * p.tmm / p.dmm, sx = x0 + 70;
+    g += plates(id, x0, x1, ytop, ybot);
+    g += '<rect x="' + sx + '" y="' + f1(ybot - tpx) + '" width="' + (x1 - x0) + '" height="' + f1(tpx) + '" class="fg-diel"/>';
+    g += T(sx + 120, ybot - tpx / 2 + 6, 'κ = ' + p.kappa, 'fg-txt', 'middle');
+    g += '<line x1="' + (x1 + 90) + '" y1="' + f1(ybot - tpx / 2) + '" x2="' + (x1 + 40) + '" y2="' + f1(ybot - tpx / 2) + '" class="fg-vec" marker-end="url(#' + id + '-ah)"/>' +
+         T(x1 + 112, ybot - tpx / 2 - 14, 'slides in', 'fg-txt sm muted', 'middle');
+    // dimensions: d on the left, t on the right edge of the slab's leading face
+    var xd = x0 - 34;
+    g += dim(id, xd, ytop, xd, ybot) + '<path d="M' + (x0 - 4) + ' ' + ytop + 'H' + (xd - 6) + 'M' + (x0 - 4) + ' ' + ybot + 'H' + (xd - 6) + '" class="fg-ext"/>' + T(xd - 10, (ytop + ybot) / 2 + 6, sym('d'), 'fg-txt', 'end');
+    var xt = sx - 22;
+    g += dim(id, xt, ybot - tpx, xt, ybot) + '<path d="M' + (sx - 2) + ' ' + f1(ybot - tpx) + 'H' + (xt - 6) + '" class="fg-ext"/>' + T(xt - 8, ybot - tpx / 2 + 6, sym('t'), 'fg-txt', 'end');
+    g += T(W / 2 - 40, H - 22, sym('A', '', ' = ' + p.A + ' cm²') + '&#160;&#160;&#160;&#160;' + sym('d', '', ' = ' + p.dmm + ' mm') + '&#160;&#160;&#160;&#160;' + sym('t', '', ' = ' + p.tmm + ' mm') + '&#160;&#160;&#160;&#160;' + 'battery disconnected', 'fg-txt sm', 'middle');
+    return frame(id, W, H, g, 'A charged parallel-plate capacitor, disconnected from its battery, with a dielectric slab of thickness ' + p.tmm + ' mm sliding in against the lower plate. The gap is ' + p.dmm + ' mm.');
+  }
+
+  /* 10.4 coaxial cable cross-section */
+  function figCoax10(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 400, cx = 240, cy = 200, g = '';
+    var s = 160 / p.bmm, a = Math.max(7, p.amm * s), cc = p.cmm * s, b = p.bmm * s;
+    g += '<circle cx="' + cx + '" cy="' + cy + '" r="' + f1(b) + '" class="fg-airgap"/>';
+    g += ring(cx, cy, cc, a, null, 'fg-diel');
+    g += ring(cx, cy, b + 7, b, 'url(#' + id + '-metal)', 'fg-plate');
+    g += '<circle cx="' + cx + '" cy="' + cy + '" r="' + f1(a) + '" fill="url(#' + id + '-metal)" class="fg-plate"/>';
+    g += radial(id, cx, cy, a, 35, b + 34, sym('a'));
+    g += radial(id, cx, cy, cc, 145, b + 34, sym('c'));
+    g += radial(id, cx, cy, b, 250, b + 34, sym('b'));
+    g += T(cx + (a + cc) / 2 * Math.cos(-0.5), cy - (a + cc) / 2 * Math.sin(-0.5) + 5, 'κ', 'fg-txt it', 'middle');
+    g += T(cx + (cc + b) / 2 * Math.cos(-0.9), cy - (cc + b) / 2 * Math.sin(-0.9) + 5, 'air', 'fg-txt sm muted', 'middle');
+    var lx = 500, ly = 100;
+    g += T(lx, ly, 'Cross-section', 'fg-txt sm muted', 'start');
+    g += T(lx, ly + 30, sym('a', '', ' = ' + p.amm + ' mm'), 'fg-txt', 'start') + T(lx, ly + 58, sym('c', '', ' = ' + p.cmm + ' mm'), 'fg-txt', 'start') +
+         T(lx, ly + 86, sym('b', '', ' = ' + p.bmm + ' mm'), 'fg-txt', 'start') + T(lx, ly + 126, 'κ = ' + p.kappa + ' for a < r < c', 'fg-txt', 'start') +
+         T(lx, ly + 154, sym('L', '', ' = ' + p.L + ' m'), 'fg-txt', 'start') + T(lx, ly + 182, sym('V', '0', ' = ' + p.V0 + ' V'), 'fg-txt', 'start');
+    return frame(id, W, H, g, 'Cross-section of a coaxial cable: inner conductor of radius ' + p.amm + ' mm, a dielectric layer out to ' + p.cmm + ' mm, then air out to the outer conductor at ' + p.bmm + ' mm.');
+  }
+
+  /* 10.5 slab sliding in, battery connected */
+  function figBatterySlab(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 330, x0 = 170, x1 = 520, ytop = 90, ybot = 250, xb = 610, g = '';
+    var xs = x0 + (x1 - x0) * p.f;
+    g += '<path d="M' + x1 + ' ' + (ytop - 5) + 'H' + xb + 'V' + ytop + 'M' + xb + ' ' + ybot + 'V' + (ybot + 5) + 'H' + x1 + '" class="fg-wire"/>';
+    g += battery(xb, ytop, ybot, sym('V', '0', ' = ' + p.V0 + ' V'));
+    g += plates(id, x0, x1, ytop, ybot);
+    g += '<rect x="' + (x0 - 70) + '" y="' + ytop + '" width="' + f1(xs - x0 + 70) + '" height="' + (ybot - ytop) + '" class="fg-diel"/>';
+    g += T((x0 + xs) / 2, (ytop + ybot) / 2 + 6, 'κ = ' + p.kappa, 'fg-txt', 'middle');
+    var ym = (ytop + ybot) / 2;
+    g += '<line x1="' + (x0 - 150) + '" y1="' + ym + '" x2="' + (x0 - 78) + '" y2="' + ym + '" class="fg-vec" marker-end="url(#' + id + '-ah)"/>' + T(x0 - 114, ym - 14, 'slides in', 'fg-txt sm muted', 'middle');
+    g += dim(id, x0, ybot + 40, xs, ybot + 40) + '<path d="M' + f1(xs) + ' ' + (ybot + 14) + 'V' + (ybot + 46) + '" class="fg-ext"/>' + T((x0 + xs) / 2, ybot + 62, 'covers ' + Math.round(p.f * 100) + '% of the area', 'fg-txt sm', 'middle');
+    g += T((xs + x1) / 2, (ytop + ybot) / 2 + 6, 'air', 'fg-txt sm muted', 'middle');
+    g += T((x0 + x1) / 2, 34, sym('A', '', ' = ' + p.A + ' cm²') + '&#160;&#160;&#160;&#160;' + sym('d', '', ' = ' + p.dmm + ' mm'), 'fg-txt sm', 'middle');
+    return frame(id, W, H, g, 'A parallel-plate capacitor connected to a ' + p.V0 + ' V battery, with a dielectric slab as thick as the gap slid in to cover ' + Math.round(p.f * 100) + ' percent of the plate area.');
+  }
+
+  /* 10.6 graded dielectric */
+  function figGraded(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 360, x0 = 200, x1 = 480, ytop = 60, ybot = 270, g = '';
+    var op = function (k) { return (0.1 + 0.085 * k).toFixed(2); };
+    g += '<defs><linearGradient id="' + id + '-kap" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="stop-diel" stop-opacity="' + op(p.k1) + '"/><stop offset="1" class="stop-diel" stop-opacity="' + op(p.k2) + '"/></linearGradient></defs>';
+    g += '<rect x="' + x0 + '" y="' + ytop + '" width="' + (x1 - x0) + '" height="' + (ybot - ytop) + '" fill="url(#' + id + '-kap)"/>';
+    g += '<rect x="' + (x0 - 12) + '" y="' + (ytop - 10) + '" width="12" height="' + (ybot - ytop + 20) + '" rx="2" fill="url(#' + id + '-metalx)" class="fg-plate"/>';
+    g += '<rect x="' + x1 + '" y="' + (ytop - 10) + '" width="12" height="' + (ybot - ytop + 20) + '" rx="2" fill="url(#' + id + '-metalx)" class="fg-plate"/>';
+    g += T(x0 - 6, ytop - 22, 'plate 1', 'fg-txt sm', 'middle') + T(x1 + 6, ytop - 22, 'plate 2', 'fg-txt sm', 'middle');
+    g += T(x0, ybot + 30, 'κ₁ = ' + p.k1, 'fg-txt', 'middle') + T(x1, ybot + 30, 'κ₂ = ' + p.k2, 'fg-txt', 'middle');
+    var ya = ybot + 52;
+    g += '<line x1="' + x0 + '" y1="' + ya + '" x2="' + (x1 + 40) + '" y2="' + ya + '" class="fg-axis" marker-end="url(#' + id + '-ah)"/>' + T(x1 + 46, ya + 6, sym('x'), 'fg-txt', 'start');
+    g += '<path d="M' + x0 + ' ' + (ya - 6) + 'v12M' + x1 + ' ' + (ya - 6) + 'v12" class="fg-ink"/>' + T(x0, ya + 24, '0', 'fg-txt sm', 'middle') + T(x1, ya + 24, sym('d', '', ' = ' + p.dmm + ' mm'), 'fg-txt sm', 'middle');
+    // inset: kappa(x)
+    var ix = 560, iy = 90, iw = 150, ih = 110, km = Math.max(p.k1, p.k2) * 1.1, Y = function (k) { return ih - ih * k / km; };
+    g += '<g transform="translate(' + ix + ' ' + iy + ')"><line x1="0" y1="' + ih + '" x2="' + (iw + 12) + '" y2="' + ih + '" class="fg-axis" marker-end="url(#' + id + '-ah)"/>' +
+         '<line x1="0" y1="' + ih + '" x2="0" y2="-10" class="fg-axis" marker-end="url(#' + id + '-ah)"/>' +
+         '<path d="M0 ' + f1(Y(p.k1)) + 'L' + iw + ' ' + f1(Y(p.k2)) + '" class="fg-fn"/>' +
+         T(-6, Y(p.k1) + 5, 'κ₁', 'fg-txt sm', 'end') + T(iw + 6, Y(p.k2) - 6, 'κ₂', 'fg-txt sm', 'start') + T(8, -4, 'κ(x)', 'fg-txt sm', 'start') +
+         T(iw, ih + 18, sym('d'), 'fg-txt sm', 'middle') + '</g>';
+    g += T(ix, iy + ih + 60, sym('A', '', ' = ' + p.A + ' cm²'), 'fg-txt sm', 'start') + T(ix, iy + ih + 84, sym('V', '0', ' = ' + p.V0 + ' V'), 'fg-txt sm', 'start');
+    return frame(id, W, H, g, 'A parallel-plate capacitor whose dielectric constant rises or falls linearly from ' + p.k1 + ' at plate 1 to ' + p.k2 + ' at plate 2; darker shading means larger kappa.');
+  }
+
+  /* ---------- unit 10 worked-solution graphs ---------- */
+  function solSphereShell(p, c, idp) {
+    var id = idp || ('f' + (++uid)), rmax = 1.8 * c.c, ser = [], vals = [0];
+    for (var i = 0; i <= 240; i++) { var r = rmax * i / 240; ser.push([r * 100, c.V(Math.max(r, 1e-9))]); vals.push(c.V(Math.max(r, 1e-9))); }
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), pad = (hi - lo) * 0.14;
+    return plot(id, {
+      xmin: 0, xmax: rmax * 100, ymin: lo - (lo < 0 ? pad : 0), ymax: hi + (hi > 0 ? pad : 0), xlabel: 'r (cm)', ylabel: 'V (V)',
+      regions: [[0, c.a * 100], [c.b * 100, c.c * 100]], series: [ser],
+      vlabels: [{ x: c.a * 100, label: 'a' }, { x: c.b * 100, label: 'b' }, { x: c.c * 100, label: 'c' }],
+      aria: 'Graph of potential versus radius: constant inside the sphere, changing between a and b, constant in the metal of the shell, then falling as one over r outside.'
+    });
+  }
+  function solCoax10(p, c, idp) {
+    var id = idp || ('f' + (++uid)), s1 = [], s2 = [], i;
+    for (i = 0; i <= 80; i++) { var r = c.a + (c.c - c.a) * i / 80; s1.push([r * 1000, c.E(r) / 1e3]); }
+    for (i = 0; i <= 80; i++) { var r2 = c.c + (c.b - c.c) * i / 80; s2.push([r2 * 1000, c.lam / (2 * PI * 8.8541878128e-12 * r2) / 1e3]); }
+    var hi = Math.max(c.Ea, c.Ec) / 1e3;
+    return plot(id, {
+      xmin: 0, xmax: c.b * 1000 * 1.05, ymin: 0, ymax: hi * 1.18, xlabel: 'r (mm)', ylabel: 'E (kV/m)',
+      regions: [[c.a * 1000, c.c * 1000]], series: [s1, s2], connectors: [[c.c * 1000, c.EcIn / 1e3, c.Ec / 1e3]],
+      marks: [{ x: c.a * 1000, y: c.Ea / 1e3, label: 'r = a', dy: -12 }, { x: c.c * 1000, y: c.Ec / 1e3, label: 'just outside the dielectric', dy: -12 }],
+      vlabels: [{ x: c.a * 1000, label: 'a' }, { x: c.c * 1000, label: 'c' }, { x: c.b * 1000, label: 'b' }],
+      aria: 'Graph of field strength versus radius in the cable: falling as one over r in the shaded dielectric, jumping up by a factor of kappa at its outer edge, then falling as one over r in the air.'
+    });
+  }
+  function solGraded(p, c, idp) {
+    var id = idp || ('f' + (++uid)), ser = [];
+    for (var i = 0; i <= 120; i++) { var x = c.d * i / 120; ser.push([x * 1000, c.sig / (8.8541878128e-12 * c.kap(x)) / 1e3]); }
+    var hi = Math.max(c.E1, c.E2) / 1e3;
+    return plot(id, {
+      xmin: 0, xmax: c.d * 1000, ymin: 0, ymax: hi * 1.18, xlabel: 'x (mm), from plate 1', ylabel: 'E (kV/m)', series: [ser],
+      hlines: [{ y: p.V0 / c.d / 1e3, label: 'average field V₀/d', left: p.k1 > p.k2 }],
+      marks: [{ x: 0, y: c.E1 / 1e3, label: 'plate 1', dx: 10, dy: -8 }, { x: c.d * 1000, y: c.E2 / 1e3, label: 'plate 2', dx: -10, dy: -8, anchor: 'end' }],
+      aria: 'Graph of the field across the gap: largest next to the plate with the smaller dielectric constant.'
+    });
+  }
+
   /* ---------- registry ---------- */
   var problem = {
     'u8-zero-field': figZeroField, 'u8-rod': figRod, 'u8-sphere': figSphere, 'u8-coax': figCoax, 'u8-flux-disk': figFluxDisk,
     'u8-shell': figShell, 'u8-arc': figArc,
     'u9-assemble': figAssemble, 'u9-ring-axis': figRingAxis, 'u9-rod-potential': figRodV, 'u9-v-graph': figVGraph,
-    'u9-two-spheres': figTwoSpheres, 'u9-sphere-probe': figSphereProbe
+    'u9-two-spheres': figTwoSpheres, 'u9-sphere-probe': figSphereProbe,
+    'u10-two-spheres': figTwoSpheresWire, 'u10-sphere-shell': figSphereShell, 'u10-slab': figSlab, 'u10-coax': figCoax10,
+    'u10-battery-slab': figBatterySlab, 'u10-graded': figGraded
   };
   var solution = { 'u8-sphere': solSphere, 'u8-coax': solCoax, 'u8-shell': solShell,
-    'u9-ring-axis': solRingAxis, 'u9-v-graph': solVGraph, 'u9-sphere-probe': solSphereProbe };
+    'u9-ring-axis': solRingAxis, 'u9-v-graph': solVGraph, 'u9-sphere-probe': solSphereProbe,
+    'u10-sphere-shell': solSphereShell, 'u10-coax': solCoax10, 'u10-graded': solGraded };
 
   /** Decorative figure for the sign-in screen: two charges and their field lines, nothing to solve. */
   function hero(seed) {

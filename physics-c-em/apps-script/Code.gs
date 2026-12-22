@@ -47,6 +47,10 @@ var ASSIGNMENTS = [
   {
     id: 'u9-ps1',
     title: 'Unit 9 problem set'
+  },
+  {
+    id: 'u10-ps1',
+    title: 'Unit 10 problem set'
   }
 ];
 var MANIFEST = [
@@ -194,6 +198,81 @@ var MANIFEST = [
     id: 'u9-sphere-probe',
     assignment: 'u9-ps1',
     title: 'A proton fired at a charged sphere',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e'
+    ]
+  },
+  {
+    id: 'u10-two-spheres',
+    assignment: 'u10-ps1',
+    title: 'Two conducting spheres joined by a wire',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e'
+    ]
+  },
+  {
+    id: 'u10-sphere-shell',
+    assignment: 'u10-ps1',
+    title: 'A metal sphere inside a metal shell',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+      'f'
+    ]
+  },
+  {
+    id: 'u10-slab',
+    assignment: 'u10-ps1',
+    title: 'A dielectric slab in a charged capacitor',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+      'f'
+    ]
+  },
+  {
+    id: 'u10-coax',
+    assignment: 'u10-ps1',
+    title: 'A coaxial cable with a dielectric layer',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e'
+    ]
+  },
+  {
+    id: 'u10-battery-slab',
+    assignment: 'u10-ps1',
+    title: 'Sliding a dielectric in with the battery connected',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+      'f'
+    ]
+  },
+  {
+    id: 'u10-graded',
+    assignment: 'u10-ps1',
+    title: 'A capacitor with a graded dielectric',
     parts: [
       'a',
       'b',

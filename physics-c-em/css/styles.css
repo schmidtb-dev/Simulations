@@ -272,6 +272,11 @@ dialog .row { display: flex; justify-content: flex-end; margin-top: 14px; }
 .fg-tickgrid { stroke: var(--grid); stroke-width: 1; } .fg-tickgrid.zero { stroke: var(--muted); stroke-width: 1.2; }
 .fg-region { fill: var(--metal-tint); opacity: .45; }
 .fg-ghost { fill: none; stroke: var(--muted); stroke-width: 1.4; stroke-dasharray: 4 4; }
+.fg-plate { stroke: var(--ink); stroke-width: 1.2; }
+.fg-wire { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; } .fg-wire.thick { stroke-width: 4.5; }
+.fg-diel { fill: color-mix(in srgb, var(--field) 24%, var(--sheet)); stroke: var(--field); stroke-width: 1.2; }
+.stop-diel { stop-color: var(--field); }
+.fg-airgap { fill: var(--sheet); stroke: none; }
 .fg-tunnel { fill: var(--sheet); stroke: var(--ink); stroke-width: 1; opacity: .9; }
 
 /* ---------- responsive ---------- */
