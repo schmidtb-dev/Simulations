@@ -2280,7 +2280,7 @@ The components perpendicular to the ${axis}-axis cancel in pairs; only \(dE\cos\
     generate: function (rng) {
       var R = rng.step(1, 20, 1), C = rng.pick([10, 22, 33, 47, 68, 100, 220]), tau = R * C;      // kΩ × µF = ms
       return { V0: rng.step(3, 24, 1.5), Rk: R, CuF: C, t1: Number((tau * rng.pick([0.3, 0.5, 0.8, 1.2, 1.5, 2])).toPrecision(2)),
-               f: rng.pick([0.5, 0.75, 0.9, 0.95, 0.99]) };
+               f: rng.pick([0.6, 0.75, 0.8, 0.9, 0.95, 0.99]) };   // not 0.5: there, solving e^(-t/RC) = f by mistake gives the right answer
     },
 
     calc: function (p) {

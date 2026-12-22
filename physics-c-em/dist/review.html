@@ -402,7 +402,7 @@ table.ans { border-collapse: collapse; width: 100%; font-size: 13.5px; }
 table.ans th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12.5px; border-bottom: 1px solid var(--rule); padding: 4px 6px; }
 table.ans td { border-bottom: 1px solid var(--rule); padding: 5px 6px; vertical-align: top; }
 .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; word-break: break-word; }
-</style></head><body><!-- built 2026-12-22T16:36:52.584Z by tools/build-bundles.js -->
+</style></head><body><!-- built 2026-12-22T16:39:08.312Z by tools/build-bundles.js -->
 <div id="review"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/contrib/auto-render.min.js"></script>
@@ -3435,7 +3435,7 @@ The components perpendicular to the ${axis}-axis cancel in pairs; only \(dE\cos\
     generate: function (rng) {
       var R = rng.step(1, 20, 1), C = rng.pick([10, 22, 33, 47, 68, 100, 220]), tau = R * C;      // kΩ × µF = ms
       return { V0: rng.step(3, 24, 1.5), Rk: R, CuF: C, t1: Number((tau * rng.pick([0.3, 0.5, 0.8, 1.2, 1.5, 2])).toPrecision(2)),
-               f: rng.pick([0.5, 0.75, 0.9, 0.95, 0.99]) };
+               f: rng.pick([0.6, 0.75, 0.8, 0.9, 0.95, 0.99]) };   // not 0.5: there, solving e^(-t/RC) = f by mistake gives the right answer
     },
 
     calc: function (p) {
