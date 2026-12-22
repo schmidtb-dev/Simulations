@@ -12,7 +12,7 @@ katexCss = katexCss.replace(/,\s*url\([^)]*\.(?:woff|ttf)[^)]*\)\s*format\([^)]*
 
 let css = rd('css/styles.css').replace(/@font-face\s*\{[^}]*\}\s*/g, '')
   .replace(/"Plex Sans"/g, '"IBM Plex Sans"').replace(/"Plex Serif"/g, '"IBM Plex Serif"');
-const js = ['js/config.js', 'js/engine.js', 'js/problems.js', 'js/figures.js', 'js/app.js'].map(f => rd(f).replace(/<\/script/gi, '<\\/script')).join('\n;\n');
+const js = ['vendor/qrcode/qrcode.js', 'js/config.js', 'js/engine.js', 'js/problems.js', 'js/figures.js', 'js/app.js'].map(f => rd(f).replace(/<\/script/gi, '<\\/script')).join('\n;\n');
 
 const html = `<title>Physics C problem sets</title>
 <meta charset="utf-8">

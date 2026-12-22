@@ -495,7 +495,7 @@ function setup() {
   ro.setFrozenRows(1);
   ro.getRange(1, 1, 1, 2).setFontWeight('bold');
   ro.setColumnWidth(1, 200); ro.setColumnWidth(2, 280);
-  buildReports_();
+  buildReports_(true);
   try {                                                  // a new Sheet starts with an empty "Sheet1"; remove it if nothing was put there
     var blank = SpreadsheetApp.getActive().getSheetByName('Sheet1');
     if (blank && blank.getLastRow() === 0 && blank.getLastColumn() === 0) SpreadsheetApp.getActive().deleteSheet(blank);
@@ -505,12 +505,14 @@ function setup() {
 }
 
 /** Rebuilds every report tab. Runs by itself when you edit the Roster tab. */
-function buildReports() { teacherOnly_(); buildReports_(); }
-function buildReports_() {
+function buildReports() { teacherOnly_(); buildReports_(true); }
+/** order=true also puts the tabs in order and shows Students; editing the Roster rebuilds quietly, without jumping tabs. */
+function buildReports_(order) {
   buildGradebook_();
   buildTries_();
   buildStudents_();
   buildItemAnalysis_();
+  if (!order) return;
   try {                                                  // put the reports in a sensible order
     var ss = SpreadsheetApp.getActive();
     [SHEET_STUDENTS, SHEET_GRADEBOOK, SHEET_TRIES, SHEET_ITEMS, SHEET_WORK, SHEET_ATTEMPTS, SHEET_EVENTS, SHEET_ROSTER].forEach(function (n, i) {
