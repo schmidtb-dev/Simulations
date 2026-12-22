@@ -1,4 +1,4 @@
-/* problems.js — Unit 8: Electric Charges, Fields, and Gauss's Law; Unit 9: Electric Potential Energy, Electric Potential, and Conservation of Energy; Unit 10: Conductors and Capacitors; Unit 11: Electric Circuits
+/* problems.js — Unit 8: Electric Charges, Fields, and Gauss's Law; Unit 9: Electric Potential Energy, Electric Potential, and Conservation of Energy; Unit 10: Conductors and Capacitors; Unit 11: Electric Circuits; Unit 12: Magnetic Fields and Electromagnetism
  *
  * Each problem:
  *   generate(rng)  -> small object of the random choices (this is what gets logged to the Sheet)
@@ -2553,6 +2553,568 @@ The components perpendicular to the ${axis}-axis cancel in pairs; only \(dE\cos\
 <p><b>(f)</b> At \(R=r\), the load and the internal resistance carry the same current and have equal resistance, so they get equal power: <b>one half</b>. Maximum power is not maximum efficiency. The graph below shows \(P(R)\).</p>`;
     },
     solutionFigure: true
+  });
+
+  /* #####################################################################
+   * UNIT 12: Magnetic fields and electromagnetism
+   * ##################################################################### */
+  var MU0 = C.MU0, AMU = C.U;
+  function deg(x) { return x * PI / 180; }
+
+  /* =====================================================================
+   * 12.1 Mass spectrometer   (velocity selector, circular motion in B)
+   * ===================================================================== */
+  var ISOTOPES = [
+    { el: 'lithium', sym: 'Li', m: [6, 7] }, { el: 'boron', sym: 'B', m: [10, 11] }, { el: 'carbon', sym: 'C', m: [12, 13] },
+    { el: 'neon', sym: 'Ne', m: [20, 22] }, { el: 'magnesium', sym: 'Mg', m: [24, 26] }, { el: 'chlorine', sym: 'Cl', m: [35, 37] },
+    { el: 'potassium', sym: 'K', m: [39, 41] }
+  ];
+  problems.push({
+    id: 'u12-mass-spec',
+    title: 'Separating isotopes with a magnetic field',
+    topic: 'Forces on moving charges; velocity selector; circular motion',
+    difficulty: 3,
+    minutes: 12,
+
+    generate: function (rng) {
+      return { iso: rng.int(0, ISOTOPES.length - 1), z: rng.pick([1, 2]), E: rng.step(20, 200, 10), B1: rng.step(0.1, 0.6, 0.05), B2: rng.step(0.2, 1.0, 0.05),
+               s1: rng.sign(), s2: rng.sign() };                 // s = +1: field into the page
+    },
+
+    calc: function (p) {
+      var I = ISOTOPES[p.iso], q = p.z * C.E, v = p.E * 1e3 / p.B1, m1 = I.m[0] * AMU, m2 = I.m[1] * AMU;
+      var r1 = m1 * v / (q * p.B2), r2 = m2 * v / (q * p.B2);
+      return { iso: I, q: q, v: v, m1: m1, m2: m2, r1: r1, r2: r2, dx: 2 * (r2 - r1), t1: PI * m1 / (q * p.B2),
+               curve: p.s2 > 0 ? 'up' : 'down', Edir: p.s1 > 0 ? 'down' : 'up' };
+    },
+
+    statement: function (p) {
+      var I = ISOTOPES[p.iso], ch = p.z === 1 ? 'singly' : 'doubly';
+      return R`<p>A beam of ${ch} charged positive ${I.el} ions contains two isotopes, \({}^{${I.m[0]}}\text{${I.sym}}\) and \({}^{${I.m[1]}}\text{${I.sym}}\) (masses \(${I.m[0]}\,u\) and \(${I.m[1]}\,u\)). The ions move to the right through a velocity selector, where a magnetic field \(B_1=${g(p.B1)}\ \text{T}\) (${p.s1 > 0 ? 'into' : 'out of'} the page) and an electric field of magnitude \(E=${g(p.E)}\ \text{kV/m}\) are perpendicular to each other and to the beam.
+        Ions that pass straight through enter a region with a uniform field \(B_2=${g(p.B2)}\ \text{T}\) (${p.s2 > 0 ? 'into' : 'out of'} the page), travel half a circle, and hit a detector plate. Ignore gravity.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a',
+        prompt: function () { return R`How fast are the ions that pass straight through the velocity selector?`; },
+        unit: R`\text{km/s}`, scale: 1e3, signless: true,
+        answer: function (p) { return this.__p.calc(p).v; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: p.E * 1e3 * p.B1, msg: 'The forces balance when qE = qvB, so v = E/B, not EB.' },
+          { value: p.B1 / (p.E * 1e3), msg: 'You have it upside down: qE = qvB gives v = E/B.' },
+          { value: p.E / p.B1, msg: 'Convert the field to V/m: 1 kV/m = 1000 V/m.' }
+        ]; } },
+      { id: 'b', label: 'b', type: 'choice',
+        prompt: function () { return R`Which way must the electric field in the velocity selector point?`; },
+        options: function () {
+          var why = 'For ions to pass straight through, the electric force must cancel the magnetic force qv × B₁. Find the direction of v × B₁ for a positive ion moving right.';
+          return [
+            { id: 'up', text: 'Toward the top of the page.', why: why },
+            { id: 'down', text: 'Toward the bottom of the page.', why: why },
+            { id: 'right', text: 'Along the beam, to the right.', why: 'An electric field along the beam would only speed the ions up or slow them down. ' + why },
+            { id: 'into', text: 'Parallel to B₁.', why: 'Then E and B₁ would not be perpendicular, and the forces could not cancel. ' + why }
+          ];
+        },
+        answer: function (p) { return this.__p.calc(p).Edir; } },
+      { id: 'c', label: 'c',
+        prompt: function (p) { return R`What is the radius of the path of the \({}^{${ISOTOPES[p.iso].m[0]}}\text{${ISOTOPES[p.iso].sym}}\) ions in \(B_2\)?`; },
+        unit: R`\text{cm}`, scale: 0.01,
+        answer: function (p) { return this.__p.calc(p).r1; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.m1 * c.v / (c.q * p.B1), msg: 'In the second region the field is B₂, not B₁.' },
+          { value: 2 * c.r1, msg: p.z === 2 ? 'That is twice the radius. These ions are doubly charged, so q = 2e; and r = mv/(qB) is a radius, not a diameter.' : 'That is the diameter. The radius is r = mv/(qB).' },
+          { value: c.r1 / ISOTOPES[p.iso].m[0], msg: 'The ion’s mass is its mass number times u = 1.66 × 10⁻²⁷ kg.' }
+        ]; } },
+      { id: 'd', label: 'd',
+        prompt: function () { return R`How far apart are the spots where the two isotopes hit the detector?`; },
+        unit: R`\text{mm}`, scale: 1e-3,
+        answer: function (p) { return this.__p.calc(p).dx; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.dx / 2, msg: 'That is the difference in radii. Each ion lands a full diameter from the entry slit, so the spots are 2Δr apart.' },
+          { value: 2 * c.r2, msg: 'That is where the heavier ions land, measured from the slit. Find the distance between the two spots.' }
+        ]; } },
+      { id: 'e', label: 'e',
+        prompt: function (p) { return R`How long does a \({}^{${ISOTOPES[p.iso].m[0]}}\text{${ISOTOPES[p.iso].sym}}\) ion spend in \(B_2\) before it hits the detector?`; },
+        unit: R`\mu\text{s}`, scale: 1e-6,
+        answer: function (p) { return this.__p.calc(p).t1; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: 2 * c.t1, msg: 'That is a full period. The ion travels only half a circle.' },
+          { value: c.r1 / c.v, msg: 'The ion travels half a circumference, πr, at speed v.' }
+        ]; } },
+      { id: 'f', label: 'f', type: 'choice',
+        prompt: function () { return R`After the ions enter \(B_2\) moving to the right, which way do they curve?`; },
+        options: function () {
+          var why = 'The force on a positive charge is qv × B. Use the right-hand rule with v to the right and B₂ in its direction.';
+          return [
+            { id: 'up', text: 'Toward the top of the page.', why: why },
+            { id: 'down', text: 'Toward the bottom of the page.', why: why },
+            { id: 'into', text: 'Into the page, along B₂.', why: 'The magnetic force is perpendicular to B. ' + why },
+            { id: 'none', text: 'They do not curve; the field is parallel to their motion.', why: 'B₂ is perpendicular to the page and the ions move in the page. ' + why }
+          ];
+        },
+        answer: function (p) { return this.__p.calc(p).curve; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p), I = c.iso;
+      return R`
+<p><b>(a)</b> In the selector the electric and magnetic forces cancel: \(qE=qvB_1\), so \(v=\dfrac{E}{B_1}=\dfrac{${g(p.E * 1000)}}{${g(p.B1)}}=${tex(c.v)}\ \text{m/s}\). The charge and mass drop out, so both isotopes come through at this speed.</p>
+<p><b>(b)</b> For a positive ion moving right with \(\vec B_1\) ${p.s1 > 0 ? 'into' : 'out of'} the page, \(q\vec v\times\vec B_1\) points ${p.s1 > 0 ? 'up' : 'down'}. The electric force must point the other way, so \(\vec E\) points <b>${c.Edir === 'up' ? 'toward the top of the page' : 'toward the bottom of the page'}</b>.</p>
+<p><b>(c)</b> In \(B_2\) the magnetic force supplies the centripetal force, \(qvB_2=mv^2/r\):</p>
+\[r=\frac{mv}{qB_2}=\frac{(${I.m[0]})(1.66\times10^{-27})(${tex(c.v)})}{(${tex(c.q)})(${g(p.B2)})}=${tex(c.r1 * 100)}\ \text{cm}\]
+<p><b>(d)</b> The heavier ions have \(r_2=${tex(c.r2 * 100)}\ \text{cm}\). Each lands one diameter from the slit, so the spots are \(2(r_2-r_1)=${tex(c.dx * 1000)}\ \text{mm}\) apart.</p>
+<p><b>(e)</b> Half a circle at speed \(v\): \(t=\dfrac{\pi r}{v}=\dfrac{\pi m}{qB_2}=${tex(c.t1 * 1e6)}\ \mu\text{s}\). It does not depend on the speed.</p>
+<p><b>(f)</b> \(q\vec v\times\vec B_2\) with \(\vec v\) to the right and \(\vec B_2\) ${p.s2 > 0 ? 'into' : 'out of'} the page points ${c.curve}, so the ions curve <b>toward the ${c.curve === 'up' ? 'top' : 'bottom'} of the page</b>.</p>`;
+    },
+    solutionFigure: true
+  });
+
+  /* =====================================================================
+   * 12.2 A charged particle spirals along a field   (helix: radius, pitch)
+   * ===================================================================== */
+  problems.push({
+    id: 'u12-helix',
+    title: 'A charged particle spirals along a field',
+    topic: 'Motion of a charge with velocity at an angle to B',
+    difficulty: 4,
+    minutes: 12,
+
+    generate: function (rng) {
+      var el = rng.sign() > 0, th = rng.step(20, 70, 5);
+      var o = el ? { el: 1, v: rng.step(1, 8, 0.5), B: rng.step(2, 20, 1) } : { el: 0, v: rng.step(1, 9, 0.5), B: rng.step(50, 500, 25) };
+      o.th = th;
+      var c = this.calc(o), n = rng.step(3, 40, 0.5);
+      o.Dcm = Number((n * c.pitch * 100).toPrecision(2));
+      return o;
+    },
+
+    calc: function (p) {
+      var m = p.el ? C.ME : C.MP, q = C.E, v = p.v * (p.el ? 1e6 : 1e5), B = p.B / 1000, th = deg(p.th);
+      var r = m * v * Math.sin(th) / (q * B), T = 2 * PI * m / (q * B), pitch = v * Math.cos(th) * T;
+      return { m: m, q: q, v: v, B: B, th: th, r: r, T: T, pitch: pitch, n: (p.Dcm || 0) / 100 / pitch, name: p.el ? 'electron' : 'proton' };
+    },
+
+    statement: function (p) {
+      var c = this.calc(p);
+      return R`<p>A${p.el ? 'n electron' : ' proton'} moving at \(${g(p.v)}\times10^{${p.el ? 6 : 5}}\ \text{m/s}\) enters a region with a uniform magnetic field \(B=${g(p.B)}\ \text{mT}\). Its velocity makes an angle \(\theta=${g(p.th)}^\circ\) with the field. The field is the only force that matters.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a', type: 'expr', vars: ['m', 'v', 'q', 'B', 'theta'],
+        prompt: function () { return R`The particle moves along a helix. Find the radius of the helix in terms of its mass \(m\), speed \(v\), charge magnitude \(q\), \(B\) and \(\theta\).`; },
+        answer: function () { return 'm*v*sin(theta)/(q*B)'; },
+        traps: function () { return [
+          { expr: 'm*v/(q*B)', msg: 'Only the velocity component perpendicular to B, v sin θ, goes around the circle.' },
+          { expr: 'm*v*cos(theta)/(q*B)', msg: 'θ is measured from the field, so the perpendicular component is v sin θ. v cos θ is the part along B.' },
+          { expr: 'q*B/(m*v*sin(theta))', msg: 'Upside down: qv⊥B = mv⊥²/r gives r = mv⊥/(qB).' }
+        ]; } },
+      { id: 'b', label: 'b',
+        prompt: function () { return R`Use your numbers to find the radius of the helix.`; },
+        unit: R`\text{mm}`, scale: 1e-3,
+        answer: function (p) { return this.__p.calc(p).r; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.m * c.v / (c.q * c.B), msg: 'Use only the perpendicular component of the velocity, v sin θ.' },
+          { value: c.m * c.v * Math.cos(c.th) / (c.q * c.B), msg: 'θ is measured from the field, so the perpendicular component is v sin θ.' },
+          { value: c.r * (p.el ? C.MP / C.ME : C.ME / C.MP), msg: 'Check which particle this is, and use its mass.' }
+        ]; } },
+      { id: 'c', label: 'c',
+        prompt: function () { return R`What is the pitch of the helix (the distance it moves along the field during one turn)?`; },
+        unit: R`\text{mm}`, scale: 1e-3,
+        answer: function (p) { return this.__p.calc(p).pitch; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: 2 * PI * c.r, msg: 'That is the circumference of the circle. The pitch is how far the particle moves <em>along</em> B in one period: v cos θ · T.' },
+          { value: c.v * Math.sin(c.th) * c.T, msg: 'The motion along the field uses the parallel component, v cos θ.' },
+          { value: c.v * c.T, msg: 'Only the component along the field, v cos θ, carries the particle along the axis.' }
+        ]; } },
+      { id: 'd', label: 'd',
+        prompt: function (p) { return R`How many full turns does the particle make while it moves \(${g(p.Dcm)}\ \text{cm}\) along the field?`; },
+        unit: R`\text{turns}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).n; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: (p.Dcm / 100) / (2 * PI * c.r), msg: 'Divide by the pitch (distance along B per turn), not by the circumference.' }
+        ]; } },
+      { id: 'e', label: 'e', type: 'choice',
+        prompt: function () { return R`What happens to the particle's speed as it spirals?`; },
+        options: function () {
+          return [
+            { id: 'same', text: 'It stays the same, because the magnetic force is always perpendicular to the velocity.' },
+            { id: 'up', text: 'It increases, because the magnetic force keeps acting on it.', why: 'A force does work only when it has a component along the motion. The magnetic force qv × B is always perpendicular to v.' },
+            { id: 'down', text: 'It decreases as the particle loses energy turning.', why: 'Turning takes a force, but not energy, when the force is perpendicular to the motion.' },
+            { id: 'perp', text: 'Its component along the field changes, but the circular part stays the same.', why: 'The force is perpendicular to B, so it cannot change the velocity component along B.' }
+          ];
+        },
+        answer: function () { return 'same'; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      return R`
+<p>Split the velocity: \(v_\perp=v\sin\theta=${tex(c.v * Math.sin(c.th))}\ \text{m/s}\) and \(v_\parallel=v\cos\theta=${tex(c.v * Math.cos(c.th))}\ \text{m/s}\). The field turns \(v_\perp\) in a circle and leaves \(v_\parallel\) alone, so the path is a helix.</p>
+<p><b>(a)</b> \(qv_\perp B=\dfrac{mv_\perp^2}{r}\Rightarrow r=\dfrac{mv\sin\theta}{qB}\).</p>
+<p><b>(b)</b> \(r=\dfrac{(${tex(c.m)})(${tex(c.v * Math.sin(c.th))})}{(1.60\times10^{-19})(${tex(c.B)})}=${tex(c.r * 1000)}\ \text{mm}\).</p>
+<p><b>(c)</b> The period \(T=\dfrac{2\pi m}{qB}=${tex(c.T)}\ \text{s}\) does not depend on speed. The pitch is \(v_\parallel T=${tex(c.pitch * 1000)}\ \text{mm}\).</p>
+<p><b>(d)</b> \(\dfrac{${g(p.Dcm)}\ \text{cm}}{${tex(c.pitch * 100)}\ \text{cm}}=${tex(c.n)}\) turns.</p>
+<p><b>(e)</b> \(\vec F=q\vec v\times\vec B\) is always perpendicular to \(\vec v\), so it does no work: the <b>speed stays the same</b>. Both components keep their sizes; only the direction of \(\vec v_\perp\) changes.</p>`;
+    }
+  });
+
+  /* =====================================================================
+   * 12.3 Field at the center of a sector-shaped loop   (Biot-Savart; dipole moment; torque)
+   * ===================================================================== */
+  problems.push({
+    id: 'u12-sector',
+    title: 'The field at the center of a sector-shaped loop',
+    topic: 'Biot–Savart law; magnetic moment; torque on a loop',
+    difficulty: 4,
+    minutes: 15,
+
+    generate: function (rng) {
+      var a = rng.step(2, 8, 0.5);
+      return { a: a, b: a + rng.step(2, 8, 0.5), th: rng.pick([60, 90, 120, 135, 150, 180, 240, 270]), I: rng.step(1, 10, 0.5),
+               ccw: rng.sign() > 0 ? 1 : 0, Bx: rng.step(20, 500, 20) };
+    },
+
+    calc: function (p) {
+      var a = p.a / 100, b = p.b / 100, th = deg(p.th);
+      var B = MU0 * p.I * th / (4 * PI) * (1 / a - 1 / b), mu = p.I * th / 2 * (b * b - a * a);
+      return { a: a, b: b, th: th, B: B, Bin: MU0 * p.I * th / (4 * PI * a), Bout: MU0 * p.I * th / (4 * PI * b), mu: mu, tau: mu * p.Bx / 1000,
+               dir: p.ccw ? 'into' : 'out' };
+    },
+
+    statement: function (p) {
+      return R`<p>A wire loop has the shape of a sector of a ring: an inner arc of radius \(a=${g(p.a)}\ \text{cm}\) and an outer arc of radius \(b=${g(p.b)}\ \text{cm}\), both centered on point P and spanning the angle \(\theta=${g(p.th)}^\circ\), joined by two straight radial segments.
+        A current \(I=${g(p.I)}\ \text{A}\) flows ${p.ccw ? 'counterclockwise' : 'clockwise'} around the loop, as seen in the figure.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a', type: 'expr', vars: ['mu0', 'I', 'theta', 'a', 'b'],
+        prompt: function () { return R`Find the magnitude of the magnetic field at P in terms of \(\mu_0\), \(I\), \(\theta\) (in radians), \(a\) and \(b\).`; },
+        answer: function () { return 'mu0*I*theta*(1/a-1/b)/(4*pi)'; },
+        traps: function () { return [
+          { expr: 'mu0*I*theta*(1/a+1/b)/(4*pi)', msg: 'The current goes around the two arcs in opposite senses as seen from P, so their fields at P point in opposite directions: subtract.' },
+          { expr: 'mu0*I*theta*(1/a^2-1/b^2)/(4*pi)', msg: 'Each arc gives ∫μ₀I ds/(4πR²) with ds = R dφ, so one factor of R cancels: B = μ₀Iθ/(4πR).' },
+          { expr: 'mu0*I*(1/a-1/b)/4', msg: 'That is for a half circle (θ = π). Keep θ general: each arc gives μ₀Iθ/(4πR).' },
+          { expr: 'mu0*I*theta*(1/a-1/b)/(2*pi)', msg: 'A full circle gives μ₀I/(2R); an arc of angle θ gives θ/(2π) of that: μ₀Iθ/(4πR).' }
+        ]; } },
+      { id: 'b', label: 'b',
+        prompt: function () { return R`Use your numbers to find the magnitude of the field at P.`; },
+        unit: R`\mu\text{T}`, scale: 1e-6,
+        answer: function (p) { return this.__p.calc(p).B; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.Bin + c.Bout, msg: 'The two arcs carry current in opposite senses around P. Their fields at P subtract.' },
+          { value: c.B * 180 / PI, msg: 'Use θ in radians: ' + p.th + '° = ' + (p.th * PI / 180).toFixed(3) + ' rad.' },
+          { value: c.Bin, msg: 'That is the inner arc alone. The outer arc’s field at P points the other way.' }
+        ]; } },
+      { id: 'c', label: 'c', type: 'choice',
+        prompt: function () { return R`Which way does the magnetic field at P point?`; },
+        options: function () {
+          var why = 'Each arc’s field at its center follows the right-hand rule, and the arc nearer P wins. Which way does the current go around P along the inner arc?';
+          return [
+            { id: 'into', text: 'Into the page.', why: why },
+            { id: 'out', text: 'Out of the page.', why: why },
+            { id: 'zero', text: 'There is no field at P; the arcs cancel.', why: 'The arcs are at different distances from P, so they cannot cancel. ' + why },
+            { id: 'radial', text: 'Along the page, parallel to the straight segments.', why: 'Every current element here lies in the page, so dl × r̂ points out of or into the page. ' + why }
+          ];
+        },
+        answer: function (p) { return this.__p.calc(p).dir; } },
+      { id: 'd', label: 'd',
+        prompt: function () { return R`What is the magnitude of the loop's magnetic dipole moment?`; },
+        unit: R`\text{mA}\cdot\text{m}^2`, scale: 1e-3,
+        answer: function (p) { return this.__p.calc(p).mu; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: p.I * PI * (c.b * c.b - c.a * c.a), msg: 'The loop is only a sector of the ring: area = (θ/2)(b² − a²), with θ in radians.' },
+          { value: p.I * c.th / 2 * c.b * c.b, msg: 'Subtract the inner part: the loop encloses only the area between the arcs.' },
+          { value: c.mu * 1e4, msg: 'Convert the radii to meters before squaring: 1 cm² = 10⁻⁴ m².' }
+        ]; } },
+      { id: 'e', label: 'e',
+        prompt: function (p) { return R`The loop is placed in a uniform field of \(${g(p.Bx)}\ \text{mT}\) that lies in the plane of the loop. What is the magnitude of the torque on it?`; },
+        unit: R`\text{mN}\cdot\text{m}`, scale: 1e-3,
+        answer: function (p) { return this.__p.calc(p).tau; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: 0, msg: 'The torque is zero when B is perpendicular to the plane (along μ). With B in the plane, μ ⊥ B and the torque is largest: τ = μB.' },
+          { value: c.mu * p.Bx, msg: 'Convert the field to tesla: 1 mT = 10⁻³ T.' }
+        ]; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      return R`
+<p><b>(a)</b> For the straight segments, every \(d\vec l\) points along the line to P, so \(d\vec l\times\hat r=0\): they contribute nothing. For an arc of radius \(R\), every element is perpendicular to \(\hat r\) and the same distance from P:</p>
+\[B_{arc}=\frac{\mu_0I}{4\pi}\int\frac{ds}{R^2}=\frac{\mu_0I}{4\pi R^2}(R\theta)=\frac{\mu_0I\theta}{4\pi R}\]
+<p>Going around the loop, the current circles P one way along the outer arc and the other way along the inner arc, so the fields subtract:</p>
+\[B_P=\frac{\mu_0I\theta}{4\pi}\Big(\frac1a-\frac1b\Big)\]
+<p><b>(b)</b> With \(\theta=${tex(c.th)}\ \text{rad}\): inner arc \(${tex(c.Bin * 1e6)}\ \mu\text{T}\), outer arc \(${tex(c.Bout * 1e6)}\ \mu\text{T}\), so \(B_P=${tex(c.B * 1e6)}\ \mu\text{T}\).</p>
+<p><b>(c)</b> The inner arc is closer and wins. Going ${p.ccw ? 'counterclockwise' : 'clockwise'} around the loop, the current runs along the inner arc ${p.ccw ? 'clockwise' : 'counterclockwise'} as seen from P, so by the right-hand rule the field at P points <b>${c.dir === 'into' ? 'into' : 'out of'} the page</b>.</p>
+<p><b>(d)</b> The enclosed area is a sector of the ring, \(A=\tfrac{\theta}{2}(b^2-a^2)=${tex(c.mu / p.I)}\ \text{m}^2\), so \(\mu=IA=${tex(c.mu)}\ \text{A}\cdot\text{m}^2\).</p>
+<p><b>(e)</b> With the field in the loop's plane, \(\vec\mu\perp\vec B\), so \(\tau=\mu B=(${tex(c.mu)})(${g(p.Bx / 1000)})=${tex(c.tau * 1000)}\ \text{mN}\cdot\text{m}\).</p>`;
+    }
+  });
+
+  /* =====================================================================
+   * 12.4 Two long parallel wires   (superposition of B; force between wires)
+   * ===================================================================== */
+  problems.push({
+    id: 'u12-two-wires',
+    title: 'Two long parallel wires',
+    topic: 'Field of a long wire; superposition; force between currents',
+    difficulty: 4,
+    minutes: 15,
+
+    generate: function (rng) {
+      for (;;) {
+        var o = { d: rng.step(2, 10, 1), h: rng.step(2, 10, 1), I1: rng.step(2, 20, 1), I2: rng.step(2, 20, 1), s1: rng.sign(), s2: rng.sign() };
+        if (o.I1 === o.I2) continue;
+        var c = this.calc(o), m = Math.hypot(c.Bx, c.By);
+        if (abs(c.Bx) > 0.1 * m && abs(c.By) > 0.1 * m && abs(c.x0) < 4 * o.d) return o;
+      }
+    },
+
+    calc: function (p) {
+      var d = p.d / 100, h = p.h / 100, k = MU0 / (2 * PI);
+      // field of a wire along z at (x0, 0) with current s I (s = +1 out of the page): B = k s I (−ry, rx)/r²
+      function wireB(x0, sI, x, y) { var rx = x - x0, ry = y, r2 = rx * rx + ry * ry; return [-k * sI * ry / r2, k * sI * rx / r2]; }
+      var B1 = wireB(0, p.s1 * p.I1, 0, h), B2 = wireB(d, p.s2 * p.I2, 0, h);
+      var same = p.s1 === p.s2, x0 = same ? d * p.I1 / (p.I1 + p.I2) : d * p.I1 / (p.I1 - p.I2);
+      return { d: d, h: h, B1: B1, B2: B2, Bx: B1[0] + B2[0], By: B1[1] + B2[1], F: k * p.I1 * p.I2 / d, same: same, x0: x0, wireB: wireB };
+    },
+
+    statement: function (p) {
+      return R`<p>Two long, straight, parallel wires run perpendicular to the page. Wire 1 is at the origin and carries \(I_1=${g(p.I1)}\ \text{A}\) ${p.s1 > 0 ? 'out of' : 'into'} the page; wire 2 is at \(x=d=${g(p.d)}\ \text{cm}\) on the <i>x</i>-axis and carries \(I_2=${g(p.I2)}\ \text{A}\) ${p.s2 > 0 ? 'out of' : 'into'} the page.
+        Point P is directly above wire 1, at \(y=h=${g(p.h)}\ \text{cm}\).</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a',
+        prompt: function () { return R`What is the <i>x</i>-component of the magnetic field at P?`; },
+        unit: R`\mu\text{T}`, scale: 1e-6,
+        answer: function (p) { return this.__p.calc(p).Bx; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.B1[0], msg: 'Add wire 2’s contribution too. Its field at P is perpendicular to the line from wire 2 to P, so it has both x and y components.' },
+          { value: c.B1[0] + Math.hypot(c.B2[0], c.B2[1]) * Math.sign(c.B2[0]), msg: 'Only the x-component of wire 2’s field adds here. Its field is tilted, perpendicular to the line from wire 2 to P.' },
+          { value: c.B1[0] - c.B2[0], msg: 'Check the direction of each wire’s field with the right-hand rule, then add components.' }
+        ]; } },
+      { id: 'b', label: 'b',
+        prompt: function () { return R`What is the <i>y</i>-component of the magnetic field at P?`; },
+        unit: R`\mu\text{T}`, scale: 1e-6,
+        answer: function (p) { return this.__p.calc(p).By; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: 0, msg: 'Wire 1’s field at P is horizontal, but wire 2’s field is tilted and has a y-component.' },
+          { value: Math.hypot(c.B2[0], c.B2[1]) * Math.sign(c.B2[1]), msg: 'Only part of wire 2’s field is along y. Its field is perpendicular to the line from wire 2 to P.' }
+        ]; } },
+      { id: 'c', label: 'c',
+        prompt: function () { return R`What is the magnitude of the force per unit length that wire 1 exerts on wire 2?`; },
+        unit: R`\mu\text{N/m}`, scale: 1e-6,
+        answer: function (p) { return this.__p.calc(p).F; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.F * 2, msg: 'The field of wire 1 at wire 2 is μ₀I₁/(2πd), and the force per length is I₂ times that.' },
+          { value: c.F * c.d / Math.hypot(c.d, c.h), msg: 'The force between the wires depends on their separation d, not on point P.' }
+        ]; } },
+      { id: 'd', label: 'd', type: 'choice',
+        prompt: function () { return R`Do the wires attract or repel each other?`; },
+        options: function () {
+          var why = 'Parallel currents attract; antiparallel currents repel. Check with the right-hand rule: the field of wire 1 at wire 2, then I₂L × B.';
+          return [
+            { id: 'attract', text: 'They attract.', why: why },
+            { id: 'repel', text: 'They repel.', why: why },
+            { id: 'neither', text: 'Neither: magnetic fields only push on moving charges, not on wires.', why: 'A current is moving charge, so a wire in a field feels F = IL × B. ' + why },
+            { id: 'bigger', text: 'The wire with the larger current pulls the other one in, whatever the directions.', why: 'Newton’s third law: the forces are equal and opposite, and the directions of the currents decide attraction or repulsion. ' + why }
+          ];
+        },
+        answer: function (p) { return this.__p.calc(p).same ? 'attract' : 'repel'; } },
+      { id: 'e', label: 'e',
+        prompt: function () { return R`Somewhere on the <i>x</i>-axis (not at a wire) the total field is zero. At what <i>x</i> is that? (It may be negative.)`; },
+        unit: R`\text{cm}`, scale: 0.01,
+        answer: function (p) { return this.__p.calc(p).x0; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.same ? c.d * p.I1 / (p.I1 - p.I2) : c.d * p.I1 / (p.I1 + p.I2), msg: c.same ? 'With the currents in the same direction, the fields cancel <em>between</em> the wires.' : 'With opposite currents, the fields point the same way between the wires; they cancel outside, on the side of the smaller current.' },
+          { value: c.d / 2, msg: 'The midpoint works only for equal currents. Set μ₀I₁/(2πr₁) = μ₀I₂/(2πr₂).' },
+          { value: c.same ? c.d * p.I2 / (p.I1 + p.I2) : c.d * p.I2 / (p.I2 - p.I1), msg: 'The zero point is closer to the wire with the <em>smaller</em> current.' }
+        ]; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p), r2 = Math.hypot(c.d, c.h);
+      return R`
+<p>A long wire's field is \(B=\dfrac{\mu_0I}{2\pi r}\), circling the wire by the right-hand rule, so it is perpendicular to the line from the wire to the point.</p>
+<p><b>(a), (b)</b> Wire 1 is \(h=${tex(c.h)}\ \text{m}\) below P: \(B_1=${tex(Math.hypot(c.B1[0], c.B1[1]) * 1e6)}\ \mu\text{T}\), horizontal: \(\vec B_1=(${tex(c.B1[0] * 1e6)},\ 0)\ \mu\text{T}\).</p>
+<p>Wire 2 is \(\sqrt{d^2+h^2}=${tex(r2)}\ \text{m}\) away: \(B_2=${tex(Math.hypot(c.B2[0], c.B2[1]) * 1e6)}\ \mu\text{T}\), perpendicular to the line from wire 2 to P, which makes the components \(B_{2x}=${tex(c.B2[0] * 1e6)}\) and \(B_{2y}=${tex(c.B2[1] * 1e6)}\ \mu\text{T}\) (the factors \(h/r\) and \(d/r\)).</p>
+\[B_x=${tex(c.Bx * 1e6)}\ \mu\text{T},\qquad B_y=${tex(c.By * 1e6)}\ \mu\text{T}\]
+<p><b>(c)</b> Wire 1's field at wire 2 is \(\mu_0I_1/(2\pi d)\), so \(\dfrac FL=\dfrac{\mu_0I_1I_2}{2\pi d}=${tex(c.F * 1e6)}\ \mu\text{N/m}\).</p>
+<p><b>(d)</b> The currents are ${c.same ? 'parallel, so the wires <b>attract</b>' : 'antiparallel, so the wires <b>repel</b>'}.</p>
+<p><b>(e)</b> On the axis the fields are vertical. ${c.same ? 'With parallel currents they point opposite ways <em>between</em> the wires' : 'With opposite currents they point the same way between the wires and opposite ways outside, on the side of the smaller current'}. Setting \(\dfrac{I_1}{|x|}=\dfrac{I_2}{|x-d|}\) there gives \(x=${c.same ? R`\dfrac{I_1d}{I_1+I_2}` : R`\dfrac{I_1d}{I_1-I_2}`}=${tex(c.x0 * 100)}\ \text{cm}\).</p>`;
+    }
+  });
+
+  /* =====================================================================
+   * 12.5 Coaxial cable with non-uniform current   (Ampère's law, enclosed current)
+   * ===================================================================== */
+  problems.push({
+    id: 'u12-coax',
+    title: 'Ampère’s law in a coaxial cable',
+    topic: 'Ampère’s law with non-uniform current density',
+    difficulty: 5,
+    minutes: 15,
+
+    generate: function (rng) {
+      var a = rng.step(1, 4, 0.5), b = a + rng.step(1, 4, 0.5), c = b + rng.step(1, 3, 0.5);
+      return { a: a, b: b, c: c, I: rng.step(2, 20, 1), r1: +(a * rng.pick([0.3, 0.5, 0.7])).toFixed(2), r2: +((a + b) / 2).toFixed(2), r3: +((b + c) / 2).toFixed(2) };
+    },
+
+    calc: function (p) {
+      var a = p.a / 1000, b = p.b / 1000, cc = p.c / 1000, k = MU0 * p.I / (2 * PI);
+      var B = function (r) { return r < a ? k * r * r / (a * a * a) : r < b ? k / r : r < cc ? k / r * (cc * cc - r * r) / (cc * cc - b * b) : 0; };
+      return { a: a, b: b, c: cc, B: B, B1: B(p.r1 / 1000), B2: B(p.r2 / 1000), B3: B(p.r3 / 1000), Ba: k / a };
+    },
+
+    statement: function (p) {
+      return R`<p>A long coaxial cable has a solid inner conductor of radius \(a=${g(p.a)}\ \text{mm}\) and an outer conducting shell with inner radius \(b=${g(p.b)}\ \text{mm}\) and outer radius \(c=${g(p.c)}\ \text{mm}\).
+        The inner conductor carries a current \(I=${g(p.I)}\ \text{A}\) out of the page, with a current density that grows with distance from the axis, \(J=J_0\,r/a\). The shell carries the same current back into the page, spread uniformly over its cross-section.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a', type: 'expr', vars: ['mu0', 'I', 'r', 'a'],
+        prompt: function () { return R`Find the magnitude of the magnetic field inside the inner conductor (\(r\lt a\)) in terms of \(\mu_0\), \(I\), \(r\) and \(a\).`; },
+        answer: function () { return 'mu0*I*r^2/(2*pi*a^3)'; },
+        traps: function () { return [
+          { expr: 'mu0*I*r/(2*pi*a^2)', msg: 'That is for a <em>uniform</em> current density. Here J = J₀r/a, so the enclosed current is I(r/a)³.' },
+          { expr: 'mu0*I/(2*pi*r)', msg: 'Inside the conductor, an Ampèrian loop of radius r encloses only part of I.' },
+          { expr: 'mu0*I*r^3/(2*pi*a^3)', msg: 'The enclosed current goes as r³, but you still divide by the loop’s length 2πr: B = μ₀I<sub>enc</sub>/(2πr).' }
+        ]; } },
+      { id: 'b', label: 'b',
+        prompt: function (p) { return R`What is the magnitude of the field at \(r=${g(p.r1)}\ \text{mm}\)?`; },
+        unit: R`\mu\text{T}`, scale: 1e-6,
+        answer: function (p) { return this.__p.calc(p).B1; },
+        traps: function (p) { var c = this.__p.calc(p), r = p.r1 / 1000; return [
+          { value: MU0 * p.I * r / (2 * PI * c.a * c.a), msg: 'That assumes a uniform current density. With J ∝ r, I<sub>enc</sub> = I(r/a)³.' },
+          { value: MU0 * p.I / (2 * PI * r), msg: 'This point is inside the inner conductor, so only part of the current is enclosed.' }
+        ]; } },
+      { id: 'c', label: 'c',
+        prompt: function (p) { return R`What is the magnitude of the field at \(r=${g(p.r2)}\ \text{mm}\), between the conductors?`; },
+        unit: R`\mu\text{T}`, scale: 1e-6,
+        answer: function (p) { return this.__p.calc(p).B2; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: 0, msg: 'Between the conductors, the loop encloses all of the inner conductor’s current.' },
+          { value: MU0 * p.I / (2 * PI * (p.r2 / 1000)) * 2, msg: 'Check the factor: B = μ₀I/(2πr).' }
+        ]; } },
+      { id: 'd', label: 'd',
+        prompt: function (p) { return R`What is the magnitude of the field at \(r=${g(p.r3)}\ \text{mm}\), inside the outer shell?`; },
+        unit: R`\mu\text{T}`, scale: 1e-6,
+        answer: function (p) { return this.__p.calc(p).B3; },
+        traps: function (p) { var c = this.__p.calc(p), r = p.r3 / 1000; return [
+          { value: MU0 * p.I / (2 * PI * r), msg: 'Part of the shell’s return current is inside this loop and cancels some of I.' },
+          { value: 0, msg: 'Only part of the return current is enclosed at this radius, so the cancellation is not complete.' },
+          { value: MU0 * p.I / (2 * PI * r) * (r * r - c.b * c.b) / (c.c * c.c - c.b * c.b), msg: 'That is the shell’s enclosed current alone. Subtract it from I: I<sub>enc</sub> = I − I(r² − b²)/(c² − b²).' }
+        ]; } },
+      { id: 'e', label: 'e', type: 'choice',
+        prompt: function () { return R`What is the magnetic field outside the cable (\(r\gt c\))?`; },
+        options: function () {
+          return [
+            { id: 'zero', text: 'Zero, because a loop around the whole cable encloses no net current.' },
+            { id: 'wire', text: 'μ₀I/(2πr), the same as a single wire.', why: 'A loop outside encloses both I out of the page and I back into it.' },
+            { id: 'double', text: 'μ₀(2I)/(2πr), from both conductors.', why: 'The currents go in opposite directions, so they subtract inside the loop.' },
+            { id: 'nonzero', text: 'Not zero, but too complicated to find with Ampère’s law.', why: 'The cable is symmetric, so Ampère’s law works. What net current does a loop around the whole cable enclose?' }
+          ];
+        },
+        answer: function () { return 'zero'; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      return R`
+<p>By symmetry \(\vec B\) circles the axis and has the same size all around a circle of radius \(r\), so Ampère's law gives \(B(2\pi r)=\mu_0I_{enc}\).</p>
+<p><b>(a)</b> The total current fixes \(J_0\): \(I=\int_0^aJ_0\frac{r'}{a}\,2\pi r'\,dr'=\frac{2\pi J_0a^2}{3}\). Inside radius \(r\):</p>
+\[I_{enc}=\int_0^r\frac{J_0r'}{a}2\pi r'\,dr'=I\Big(\frac ra\Big)^3\ \Rightarrow\ B=\frac{\mu_0I_{enc}}{2\pi r}=\frac{\mu_0Ir^2}{2\pi a^3}\]
+<p><b>(b)</b> \(B(${g(p.r1)}\ \text{mm})=${tex(c.B1 * 1e6)}\ \mu\text{T}\). (A uniform current would give more: \(${tex(MU0 * p.I * (p.r1 / 1000) / (2 * PI * c.a * c.a) * 1e6)}\ \mu\text{T}\).)</p>
+<p><b>(c)</b> Between the conductors \(I_{enc}=I\): \(B=\dfrac{\mu_0I}{2\pi r}=${tex(c.B2 * 1e6)}\ \mu\text{T}\).</p>
+<p><b>(d)</b> The shell carries \(-I\) spread over its area, so a loop of radius \(r\) inside it encloses \(I\Big[1-\dfrac{r^2-b^2}{c^2-b^2}\Big]=I\dfrac{c^2-r^2}{c^2-b^2}\):</p>
+\[B=\frac{\mu_0I}{2\pi r}\cdot\frac{c^2-r^2}{c^2-b^2}=${tex(c.B3 * 1e6)}\ \mu\text{T}\]
+<p><b>(e)</b> Outside, \(I_{enc}=I-I=0\), so <b>\(B=0\)</b>: a coaxial cable keeps its field inside. The graph below shows \(B(r)\).</p>`;
+    },
+    solutionFigure: true
+  });
+
+  /* =====================================================================
+   * 12.6 Toroid   (Ampère's law; flux by integration)
+   * ===================================================================== */
+  problems.push({
+    id: 'u12-toroid',
+    title: 'The field inside a toroid',
+    topic: 'Ampère’s law for a toroid; integrating a non-uniform field',
+    difficulty: 4,
+    minutes: 12,
+
+    generate: function (rng) {
+      var a = rng.step(2, 6, 0.5);
+      return { N: rng.step(200, 2000, 100), I: rng.step(0.5, 5, 0.5), a: a, b: +(a * rng.step(2.5, 4, 0.5)).toFixed(2), h: rng.step(1, 5, 0.5) };
+    },
+
+    calc: function (p) {
+      var a = p.a / 100, b = p.b / 100, h = p.h / 100, k = MU0 * p.N * p.I / (2 * PI);
+      return { a: a, b: b, h: h, Ba: k / a, Bb: k / b, Phi: k * h * Math.log(b / a), PhiMean: k / ((a + b) / 2) * h * (b - a), B: function (r) { return k / r; } };
+    },
+
+    statement: function (p) {
+      return R`<p>A toroid is wound with \(N=${g(p.N)}\) closely spaced turns carrying a current \(I=${g(p.I)}\ \text{A}\). Its core has a rectangular cross-section: inner radius \(a=${g(p.a)}\ \text{cm}\), outer radius \(b=${g(p.b)}\ \text{cm}\) and height \(h=${g(p.h)}\ \text{cm}\). The core is not magnetic.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a',
+        prompt: function () { return R`What is the magnitude of the field inside the core at its inner edge, \(r=a\)?`; },
+        unit: R`\text{mT}`, scale: 1e-3,
+        answer: function (p) { return this.__p.calc(p).Ba; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: MU0 * p.N * p.I / (c.b - c.a), msg: 'That treats it like a solenoid of length b − a. Use a circular Ampèrian loop of radius r inside the core: B(2πr) = μ₀NI.' },
+          { value: MU0 * p.I / (2 * PI * c.a), msg: 'The loop links all N turns, so the enclosed current is NI.' },
+          { value: c.Bb, msg: 'That is the field at the outer edge. At r = a the loop is shortest and the field strongest.' }
+        ]; } },
+      { id: 'b', label: 'b',
+        prompt: function () { return R`What is the magnitude of the field inside the core at its outer edge, \(r=b\)?`; },
+        unit: R`\text{mT}`, scale: 1e-3,
+        answer: function (p) { return this.__p.calc(p).Bb; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.Ba, msg: 'The field in a toroid is not uniform: B = μ₀NI/(2πr) is weaker farther out.' }
+        ]; } },
+      { id: 'c', label: 'c', type: 'expr', vars: ['mu0', 'N', 'I', 'h', 'a', 'b'],
+        prompt: function () { return R`The magnetic flux through one cross-section of the core is \(\Phi=\int\vec B\cdot d\vec A\). Find it in terms of \(\mu_0\), \(N\), \(I\), \(h\), \(a\) and \(b\).`; },
+        answer: function () { return 'mu0*N*I*h*ln(b/a)/(2*pi)'; },
+        traps: function () { return [
+          { expr: 'mu0*N*I*h*(b-a)/(pi*(a+b))', msg: 'That uses the field at the middle radius times the area. The field changes across the section, so integrate: dA = h dr.' },
+          { expr: 'mu0*N*I*h*(b-a)/(2*pi*a)', msg: 'That uses the field at the inner edge everywhere. Integrate B(r) h dr from a to b.' },
+          { expr: 'mu0*N*I*h*ln(b/a)/(2*pi*a)', msg: 'After integrating, ∫dr/r = ln(b/a); no extra 1/a remains.' }
+        ]; } },
+      { id: 'd', label: 'd',
+        prompt: function () { return R`Use your numbers to find the flux through one cross-section.`; },
+        unit: R`\mu\text{Wb}`, scale: 1e-6,
+        answer: function (p) { return this.__p.calc(p).Phi; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.PhiMean, msg: 'The field at the middle radius times the area is only an estimate here, because B ∝ 1/r changes a lot across the section. Integrate.' },
+          { value: c.Ba * c.h * (c.b - c.a), msg: 'The field is not uniform across the section. Integrate B(r) h dr.' },
+          { value: c.Phi * p.N, msg: 'That is the flux linkage NΦ. The question asks for the flux through one cross-section.' }
+        ]; } },
+      { id: 'e', label: 'e', type: 'choice',
+        prompt: function () { return R`What is the magnetic field in the hole of the toroid (\(r\lt a\)), on its axis or anywhere inside the hole?`; },
+        options: function () {
+          return [
+            { id: 'zero', text: 'Zero: an Ampèrian loop there encloses no current.' },
+            { id: 'strong', text: 'Stronger than inside the core, since r is smaller.', why: 'B = μ₀NI/(2πr) holds only for a loop that links the windings. A loop inside the hole encloses no current.' },
+            { id: 'same', text: 'The same as at r = a.', why: 'The field inside the core comes from loops that link all N turns. A loop inside the hole links none.' },
+            { id: 'axis', text: 'Along the axis of the toroid, like a solenoid’s.', why: 'An ideal toroid keeps its field inside the core. A circular loop inside the hole encloses no current.' }
+          ];
+        },
+        answer: function () { return 'zero'; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      return R`
+<p><b>(a)</b> Take a circular Ampèrian loop of radius \(r\) inside the core. By symmetry \(B\) is the same all around it, and the loop links all \(N\) turns: \(B(2\pi r)=\mu_0NI\), so</p>
+\[B(r)=\frac{\mu_0NI}{2\pi r},\qquad B(a)=${tex(c.Ba * 1000)}\ \text{mT}\]
+<p><b>(b)</b> \(B(b)=${tex(c.Bb * 1000)}\ \text{mT}\): weaker by \(a/b\).</p>
+<p><b>(c)</b> Slice the cross-section into strips of width \(dr\) and height \(h\):</p>
+\[\Phi=\int_a^b\frac{\mu_0NI}{2\pi r}\,h\,dr=\frac{\mu_0NIh}{2\pi}\ln\frac ba\]
+<p><b>(d)</b> \(\Phi=${tex(c.Phi * 1e6)}\ \mu\text{Wb}\). The middle-radius estimate would give \(${tex(c.PhiMean * 1e6)}\ \mu\text{Wb}\).</p>
+<p><b>(e)</b> A loop in the hole encloses no current, and in an ideal toroid \(B\) circles the axis, so <b>\(B=0\)</b> there (and outside the toroid too).</p>`;
+    }
   });
 
   /* Give every part a back-reference so part.answer(p) can call its problem's calc(). */

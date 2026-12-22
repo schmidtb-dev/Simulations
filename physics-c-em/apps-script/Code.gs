@@ -55,6 +55,10 @@ var ASSIGNMENTS = [
   {
     id: 'u11-ps1',
     title: 'Unit 11 problem set'
+  },
+  {
+    id: 'u12-ps1',
+    title: 'Unit 12 problem set'
   }
 ];
 var MANIFEST = [
@@ -358,6 +362,79 @@ var MANIFEST = [
       'd',
       'e',
       'f'
+    ]
+  },
+  {
+    id: 'u12-mass-spec',
+    assignment: 'u12-ps1',
+    title: 'Separating isotopes with a magnetic field',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+      'f'
+    ]
+  },
+  {
+    id: 'u12-helix',
+    assignment: 'u12-ps1',
+    title: 'A charged particle spirals along a field',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e'
+    ]
+  },
+  {
+    id: 'u12-sector',
+    assignment: 'u12-ps1',
+    title: 'The field at the center of a sector-shaped loop',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e'
+    ]
+  },
+  {
+    id: 'u12-two-wires',
+    assignment: 'u12-ps1',
+    title: 'Two long parallel wires',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e'
+    ]
+  },
+  {
+    id: 'u12-coax',
+    assignment: 'u12-ps1',
+    title: 'Ampère’s law in a coaxial cable',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e'
+    ]
+  },
+  {
+    id: 'u12-toroid',
+    assignment: 'u12-ps1',
+    title: 'The field inside a toroid',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e'
     ]
   }
 ];
