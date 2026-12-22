@@ -626,7 +626,7 @@ function onEdit(e) {
 /** Rebuilds the Gradebook from the Roster. Run again after you change the roster or add problems. */
 function buildGradebook_() {
   var gb = sheet_(SHEET_GRADEBOOK, true);
-  gb.clear();
+  gb.clear(); gb.clearFormats();
   var cols = partColumns_();
   var roster = rosterList_();
   var firstPart = 6;                                    // columns A-E are fixed: name, email, parts correct, percent, last activity
@@ -656,6 +656,8 @@ function buildGradebook_() {
     }
     gb.getRange(3, 1, n, 2).setValues(names);
     gb.getRange(3, 3, n, 3 + cols.length).setFormulas(formulas);
+    gb.getRange(3, 3, n, 1).setNumberFormat('0');
+    if (cols.length) gb.getRange(3, firstPart, n, cols.length).setNumberFormat('0');
     gb.getRange(3, 4, n, 1).setNumberFormat('0%');
     gb.getRange(3, 5, n, 1).setNumberFormat('yyyy-mm-dd hh:mm');
     // class summary row under the table
@@ -684,7 +686,7 @@ function buildGradebook_() {
 /** Same shape as the Gradebook, but each cell counts graded tries on that part. */
 function buildTries_() {
   var tr = sheet_(SHEET_TRIES, true);
-  tr.clear();
+  tr.clear(); tr.clearFormats();
   var cols = partColumns_(), roster = rosterList_(), firstPart = 6, lastCol = firstPart + cols.length - 1, A = SHEET_ATTEMPTS;
   tr.getRange(1, 1, 2, 5).setValues([['Problem', '', '', '', ''], ['Name', 'Email', 'Total tries', 'Parts attempted', 'Most tries on one part']]);
   for (var c = 0; c < cols.length; c++) {
@@ -704,7 +706,7 @@ function buildTries_() {
       formulas.push(row);
     }
     tr.getRange(3, 1, n, 2).setValues(names);
-    tr.getRange(3, 3, n, 3 + cols.length).setFormulas(formulas);
+    tr.getRange(3, 3, n, 3 + cols.length).setFormulas(formulas).setNumberFormat('0');
     var sr = n + 4;
     tr.getRange(sr, 1).setValue('Class average');
     for (var q = 3; q <= lastCol; q++) if (q !== 5) tr.getRange(sr, q).setFormula('=AVERAGE(' + a1_(3, q) + ':' + a1_(n + 2, q) + ')').setNumberFormat('0.0');
@@ -729,7 +731,7 @@ var STUDENT_COLS = ['Score (parts correct)', 'Out of', 'Percent', 'Problems with
   'Minutes on task (approx.)', 'Last activity'];
 function buildStudents_() {
   var st = sheet_(SHEET_STUDENTS, true);
-  st.clear();
+  st.clear(); st.clearFormats();
   var roster = rosterList_(), A = SHEET_ATTEMPTS, E = SHEET_EVENTS, W = SHEET_WORK, GB = SHEET_GRADEBOOK, TR = SHEET_TRIES, n = roster.length, w = STUDENT_COLS.length;
   // where each problem's parts sit in the Gradebook and Tries tabs (both start at column F)
   var at = {}, col = 6;
@@ -775,7 +777,7 @@ function buildStudents_() {
       formulas.push(row);
     }
     st.getRange(3, 1, n, 2).setValues(names);
-    if (sets.length) st.getRange(3, 3, n, sets.length * w).setFormulas(formulas);
+    if (sets.length) st.getRange(3, 3, n, sets.length * w).setFormulas(formulas).setNumberFormat('0');
     var sr = n + 4, rules = [];
     st.getRange(sr, 1).setValue('Class average');
     sets.forEach(function (x, b) {
@@ -799,7 +801,7 @@ function buildStudents_() {
 /** One row per problem part: who attempted it, who got it, how many tries it took. */
 function buildItemAnalysis_() {
   var it = sheet_(SHEET_ITEMS, true);
-  it.clear();
+  it.clear(); it.clearFormats();
   var cols = partColumns_();
   it.getRange(1, 1, 1, 8).setValues([['Problem', 'Part', 'Students attempted', 'Students correct', 'Percent correct', 'Total attempts', 'Attempts per student', 'Roster size']]);
   it.getRange(1, 1, 1, 8).setFontWeight('bold');
