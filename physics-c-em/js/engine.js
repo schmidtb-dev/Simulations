@@ -254,6 +254,10 @@
         while (j < run.length) {
           var rest = run.slice(j), hit = null;
           for (var k = 0; k < names.length; k++) { if (rest.indexOf(names[k]) === 0) { hit = names[k]; break; } }
+          if (!hit && rest.length) {                    // a longer name in the wrong case: v0 for V0, when that is unambiguous
+            var low = rest.toLowerCase(), cands = names.filter(function (nm) { return nm.length > 1 && low.indexOf(nm.toLowerCase()) === 0; });
+            if (cands.length && cands.filter(function (nm) { return nm.length === cands[0].length; }).length === 1) { hit = rest.slice(0, cands[0].length); table[hit] = table[cands[0]]; }
+          }
           if (!hit && rest.length) {                    // a lone letter in the wrong case: Q for q, when that is unambiguous
             var c0 = rest.charAt(0), other = c0 === c0.toUpperCase() ? c0.toLowerCase() : c0.toUpperCase();
             if (table[other] && !table[c0] && /[A-Za-z]/.test(c0)) hit = c0, table[c0] = table[other];

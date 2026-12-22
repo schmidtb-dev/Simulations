@@ -912,6 +912,164 @@
     });
   }
 
+  /* #####################################################################
+   * UNIT 11 figures: circuit schematics
+   * ##################################################################### */
+  function wire(pts) { return '<path d="M' + pts.map(function (q) { return f1(q[0]) + ' ' + f1(q[1]); }).join('L') + '" class="fg-wire"/>'; }
+  function zig(n, len, amp) { var d = '', k; for (k = 1; k <= n; k++) d += 'L' + f1(len * (k - 0.5) / n) + ' ' + f1(k % 2 ? -amp : amp); return d + 'L' + f1(len) + ' 0'; }
+  /** horizontal resistor from x1 to x2 at y, zigzag 54 px long in the middle */
+  function resH(x1, x2, y, label, below) {
+    var m = (x1 + x2) / 2, z = 54, s = m - z / 2;
+    return '<path d="M' + f1(x1) + ' ' + f1(y) + 'H' + f1(s) + '" class="fg-wire"/><path d="M' + f1(s) + ' ' + f1(y) + zig(6, z, 9).replace(/L([-\d.]+) ([-\d.]+)/g, function (_, a, b) { return 'L' + f1(s + +a) + ' ' + f1(y + +b); }) + '" class="fg-res"/>' +
+      '<path d="M' + f1(s + z) + ' ' + f1(y) + 'H' + f1(x2) + '" class="fg-wire"/>' + (label ? T(m, y + (below ? 30 : -18), label, 'fg-txt sm', 'middle') : '');
+  }
+  /** vertical resistor from y1 to y2 at x */
+  function resV(x, y1, y2, label, left) {
+    var m = (y1 + y2) / 2, z = 54, s = m - z / 2;
+    return '<path d="M' + f1(x) + ' ' + f1(y1) + 'V' + f1(s) + '" class="fg-wire"/><path d="M' + f1(x) + ' ' + f1(s) + zig(6, z, 9).replace(/L([-\d.]+) ([-\d.]+)/g, function (_, a, b) { return 'L' + f1(x + +b) + ' ' + f1(s + +a); }) + '" class="fg-res"/>' +
+      '<path d="M' + f1(x) + ' ' + f1(s + z) + 'V' + f1(y2) + '" class="fg-wire"/>' + (label ? T(x + (left ? -18 : 18), m + 5, label, 'fg-txt sm', left ? 'end' : 'start') : '');
+  }
+  /** vertical battery from y1 (top) to y2; plusUp puts the long (+) plate on top */
+  function batV(x, y1, y2, plusUp, label, left) {
+    var m = (y1 + y2) / 2, top = m - 6, bot = m + 6, longY = plusUp ? top : bot, shortY = plusUp ? bot : top;
+    return '<path d="M' + f1(x) + ' ' + f1(y1) + 'V' + f1(top) + 'M' + f1(x) + ' ' + f1(bot) + 'V' + f1(y2) + '" class="fg-wire"/>' +
+      '<path d="M' + f1(x - 18) + ' ' + f1(longY) + 'H' + f1(x + 18) + '" class="fg-wire"/><path d="M' + f1(x - 9) + ' ' + f1(shortY) + 'H' + f1(x + 9) + '" class="fg-wire thick"/>' +
+      T(x + (left ? -24 : 24), longY + (plusUp ? -4 : 12), '+', 'fg-txt sm', left ? 'end' : 'start') +
+      (label ? T(x + (left ? -24 : 24), m + (plusUp ? 22 : -14), label, 'fg-txt sm', left ? 'end' : 'start') : '');
+  }
+  /** vertical capacitor from y1 to y2 at x */
+  function capV(x, y1, y2, label, left) {
+    var m = (y1 + y2) / 2;
+    return '<path d="M' + f1(x) + ' ' + f1(y1) + 'V' + f1(m - 6) + 'M' + f1(x) + ' ' + f1(m + 6) + 'V' + f1(y2) + '" class="fg-wire"/>' +
+      '<path d="M' + f1(x - 20) + ' ' + f1(m - 6) + 'H' + f1(x + 20) + 'M' + f1(x - 20) + ' ' + f1(m + 6) + 'H' + f1(x + 20) + '" class="fg-wire thick"/>' +
+      (label ? T(x + (left ? -28 : 28), m + 5, label, 'fg-txt sm', left ? 'end' : 'start') : '');
+  }
+  /** open switch on a horizontal wire */
+  function swH(x1, x2, y, label) {
+    var a = (x1 + x2) / 2 - 18, b = a + 36;
+    return '<path d="M' + f1(x1) + ' ' + f1(y) + 'H' + f1(a) + 'M' + f1(b) + ' ' + f1(y) + 'H' + f1(x2) + '" class="fg-wire"/>' +
+      '<path d="M' + f1(a) + ' ' + f1(y) + 'L' + f1(b - 2) + ' ' + f1(y - 18) + '" class="fg-wire"/>' + dot(a, y, 3.5) + dot(b, y, 3.5) +
+      (label ? T((a + b) / 2, y - 26, label, 'fg-txt sm', 'middle') : '');
+  }
+  function node(x, y, label, dx, dy) { return '<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="4" class="fg-ink-fill"/>' + (label ? T(x + (dx || 0), y + (dy || -10), label, 'fg-txt bold', 'middle') : ''); }
+  function arrowV(id, x, y, up, label) {
+    return '<line x1="' + f1(x) + '" y1="' + f1(y + (up ? 14 : -14)) + '" x2="' + f1(x) + '" y2="' + f1(y + (up ? -14 : 14)) + '" class="fg-vec" marker-end="url(#' + id + '-ah)"/>' + T(x + 10, y + 5, label, 'fg-txt sm', 'start');
+  }
+
+  /* 11.1 truncated cone */
+  function figTapered(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 350, cy = 150, x0 = 170, x1 = 560, g = '';
+    var s = 95 / p.bmm, ra = Math.max(10, p.amm * s), rb = p.bmm * s, ea = ra * 0.3, eb = rb * 0.3;
+    g += '<defs><linearGradient id="' + id + '-cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="stop-metal-a"/><stop offset=".5" class="stop-metal-b"/><stop offset="1" class="stop-metal-c"/></linearGradient></defs>';
+    g += '<path d="M' + x0 + ' ' + f1(cy - ra) + 'L' + x1 + ' ' + f1(cy - rb) + 'A' + f1(eb) + ' ' + f1(rb) + ' 0 0 1 ' + x1 + ' ' + f1(cy + rb) + 'L' + x0 + ' ' + f1(cy + ra) + 'A' + f1(ea) + ' ' + f1(ra) + ' 0 0 1 ' + x0 + ' ' + f1(cy - ra) + 'Z" fill="url(#' + id + '-cone)" class="fg-plate" opacity=".9"/>';
+    g += '<ellipse cx="' + x0 + '" cy="' + cy + '" rx="' + f1(ea) + '" ry="' + f1(ra) + '" class="fg-endcap"/>';
+    g += '<path d="M' + f1(x1) + ' ' + f1(cy - rb) + 'A' + f1(eb) + ' ' + f1(rb) + ' 0 0 0 ' + f1(x1) + ' ' + f1(cy + rb) + '" class="fg-ext dash"/>';
+    // leads to a battery below
+    var yb = cy + rb + 52;
+    g += wire([[x0 - ea, cy], [x0 - 60, cy], [x0 - 60, yb], [(x0 + x1) / 2 - 20, yb]]) + wire([[(x0 + x1) / 2 + 20, yb], [x1 + 60, yb], [x1 + 60, cy], [x1 + eb, cy]]);
+    var bx = (x0 + x1) / 2;
+    g += '<path d="M' + f1(bx - 6) + ' ' + f1(yb - 18) + 'V' + f1(yb + 18) + '" class="fg-wire"/><path d="M' + f1(bx + 6) + ' ' + f1(yb - 9) + 'V' + f1(yb + 9) + '" class="fg-wire thick"/>' +
+         wire([[bx - 20, yb], [bx - 6, yb]]) + wire([[bx + 6, yb], [bx + 20, yb]]) + T(bx, yb + 34, p.V0 + ' V', 'fg-txt sm', 'middle');
+    // dimensions
+    g += dim(id, x0, cy - rb - 30, x1, cy - rb - 30) + '<path d="M' + x0 + ' ' + f1(cy - ra - 4) + 'V' + f1(cy - rb - 36) + 'M' + x1 + ' ' + f1(cy - rb - 4) + 'V' + f1(cy - rb - 36) + '" class="fg-ext"/>' +
+         T((x0 + x1) / 2, cy - rb - 40, sym('L', '', ' = ' + p.Lcm + ' cm'), 'fg-txt sm', 'middle');
+    g += T(x0 - 18, cy - ra - 8, sym('a', '', ' = ' + p.amm + ' mm'), 'fg-txt sm', 'end') + T(x1 + 18, cy - rb - 2, sym('b', '', ' = ' + p.bmm + ' mm'), 'fg-txt sm', 'start');
+    g += T((x0 + x1) / 2, cy + 6, 'ρ = ' + p.rho + '×10⁻⁴ Ω·m', 'fg-txt sm', 'middle');
+    return frame(id, W, H, g, 'A truncated cone of resistive material, ' + p.Lcm + ' cm long, with end radii ' + p.amm + ' mm and ' + p.bmm + ' mm (not to scale), connected across a ' + p.V0 + ' V battery.');
+  }
+
+  /* 11.2 battery with internal resistance and a resistor network */
+  function figNetwork(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 360, yt = 70, yb = 300, xb = 110, xn = 420, xr = 620, g = '';
+    g += '<rect x="' + (xb - 52) + '" y="' + (yt + 40) + '" width="104" height="' + (yb - yt - 80) + '" rx="8" class="fg-ext dash" fill="none"/>' + T(xb, yt + 32, 'battery', 'fg-txt sm muted', 'middle');
+    g += batV(xb, yt, (yt + yb) / 2 + 10, true, 'ε = ' + p.emf + ' V', true) + resV(xb, (yt + yb) / 2 + 10, yb, sym('r', '', ' = ' + p.r + ' Ω'), true);
+    g += resH(xb, xn, yt, 'A: ' + p.RA + ' Ω');
+    g += wire([[xn, yt], [xr, yt]]) + node(xn, yt) + node(xn, yb);
+    g += resV(xn, yt, yb, 'B: ' + p.RB + ' Ω');
+    g += resV(xr, yt, (yt + yb) / 2, 'C: ' + p.RC + ' Ω') + resV(xr, (yt + yb) / 2, yb, 'D: ' + p.RD + ' Ω');
+    g += wire([[xr, yb], [xb, yb]]);
+    return frame(id, W, H, g, 'Circuit: a battery of emf ' + p.emf + ' V with internal resistance ' + p.r + ' ohms, in series with resistor A, then resistor B in parallel with resistors C and D in series.');
+  }
+
+  /* 11.3 two batteries, three branches */
+  function figKirchhoff(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 380, yt = 70, yb = 320, xs = [170, 380, 590], g = '';
+    g += wire([[xs[0], yt], [xs[2], yt]]) + wire([[xs[0], yb], [xs[2], yb]]);
+    var ym = (yt + yb) / 2;
+    g += batV(xs[0], yt, ym, p.s1 > 0, 'ε₁ = ' + p.e1 + ' V', true) + resV(xs[0], ym, yb, sym('R', '1', ' = ' + p.R1 + ' Ω'), true);
+    g += resV(xs[1], yt, yb, sym('R', '2', ' = ' + p.R2 + ' Ω'));
+    g += batV(xs[2], yt, ym, p.s2 > 0, 'ε₂ = ' + p.e2 + ' V') + resV(xs[2], ym, yb, sym('R', '3', ' = ' + p.R3 + ' Ω'));
+    g += node(xs[1], yt, 'a', 0, -14) + node(xs[1], yb, 'b', 0, 28);
+    g += arrowV(id, xs[0] + 50, ym + 70, true, sym('I', '1')) + arrowV(id, xs[1] + 50, ym - 70, false, sym('I', '2')) + arrowV(id, xs[2] - 70, ym + 70, true, sym('I', '3'));
+    g += T(W - 20, H - 14, 'arrows: directions counted as positive', 'fg-txt sm muted', 'end');
+    return frame(id, W, H, g, 'Three branches between junctions a (top) and b (bottom): left, a battery of ' + p.e1 + ' V and ' + p.R1 + ' ohms; middle, ' + p.R2 + ' ohms; right, a battery of ' + p.e2 + ' V and ' + p.R3 + ' ohms.');
+  }
+
+  /* 11.4 series RC with a switch */
+  function figRcCharge(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 330, xl = 200, xr = 560, yt = 80, yb = 270, g = '';
+    g += batV(xl, yt, yb, true, p.V0 + ' V', true);
+    g += swH(xl, xl + 150, yt, 'closes at t = 0') + resH(xl + 150, xr, yt, p.Rk + ' kΩ');
+    g += capV(xr, yt, yb, p.CuF + ' µF') + wire([[xr, yb], [xl, yb]]);
+    return frame(id, W, H, g, 'A ' + p.V0 + ' V battery, a switch, a ' + p.Rk + ' kilohm resistor and an uncharged ' + p.CuF + ' microfarad capacitor in series.');
+  }
+
+  /* 11.5 battery, switch, R1, then R2 parallel with C */
+  function figRcNetwork(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 340, xl = 140, xm = 450, xr = 610, yt = 80, yb = 280, g = '';
+    g += batV(xl, yt, yb, true, p.V0 + ' V', true);
+    g += swH(xl, xl + 120, yt, 'switch') + resH(xl + 120, xm, yt, sym('R', '1', ' = ' + p.R1 + ' kΩ'));
+    g += wire([[xm, yt], [xr, yt]]) + node(xm, yt) + node(xm, yb);
+    g += resV(xm, yt, yb, sym('R', '2', ' = ' + p.R2 + ' kΩ'), true) + capV(xr, yt, yb, p.CuF + ' µF');
+    g += wire([[xr, yb], [xl, yb]]);
+    return frame(id, W, H, g, 'A ' + p.V0 + ' V battery, a switch and resistor R1 in series with resistor R2 and a capacitor that are in parallel with each other.');
+  }
+
+  /* 11.6 battery with internal resistance and an adjustable load */
+  function figPower(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 330, xl = 200, xr = 520, yt = 80, yb = 270, g = '';
+    g += '<rect x="' + (xl - 60) + '" y="' + (yt + 20) + '" width="120" height="' + (yb - yt - 40) + '" rx="8" class="fg-ext dash" fill="none"/>' + T(xl, yt + 12, 'battery', 'fg-txt sm muted', 'middle');
+    g += batV(xl, yt, (yt + yb) / 2, true, 'ε = ' + p.V0 + ' V', true) + resV(xl, (yt + yb) / 2, yb, sym('r', '', ' = ' + p.r + ' Ω'), true);
+    g += wire([[xl, yt], [xr, yt]]) + wire([[xl, yb], [xr, yb]]);
+    g += resV(xr, yt, yb, sym('R', '', ' (adjustable)'));
+    var ym = (yt + yb) / 2;
+    g += '<line x1="' + (xr - 30) + '" y1="' + (ym + 34) + '" x2="' + (xr + 28) + '" y2="' + (ym - 34) + '" class="fg-vec" marker-end="url(#' + id + '-ah)"/>';
+    return frame(id, W, H, g, 'A battery of emf ' + p.V0 + ' V with internal resistance ' + p.r + ' ohms, connected to an adjustable load resistor R.');
+  }
+
+  /* ---------- unit 11 worked-solution graphs ---------- */
+  function solRcCharge(p, c, idp) {
+    var id = idp || ('f' + (++uid)), tmax = 5 * c.tau, ser = [];
+    for (var i = 0; i <= 160; i++) { var t = tmax * i / 160; ser.push([t * 1000, c.Vc(t)]); }
+    return plot(id, {
+      xmin: 0, xmax: tmax * 1000, ymin: 0, ymax: p.V0 * 1.15, xlabel: 't (ms)', ylabel: 'capacitor voltage (V)', series: [ser],
+      hlines: [{ y: p.V0, label: 'battery voltage', left: true }],
+      marks: [{ x: c.tau * 1000, y: c.Vc(c.tau), label: 't = RC: 63%', dy: 22 }, { x: c.tf * 1000, y: c.Vc(c.tf), label: Math.round(p.f * 100) + '%', dy: 22 }],
+      aria: 'Graph of the capacitor voltage rising from zero toward the battery voltage, reaching 63 percent at one time constant.'
+    });
+  }
+  function solRcNetwork(p, c, idp) {
+    var id = idp || ('f' + (++uid)), t1 = 5 * c.tauCh, t2 = 4 * c.tauDis, ser = [], i;
+    for (i = 0; i <= 100; i++) { var t = t1 * i / 100; ser.push([t * 1000, c.Vss * (1 - Math.exp(-t / c.tauCh))]); }
+    for (i = 0; i <= 120; i++) { var s = t2 * i / 120; ser.push([(t1 + s) * 1000, ser[100][1] * Math.exp(-s / c.tauDis)]); }
+    return plot(id, {
+      xmin: 0, xmax: (t1 + t2) * 1000, ymin: 0, ymax: c.Vss * 1.2, xlabel: 't (ms)', ylabel: 'capacitor voltage (V)', series: [ser],
+      vlabels: [{ x: t1 * 1000, label: 'switch opened' }],
+      marks: [{ x: (t1 + c.tg) * 1000, y: ser[100][1] * p.g, label: Math.round(p.g * 100) + '%', dy: -12 }],
+      aria: 'Graph of the capacitor voltage: rising quickly to its steady value while the switch is closed, then decaying more slowly after the switch is opened.'
+    });
+  }
+  function solPower(p, c, idp) {
+    var id = idp || ('f' + (++uid)), Rmax = Math.max(p.R0, c.Rtwin, p.r) * 2.2, ser = [];
+    for (var i = 0; i <= 200; i++) { var R = Rmax * i / 200; ser.push([R, c.P(R)]); }
+    return plot(id, {
+      xmin: 0, xmax: Rmax, ymin: 0, ymax: c.Pmax * 1.2, xlabel: 'R (Ω)', ylabel: 'P (W)', series: [ser],
+      hlines: [{ y: c.P0, label: 'P = ' + num(c.P0) + ' W' }],
+      marks: [{ x: p.r, y: c.Pmax, label: 'R = r', dy: -12 }, { x: p.R0, y: c.P0, label: num(p.R0) + ' Ω', dy: 22 }, { x: c.Rtwin, y: c.P0, label: num(c.Rtwin) + ' Ω', dy: 22 }],
+      aria: 'Graph of the power delivered to the load versus load resistance: rising from zero to a peak at R equal to r, then falling.'
+    });
+  }
+
   /* ---------- registry ---------- */
   var problem = {
     'u8-zero-field': figZeroField, 'u8-rod': figRod, 'u8-sphere': figSphere, 'u8-coax': figCoax, 'u8-flux-disk': figFluxDisk,
@@ -919,11 +1077,14 @@
     'u9-assemble': figAssemble, 'u9-ring-axis': figRingAxis, 'u9-rod-potential': figRodV, 'u9-v-graph': figVGraph,
     'u9-two-spheres': figTwoSpheres, 'u9-sphere-probe': figSphereProbe,
     'u10-two-spheres': figTwoSpheresWire, 'u10-sphere-shell': figSphereShell, 'u10-slab': figSlab, 'u10-coax': figCoax10,
-    'u10-battery-slab': figBatterySlab, 'u10-graded': figGraded
+    'u10-battery-slab': figBatterySlab, 'u10-graded': figGraded,
+    'u11-tapered': figTapered, 'u11-network': figNetwork, 'u11-kirchhoff': figKirchhoff, 'u11-rc-charge': figRcCharge,
+    'u11-rc-network': figRcNetwork, 'u11-power': figPower
   };
   var solution = { 'u8-sphere': solSphere, 'u8-coax': solCoax, 'u8-shell': solShell,
     'u9-ring-axis': solRingAxis, 'u9-v-graph': solVGraph, 'u9-sphere-probe': solSphereProbe,
-    'u10-sphere-shell': solSphereShell, 'u10-coax': solCoax10, 'u10-graded': solGraded };
+    'u10-sphere-shell': solSphereShell, 'u10-coax': solCoax10, 'u10-graded': solGraded,
+    'u11-rc-charge': solRcCharge, 'u11-rc-network': solRcNetwork, 'u11-power': solPower };
 
   /** Decorative figure for the sign-in screen: two charges and their field lines, nothing to solve. */
   function hero(seed) {

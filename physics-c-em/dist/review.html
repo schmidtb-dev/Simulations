@@ -273,6 +273,8 @@ dialog .row { display: flex; justify-content: flex-end; margin-top: 14px; }
 .fg-wire { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; } .fg-wire.thick { stroke-width: 4.5; }
 .fg-diel { fill: color-mix(in srgb, var(--field) 24%, var(--sheet)); stroke: var(--field); stroke-width: 1.2; }
 .stop-diel { stop-color: var(--field); }
+.fg-res { stroke: var(--pos-deep); stroke-width: 2.2; fill: none; stroke-linejoin: round; }
+.fg-endcap { fill: var(--metal-a); stroke: var(--ink); stroke-width: 1.2; }
 .fg-airgap { fill: var(--sheet); stroke: none; }
 .fg-tunnel { fill: var(--sheet); stroke: var(--ink); stroke-width: 1; opacity: .9; }
 
@@ -400,7 +402,7 @@ table.ans { border-collapse: collapse; width: 100%; font-size: 13.5px; }
 table.ans th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12.5px; border-bottom: 1px solid var(--rule); padding: 4px 6px; }
 table.ans td { border-bottom: 1px solid var(--rule); padding: 5px 6px; vertical-align: top; }
 .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; word-break: break-word; }
-</style></head><body><!-- built 2026-12-22T16:20:24.737Z by tools/build-bundles.js -->
+</style></head><body><!-- built 2026-12-22T16:36:52.584Z by tools/build-bundles.js -->
 <div id="review"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/contrib/auto-render.min.js"></script>
@@ -421,7 +423,8 @@ window.CONFIG = {
   assignments: {
     'u8-ps1': { title: 'Unit 8 problem set', subtitle: 'Electric charges, fields, and Gauss’s law', unit: 'u8', seedSalt: 'u8-2026', dueDate: '' },
     'u9-ps1': { title: 'Unit 9 problem set', subtitle: 'Electric potential energy, electric potential, and conservation of energy', unit: 'u9', seedSalt: 'u9-2026', dueDate: '' },
-    'u10-ps1': { title: 'Unit 10 problem set', subtitle: 'Conductors and capacitors', unit: 'u10', seedSalt: 'u10-2026', dueDate: '' }
+    'u10-ps1': { title: 'Unit 10 problem set', subtitle: 'Conductors and capacitors', unit: 'u10', seedSalt: 'u10-2026', dueDate: '' },
+    'u11-ps1': { title: 'Unit 11 problem set', subtitle: 'Electric circuits', unit: 'u11', seedSalt: 'u11-2026', dueDate: '' }
   },
   defaultAssignment: 'u8-ps1',
 
@@ -717,6 +720,10 @@ window.CONFIG = {
         while (j < run.length) {
           var rest = run.slice(j), hit = null;
           for (var k = 0; k < names.length; k++) { if (rest.indexOf(names[k]) === 0) { hit = names[k]; break; } }
+          if (!hit && rest.length) {                    // a longer name in the wrong case: v0 for V0, when that is unambiguous
+            var low = rest.toLowerCase(), cands = names.filter(function (nm) { return nm.length > 1 && low.indexOf(nm.toLowerCase()) === 0; });
+            if (cands.length && cands.filter(function (nm) { return nm.length === cands[0].length; }).length === 1) { hit = rest.slice(0, cands[0].length); table[hit] = table[cands[0]]; }
+          }
           if (!hit && rest.length) {                    // a lone letter in the wrong case: Q for q, when that is unambiguous
             var c0 = rest.charAt(0), other = c0 === c0.toUpperCase() ? c0.toLowerCase() : c0.toUpperCase();
             if (table[other] && !table[c0] && /[A-Za-z]/.test(c0)) hit = c0, table[c0] = table[other];
@@ -1146,7 +1153,7 @@ window.CONFIG = {
 });
 
 ;
-/* problems.js — Unit 8: Electric Charges, Fields, and Gauss's Law; Unit 9: Electric Potential Energy, Electric Potential, and Conservation of Energy; Unit 10: Conductors and Capacitors
+/* problems.js — Unit 8: Electric Charges, Fields, and Gauss's Law; Unit 9: Electric Potential Energy, Electric Potential, and Conservation of Energy; Unit 10: Conductors and Capacitors; Unit 11: Electric Circuits
  *
  * Each problem:
  *   generate(rng)  -> small object of the random choices (this is what gets logged to the Sheet)
@@ -3128,6 +3135,581 @@ The components perpendicular to the ${axis}-axis cancel in pairs; only \(dE\cos\
     solutionFigure: true
   });
 
+  /* #####################################################################
+   * UNIT 11: Electric circuits
+   * ##################################################################### */
+  function par(a, b) { return a * b / (a + b); }
+  function distinctOrEqual(vals, gap) {               // every pair is either exactly equal or at least `gap` apart (ratio)
+    for (var i = 0; i < vals.length; i++) for (var j = i + 1; j < vals.length; j++) {
+      var hi = Math.max(vals[i], vals[j]), lo = Math.min(vals[i], vals[j]);
+      if (hi !== lo && hi < lo * gap) return false;
+    }
+    return true;
+  }
+
+  /* =====================================================================
+   * 11.1 A tapered resistor   (resistivity by integration, power, field, drift)
+   * ===================================================================== */
+  problems.push({
+    id: 'u11-tapered',
+    title: 'A resistor shaped like a cone',
+    topic: 'Resistivity by integration; power; field in a conductor',
+    difficulty: 4,
+    minutes: 12,
+
+    generate: function (rng) {
+      var a = rng.step(0.5, 2, 0.25);
+      return { rho: rng.pick([1.5, 2.5, 4, 6]), Lcm: rng.step(5, 20, 1), amm: a, bmm: +(a * rng.step(1.5, 4, 0.5)).toFixed(3), V0: rng.step(1.5, 12, 0.5) };
+    },
+
+    calc: function (p) {
+      var rho = p.rho * 1e-4, L = p.Lcm / 100, a = p.amm / 1000, b = p.bmm / 1000;
+      var R = rho * L / (PI * a * b), I = p.V0 / R;
+      return { rho: rho, L: L, a: a, b: b, R: R, I: I, P: p.V0 * I, Ea: rho * I / (PI * a * a), Eb: rho * I / (PI * b * b),
+               r: function (x) { return a + (b - a) * x / L; } };
+    },
+
+    statement: function (p) {
+      return R`<p>A solid rod of carbon-filled plastic, with resistivity \(\rho=${g(p.rho)}\times10^{-4}\ \Omega\cdot\text{m}\), is shaped like a cone with its tip cut off: its radius grows steadily from \(a=${g(p.amm)}\ \text{mm}\) at one end to \(b=${g(p.bmm)}\ \text{mm}\) at the other, over a length \(L=${g(p.Lcm)}\ \text{cm}\).
+        Each flat end is coated with metal, and a \(${g(p.V0)}\ \text{V}\) battery (no internal resistance) is connected across the ends. Assume the current is spread evenly over each cross-section.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a', type: 'expr', vars: ['rho', 'L', 'a', 'b'],
+        prompt: function () { return R`Find the resistance of the rod in terms of \(\rho\), \(L\), \(a\) and \(b\).`; },
+        answer: function () { return 'rho*L/(pi*a*b)'; },
+        traps: function () { return [
+          { expr: 'rho*L/(pi*((a+b)/2)^2)', msg: 'Using the average radius is only an approximation. Slice the rod into thin disks, dR = ρ dx/(πr²), and integrate with r changing along x.' },
+          { expr: 'rho*L/(pi*a^2)', msg: 'That uses the narrow end’s area for the whole rod. The area changes along the length, so integrate dR = ρ dx/(πr²).' },
+          { expr: 'rho*L/(pi*b^2)', msg: 'That uses the wide end’s area for the whole rod. The area changes along the length, so integrate dR = ρ dx/(πr²).' },
+          { expr: 'rho*L*pi*a*b', msg: 'Resistance grows with length and shrinks with area: R = ρL/A for a uniform rod. Check where the area goes.' }
+        ]; } },
+      { id: 'b', label: 'b',
+        prompt: function () { return R`Use your numbers to find the resistance.`; },
+        unit: R`\Omega`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).R; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.rho * c.L / (PI * Math.pow((c.a + c.b) / 2, 2)), msg: 'The average radius is only an approximation. Integrate dR = ρ dx/(πr²).' },
+          { value: c.rho * c.L / (PI * c.a * c.a), msg: 'That uses the narrow end’s area for the whole rod.' },
+          { value: c.R * 100, msg: 'Convert the length to meters: 1 cm = 0.01 m.' }
+        ]; } },
+      { id: 'c', label: 'c',
+        prompt: function () { return R`At what rate is electrical energy turned into thermal energy in the rod?`; },
+        unit: R`\text{W}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).P; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: p.V0 * p.V0 * c.R, msg: 'Power is V²/R (or I²R, or IV), not V²R.' },
+          { value: p.V0 / c.R, msg: 'That is the current. The power is P = IV = V²/R.' }
+        ]; } },
+      { id: 'd', label: 'd',
+        prompt: function () { return R`What is the magnitude of the electric field inside the rod at its narrow end?`; },
+        unit: R`\text{V/m}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).Ea; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: p.V0 / c.L, msg: 'V/L is the average field. The field is not uniform here: E = ρJ, and the current density is largest where the rod is narrowest.' },
+          { value: c.Eb, msg: 'That is the field at the wide end. At the narrow end the same current crowds through a smaller area.' },
+          { value: c.I / (PI * c.a * c.a), msg: 'That is the current density J. The field is E = ρJ.' }
+        ]; } },
+      { id: 'e', label: 'e', type: 'choice',
+        prompt: function () { return R`Where in the rod do the charge carriers drift fastest?`; },
+        options: function () {
+          var why = 'The same current I passes every cross-section, and I = nqAv<sub>d</sub>. Where is A smallest?';
+          return [
+            { id: 'narrow', text: 'At the narrow end.' },
+            { id: 'wide', text: 'At the wide end.', why: why },
+            { id: 'same', text: 'Everywhere the same, because the current is the same everywhere.', why: 'The current is the same, but the area is not. ' + why },
+            { id: 'middle', text: 'In the middle of the rod.', why: why }
+          ];
+        },
+        answer: function () { return 'narrow'; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      return R`
+<p><b>(a)</b> Slice the rod into thin disks of thickness \(dx\). A disk at distance \(x\) from the narrow end has radius \(r=a+(b-a)x/L\), so \(dR=\dfrac{\rho\,dx}{\pi r^2}\). With \(dr=\dfrac{b-a}{L}dx\):</p>
+\[R=\frac{\rho L}{\pi(b-a)}\int_a^b\frac{dr}{r^2}=\frac{\rho L}{\pi(b-a)}\Big(\frac1a-\frac1b\Big)=\frac{\rho L}{\pi ab}\]
+<p>If \(a=b\) this becomes the familiar \(\rho L/A\).</p>
+<p><b>(b)</b> \(R=\dfrac{(${tex(c.rho)})(${tex(c.L)})}{\pi(${tex(c.a)})(${tex(c.b)})}=${tex(c.R)}\ \Omega\)</p>
+<p><b>(c)</b> \(I=V/R=${tex(c.I)}\ \text{A}\), and \(P=IV=V^2/R=${tex(c.P)}\ \text{W}\).</p>
+<p><b>(d)</b> The current density at the narrow end is \(J=I/(\pi a^2)\), so</p>
+\[E=\rho J=\frac{\rho I}{\pi a^2}=${tex(c.Ea)}\ \text{V/m}\]
+<p>At the wide end it is only \(${tex(c.Eb)}\ \text{V/m}\); the average, \(V/L\), is \(${tex(p.V0 / c.L)}\ \text{V/m}\).</p>
+<p><b>(e)</b> Every cross-section carries the same current, \(I=nqAv_d\), so \(v_d\propto1/A\): the carriers drift fastest <b>at the narrow end</b>, \((b/a)^2=${tex(Math.pow(c.b / c.a, 2))}\) times faster than at the wide end.</p>`;
+    }
+  });
+
+  /* =====================================================================
+   * 11.2 Compound circuit with a real battery   (series/parallel, terminal voltage, power)
+   * ===================================================================== */
+  problems.push({
+    id: 'u11-network',
+    title: 'A real battery driving a resistor network',
+    topic: 'Compound circuits; internal resistance; power',
+    difficulty: 3,
+    minutes: 12,
+
+    generate: function (rng) {
+      for (;;) {
+        var o = { emf: rng.step(6, 24, 1.5), r: rng.step(1, 4, 0.5), RA: rng.step(2, 15, 1), RB: rng.step(2, 15, 1), RC: rng.step(2, 15, 1), RD: rng.step(2, 15, 1) };
+        var c = this.calc(o), P = [c.PA, c.PB, c.PC, c.PD];
+        if (distinctOrEqual(P, 1.12) && o.r >= 0.1 * c.Rext) return o;      // internal resistance large enough to matter
+      }
+    },
+
+    calc: function (p) {
+      var RCD = p.RC + p.RD, Rp = par(p.RB, RCD), Rext = p.RA + Rp, I = p.emf / (Rext + p.r);
+      var Vp = I * Rp, IB = Vp / p.RB, IC = Vp / RCD;
+      return { RCD: RCD, Rp: Rp, Rext: Rext, I: I, Vt: p.emf - I * p.r, Vp: Vp, IB: IB, IC: IC,
+               PA: I * I * p.RA, PB: IB * IB * p.RB, PC: IC * IC * p.RC, PD: IC * IC * p.RD, Pr: I * I * p.r };
+    },
+
+    statement: function (p) {
+      return R`<p>A battery with emf \(\varepsilon=${g(p.emf)}\ \text{V}\) and internal resistance \(r=${g(p.r)}\ \Omega\) drives the network shown. Resistor A (\(${g(p.RA)}\ \Omega\)) carries the full current; it is followed by two branches in parallel, one with resistor B (\(${g(p.RB)}\ \Omega\)) and the other with resistors C (\(${g(p.RC)}\ \Omega\)) and D (\(${g(p.RD)}\ \Omega\)) in series.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a',
+        prompt: function () { return R`What is the equivalent resistance of the network connected to the battery's terminals (not counting \(r\))?`; },
+        unit: R`\Omega`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).Rext; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.Rext + p.r, msg: 'That includes the internal resistance. The question asks for the network outside the battery.' },
+          { value: p.RA + p.RB + p.RC + p.RD, msg: 'B is in parallel with the C–D branch, not in series with it.' },
+          { value: p.RA + par(p.RB, p.RC) + p.RD, msg: 'C and D are in series with each other, and that pair is in parallel with B.' },
+          { value: par(p.RA + p.RB, c.RCD), msg: 'A carries the full current, so it is in series with the parallel combination.' }
+        ]; } },
+      { id: 'b', label: 'b',
+        prompt: function () { return R`What is the terminal voltage of the battery?`; },
+        unit: R`\text{V}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).Vt; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: p.emf, msg: 'Some of the emf is used up driving current through the internal resistance: V = ε − Ir.' },
+          { value: c.I * p.r, msg: 'That is the drop across the internal resistance. The terminal voltage is what is left: ε − Ir.' },
+          { value: p.emf + c.I * p.r, msg: 'When the battery delivers current, its terminal voltage is <em>less</em> than ε: V = ε − Ir.' }
+        ]; } },
+      { id: 'c', label: 'c',
+        prompt: function () { return R`What is the current through resistor C?`; },
+        unit: R`\text{A}`, scale: 1, signless: true,
+        answer: function (p) { return this.__p.calc(p).IC; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.I, msg: 'That is the total current. It splits between the two parallel branches.' },
+          { value: c.Vp / p.RC, msg: 'The branch voltage is across C and D together, so I = V/(R<sub>C</sub> + R<sub>D</sub>).' },
+          { value: c.IB, msg: 'That is the current through B. The C–D branch has a different resistance.' },
+          { value: c.I / 2, msg: 'The current splits evenly only if the branches have equal resistance.' }
+        ]; } },
+      { id: 'd', label: 'd',
+        prompt: function () { return R`At what rate is energy dissipated in resistor B?`; },
+        unit: R`\text{W}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).PB; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.I * c.I * p.RB, msg: 'Only part of the total current goes through B. Use B’s own current, or V²/R with the branch voltage.' },
+          { value: p.emf * p.emf / p.RB, msg: 'The full emf is not across B. Find the voltage across the parallel branches first.' },
+          { value: c.Vt * c.Vt / p.RB, msg: 'The terminal voltage is across the whole network, not across B alone. Subtract the drop across A.' }
+        ]; } },
+      { id: 'e', label: 'e', type: 'rank', items: ['A', 'B', 'C', 'D'],
+        prompt: function () { return R`Rank the power dissipated in resistors A, B, C and D, greatest first. Use = for a tie.`; },
+        values: function (p) { var c = this.__p.calc(p); return { A: c.PA, B: c.PB, C: c.PC, D: c.PD }; },
+        traps: function (p) {
+          var txt = function (gr) { return gr.map(function (x) { return x.slice().sort().join('='); }).join('>'); };
+          var byR = Engine.rankAnswer({ items: ['A', 'B', 'C', 'D'], values: function () { return { A: p.RA, B: p.RB, C: p.RC, D: p.RD }; } }, p);
+          var want = txt(Engine.rankAnswer(this, p));
+          return [{ test: function (gr) { return txt(gr) !== want && txt(gr) === txt(byR); }, msg: 'That ranks the resistances. Power depends on the current through each one too: P = I²R.' }];
+        } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p), rk = Engine.rankText(Engine.rankAnswer(this.parts[4], p));
+      return R`
+<p><b>(a)</b> C and D in series: \(${g(c.RCD)}\ \Omega\). In parallel with B: \(\Big(\dfrac1{${g(p.RB)}}+\dfrac1{${g(c.RCD)}}\Big)^{-1}=${tex(c.Rp)}\ \Omega\). Add A in series: \(R_{eq}=${tex(c.Rext)}\ \Omega\).</p>
+<p><b>(b)</b> The current from the battery is \(I=\dfrac{\varepsilon}{R_{eq}+r}=\dfrac{${g(p.emf)}}{${tex(c.Rext + p.r)}}=${tex(c.I)}\ \text{A}\), so \(V_{terminal}=\varepsilon-Ir=${tex(c.Vt)}\ \text{V}\).</p>
+<p><b>(c)</b> The parallel branches share \(V_p=IR_p=${tex(c.Vp)}\ \text{V}\). Through C (and D): \(I_C=\dfrac{V_p}{R_C+R_D}=${tex(c.IC)}\ \text{A}\).</p>
+<p><b>(d)</b> \(I_B=V_p/R_B=${tex(c.IB)}\ \text{A}\), so \(P_B=V_p^2/R_B=${tex(c.PB)}\ \text{W}\).</p>
+<p><b>(e)</b> \(P=I^2R\): \(P_A=${tex(c.PA)}\), \(P_B=${tex(c.PB)}\), \(P_C=${tex(c.PC)}\), \(P_D=${tex(c.PD)}\ \text{W}\), so the ranking is <b>${rk}</b>. Check: these add to \(${tex(c.PA + c.PB + c.PC + c.PD)}\ \text{W}\), which with \(I^2r=${tex(c.Pr)}\ \text{W}\) inside the battery equals \(\varepsilon I=${tex(p.emf * c.I)}\ \text{W}\).</p>`;
+    }
+  });
+
+  /* =====================================================================
+   * 11.3 Two batteries, three branches   (Kirchhoff's rules)
+   * ===================================================================== */
+  problems.push({
+    id: 'u11-kirchhoff',
+    title: 'Two batteries, three branches',
+    topic: 'Kirchhoff’s loop and junction rules',
+    difficulty: 4,
+    minutes: 15,
+
+    generate: function (rng) {
+      for (;;) {
+        var o = { e1: rng.step(3, 24, 1.5), e2: rng.step(3, 24, 1.5), s1: rng.sign(), s2: rng.sign(), R1: rng.step(2, 20, 1), R2: rng.step(2, 20, 1), R3: rng.step(2, 20, 1) };
+        var c = this.calc(o), m = Math.max(abs(c.I1), abs(c.I2), abs(c.I3));
+        if (Math.min(abs(c.I1), abs(c.I2), abs(c.I3)) > 0.12 * m && m > 0.05) return o;
+      }
+    },
+
+    calc: function (p) {
+      var E1 = p.s1 * p.e1, E2 = p.s2 * p.e2;               // emf counted positive when the + terminal faces node a (the top)
+      var Va = (E1 / p.R1 + E2 / p.R3) / (1 / p.R1 + 1 / p.R2 + 1 / p.R3);
+      var I1 = (E1 - Va) / p.R1, I3 = (E2 - Va) / p.R3, I2 = Va / p.R2;   // I1, I3 upward; I2 downward (a to b)
+      return { E1: E1, E2: E2, Va: Va, I1: I1, I2: I2, I3: I3, P2: E2 * I3, P1: E1 * I1 };
+    },
+
+    statement: function (p) {
+      return R`<p>In the circuit shown, the left branch has a battery of emf \(\varepsilon_1=${g(p.e1)}\ \text{V}\) and a resistor \(R_1=${g(p.R1)}\ \Omega\); the middle branch has only \(R_2=${g(p.R2)}\ \Omega\); the right branch has a battery of emf \(\varepsilon_2=${g(p.e2)}\ \text{V}\) and \(R_3=${g(p.R3)}\ \Omega\).
+        The batteries are oriented as drawn, and their internal resistance is negligible. Points a and b are the top and bottom junctions.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a',
+        prompt: function () { return R`Find the current in \(R_2\). Take it as positive if it flows down, from a to b.`; },
+        unit: R`\text{A}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).I2; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: (p.e1 + p.e2) / p.R2, msg: 'The batteries’ emfs do not simply add across R₂: each has its own resistor in series, and their currents must satisfy the junction rule.' },
+          { value: (p.s1 * p.e1 - p.s2 * p.e2) / (p.R1 + p.R3), msg: 'That is the current around the outer loop if R₂ were missing. Write the junction rule at a and a loop equation for each of two loops.' }
+        ]; } },
+      { id: 'b', label: 'b',
+        prompt: function () { return R`Find the current in the left branch (through \(\varepsilon_1\) and \(R_1\)). Take it as positive if it flows up, toward a.`; },
+        unit: R`\text{A}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).I1; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.E1 / p.R1, msg: 'R₁ does not have the full emf across it: point a is not at the same potential as b. Use the loop rule with V<sub>a</sub> − V<sub>b</sub>.' },
+          { value: c.E1 / (p.R1 + p.R2), msg: 'That ignores the right branch. Its current also passes through R₂, so all three branches are coupled.' }
+        ]; } },
+      { id: 'c', label: 'c',
+        prompt: function () { return R`What is the potential difference \(V_a-V_b\)?`; },
+        unit: R`\text{V}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).Va; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.E1, msg: 'Part of ε₁ is used up across R₁, so the junctions are not at ε₁ apart.' },
+          { value: (c.E1 + c.E2) / 2, msg: 'Averaging the emfs only works if R₁ and R₃ are equal and R₂ is missing. Use V<sub>a</sub> − V<sub>b</sub> = I₂R₂.' }
+        ]; } },
+      { id: 'd', label: 'd',
+        prompt: function () { return R`At what rate does battery 2 deliver energy to the circuit? (If it is absorbing energy, give a negative answer.)`; },
+        unit: R`\text{W}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).P2; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.I3 * c.I3 * p.R3, msg: 'That is the power dissipated in R₃. A battery delivers εI, positive when current leaves its + terminal.' },
+          { value: p.e2 * p.e2 / p.R3, msg: 'The full emf is not across R₃. Find the current in the right branch first, then P = εI.' }
+        ]; } },
+      { id: 'e', label: 'e', type: 'choice',
+        prompt: function () { return R`What is battery 2 doing?`; },
+        options: function () {
+          var why = 'Look at the sign of the current through battery 2 compared with its orientation: does current leave or enter its + terminal?';
+          return [
+            { id: 'delivering', text: 'Delivering energy: current leaves its positive terminal.', why: why },
+            { id: 'charging', text: 'Being charged: current enters its positive terminal.', why: why },
+            { id: 'idle', text: 'Neither: no current flows through it.', why: 'Every branch carries current here. ' + why },
+            { id: 'bigger', text: 'Whichever battery has the larger emf must be delivering; the other is charged.', why: 'The resistors matter too, not just the emfs. ' + why }
+          ];
+        },
+        answer: function (p) { return this.__p.calc(p).P2 > 0 ? 'delivering' : 'charging'; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      var e1 = c.E1 >= 0 ? R`+\varepsilon_1` : R`-\varepsilon_1`, e2 = c.E2 >= 0 ? R`+\varepsilon_2` : R`-\varepsilon_2`;
+      return R`
+<p>Take b as \(V=0\) and call the potential of a \(V_a\). Going up each branch from b to a, the battery adds ${c.E1 >= 0 ? R`\(\varepsilon_1\)` : R`\(-\varepsilon_1\)`} (left) or ${c.E2 >= 0 ? R`\(\varepsilon_2\)` : R`\(-\varepsilon_2\)`} (right) and the resistor drops \(IR\) in the direction of the current. So the upward currents are</p>
+\[I_1=\frac{${e1}-V_a}{R_1},\qquad I_3=\frac{${e2}-V_a}{R_3},\qquad\text{and down the middle } I_2=\frac{V_a}{R_2}.\]
+<p>The junction rule at a, \(I_1+I_3=I_2\), gives</p>
+\[V_a=\frac{(${e1})/R_1+(${e2})/R_3}{1/R_1+1/R_2+1/R_3}=${tex(c.Va)}\ \text{V}\]
+<p><b>(a)</b> \(I_2=V_a/R_2=${tex(c.I2)}\ \text{A}\) ${c.I2 > 0 ? '(downward, from a to b)' : '(the minus sign means it actually flows up)'}.</p>
+<p><b>(b)</b> \(I_1=${tex(c.I1)}\ \text{A}\) ${c.I1 > 0 ? '(upward)' : '(the minus sign means it flows down)'}.</p>
+<p><b>(c)</b> \(V_a-V_b=${tex(c.Va)}\ \text{V}\). Check the junction rule: \(I_1+I_3=${tex(c.I1)}+(${tex(c.I3)})=${tex(c.I1 + c.I3)}\ \text{A}=I_2\).</p>
+<p><b>(d)</b> The right-branch current is \(I_3=${tex(c.I3)}\ \text{A}\) upward. Battery 2's + terminal faces ${p.s2 > 0 ? 'up' : 'down'}, so the power it delivers is \(P=${p.s2 > 0 ? '' : '-'}\varepsilon_2I_3=${tex(c.P2)}\ \text{W}\).</p>
+<p><b>(e)</b> ${c.P2 > 0 ? 'The power is positive: current leaves battery 2’s + terminal, so it is <b>delivering energy</b>.' : 'The power is negative: current is forced <em>into</em> battery 2’s + terminal, so it is <b>being charged</b>.'} Energy check: the batteries deliver \(${tex(c.P1)}+(${tex(c.P2)})=${tex(c.P1 + c.P2)}\ \text{W}\), and the resistors dissipate \(I_1^2R_1+I_2^2R_2+I_3^2R_3=${tex(c.I1 * c.I1 * p.R1 + c.I2 * c.I2 * p.R2 + c.I3 * c.I3 * p.R3)}\ \text{W}\).</p>`;
+    }
+  });
+
+  /* =====================================================================
+   * 11.4 Charging a capacitor   (RC time dependence, energy)
+   * ===================================================================== */
+  problems.push({
+    id: 'u11-rc-charge',
+    title: 'Charging a capacitor through a resistor',
+    topic: 'RC circuits: charging, time constant, energy',
+    difficulty: 3,
+    minutes: 12,
+
+    generate: function (rng) {
+      var R = rng.step(1, 20, 1), C = rng.pick([10, 22, 33, 47, 68, 100, 220]), tau = R * C;      // kΩ × µF = ms
+      return { V0: rng.step(3, 24, 1.5), Rk: R, CuF: C, t1: Number((tau * rng.pick([0.3, 0.5, 0.8, 1.2, 1.5, 2])).toPrecision(2)),
+               f: rng.pick([0.5, 0.75, 0.9, 0.95, 0.99]) };
+    },
+
+    calc: function (p) {
+      var R = p.Rk * 1e3, C = p.CuF * 1e-6, tau = R * C, t1 = p.t1 / 1000;
+      return { R: R, C: C, tau: tau, t1: t1, i1: p.V0 / R * Math.exp(-t1 / tau), tf: -tau * Math.log(1 - p.f), Q: C * p.V0,
+               Uheat: 0.5 * C * p.V0 * p.V0, Wbatt: C * p.V0 * p.V0, Vc: function (t) { return p.V0 * (1 - Math.exp(-t / tau)); } };
+    },
+
+    statement: function (p) {
+      return R`<p>An uncharged \(${g(p.CuF)}\ \mu\text{F}\) capacitor, a \(${g(p.Rk)}\ \text{k}\Omega\) resistor, a \(${g(p.V0)}\ \text{V}\) battery (no internal resistance) and an open switch are connected in series. The switch is closed at \(t=0\).</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a',
+        prompt: function () { return R`What is the time constant of the circuit?`; },
+        unit: R`\text{ms}`, scale: 1e-3,
+        answer: function (p) { return this.__p.calc(p).tau; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.R / c.C, msg: 'The time constant is the product RC, not R/C.' },
+          { value: c.tau * 1e-3, msg: 'Convert both: 1 kΩ = 10³ Ω and 1 µF = 10⁻⁶ F.' }
+        ]; } },
+      { id: 'b', label: 'b',
+        prompt: function (p) { return R`What is the current in the circuit at \(t=${g(p.t1)}\ \text{ms}\)?`; },
+        unit: R`\text{mA}`, scale: 1e-3,
+        answer: function (p) { return this.__p.calc(p).i1; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: p.V0 / c.R, msg: 'That is the current just after the switch closes. As the capacitor charges, its voltage opposes the battery and the current dies away: i = (ε/R)e<sup>−t/RC</sup>.' },
+          { value: p.V0 / c.R * (1 - Math.exp(-c.t1 / c.tau)), msg: 'The current <em>decreases</em> as the capacitor charges: i = (ε/R)e<sup>−t/RC</sup>. The 1 − e<sup>−t/RC</sup> form is for the capacitor’s charge or voltage.' }
+        ]; } },
+      { id: 'c', label: 'c',
+        prompt: function (p) { return R`At what time does the capacitor's charge reach \(${g(Math.round(p.f * 100))}\%\) of its final value?`; },
+        unit: R`\text{ms}`, scale: 1e-3,
+        answer: function (p) { return this.__p.calc(p).tf; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: -c.tau * Math.log(p.f), msg: 'Charging follows q = Q(1 − e<sup>−t/RC</sup>). Solve 1 − e<sup>−t/RC</sup> = f, so e<sup>−t/RC</sup> = 1 − f.' },
+          { value: p.f * c.tau, msg: 'Charging is not linear in time. Solve Q(1 − e<sup>−t/RC</sup>) = fQ for t.' }
+        ]; } },
+      { id: 'd', label: 'd',
+        prompt: function () { return R`From the moment the switch closes until the capacitor is fully charged, how much energy is turned into thermal energy in the resistor?`; },
+        unit: R`\text{mJ}`, scale: 1e-3,
+        answer: function (p) { return this.__p.calc(p).Uheat; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.Wbatt, msg: 'That is the total work done by the battery, QV. Some of it is stored in the capacitor; the rest heats the resistor.' },
+          { value: 0.5 * c.C * p.V0 * p.V0 / c.R, msg: 'Integrate i²R over time, or use energy conservation: battery work QV minus stored energy ½QV.' }
+        ]; } },
+      { id: 'e', label: 'e', type: 'expr', vars: ['V0', 'R', 'C', 't'],
+        prompt: function () { return R`Write the capacitor's voltage \(V_C(t)\) during charging, in terms of the battery voltage \(V_0\), \(R\), \(C\) and \(t\).`; },
+        answer: function () { return 'V0*(1-exp(-t/(R*C)))'; },
+        traps: function () { return [
+          { expr: 'V0*exp(-t/(R*C))', msg: 'That starts at V₀ and dies away, which is how the resistor’s voltage (and the current) behave. The capacitor starts at zero and rises toward V₀.' },
+          { expr: 'V0*(1-exp(-R*C*t))', msg: 'The exponent must have no units: −t/(RC), not −RCt.' },
+          { expr: 'V0*(1-exp(-t*R/C))', msg: 'The exponent is −t/(RC): the time constant is the product RC.' },
+          { expr: 'V0*(1-exp(-t/(R*C)))/R', msg: 'That is a current, not a voltage. Drop the 1/R.' }
+        ]; } },
+      { id: 'f', label: 'f', type: 'choice',
+        prompt: function () { return R`The experiment is repeated with a resistor of twice the resistance. How does that change the charging?`; },
+        options: function () {
+          var why = 'The time constant is RC. And the heat in the resistor is battery work QV minus stored ½QV: does that depend on R?';
+          return [
+            { id: 'slower', text: 'It takes twice as long, but the same total energy ends up as heat in the resistor.' },
+            { id: 'both', text: 'It takes twice as long, and twice as much energy ends up as heat.', why: why },
+            { id: 'less', text: 'It takes twice as long, and half as much energy ends up as heat, because the current is smaller.', why: 'The current is smaller, but it flows for longer. ' + why },
+            { id: 'none', text: 'Nothing changes, because the final charge is still CV₀.', why: 'The final charge is the same, but how fast it gets there is not. ' + why }
+          ];
+        },
+        answer: function () { return 'slower'; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      return R`
+<p><b>(a)</b> \(\tau=RC=(${g(p.Rk)}\times10^3\ \Omega)(${g(p.CuF)}\times10^{-6}\ \text{F})=${tex(c.tau * 1000)}\ \text{ms}\).</p>
+<p><b>(b)</b> The loop rule, \(V_0-iR-q/C=0\), gives \(q=CV_0(1-e^{-t/\tau})\) and \(i=dq/dt=\dfrac{V_0}{R}e^{-t/\tau}\). At \(t=${g(p.t1)}\ \text{ms}\):</p>
+\[i=\frac{${g(p.V0)}}{${g(c.R)}}\,e^{-${tex(c.t1 / c.tau)}}=${tex(c.i1 * 1000)}\ \text{mA}\]
+<p><b>(c)</b> \(1-e^{-t/\tau}=${g(p.f)}\Rightarrow t=-\tau\ln(${tex(1 - p.f)})=${tex(c.tf * 1000)}\ \text{ms}\), which is \(${tex(c.tf / c.tau)}\,\tau\).</p>
+<p><b>(d)</b> The battery moves \(Q=CV_0=${tex(c.Q * 1e6)}\ \mu\text{C}\) through \(V_0\), doing work \(QV_0=${tex(c.Wbatt * 1000)}\ \text{mJ}\). The capacitor stores \(\tfrac12QV_0\), so the resistor gets the other half: \(${tex(c.Uheat * 1000)}\ \text{mJ}\). (Integrating \(i^2R\) from 0 to \(\infty\) gives the same.)</p>
+<p><b>(e)</b> \(V_C=q/C=V_0\big(1-e^{-t/RC}\big)\); the graph below shows it with your numbers.</p>
+<p><b>(f)</b> Doubling \(R\) doubles \(\tau\), so charging <b>takes twice as long</b>, but the heat is still \(QV_0-\tfrac12QV_0=\tfrac12CV_0^2\), independent of \(R\): <b>the same energy</b>.</p>`;
+    },
+    solutionFigure: true
+  });
+
+  /* =====================================================================
+   * 11.5 Capacitor across a resistor   (initial/final behavior, two time constants)
+   * ===================================================================== */
+  problems.push({
+    id: 'u11-rc-network',
+    title: 'A capacitor in parallel with a resistor',
+    topic: 'RC circuits: steady state, charging and discharging paths',
+    difficulty: 4,
+    minutes: 15,
+
+    generate: function (rng) {
+      var R1 = rng.step(1, 20, 1), R2 = rng.step(1, 20, 1);
+      while (R2 === R1) R2 = rng.step(1, 20, 1);
+      return { V0: rng.step(6, 24, 1), R1: R1, R2: R2, CuF: rng.pick([10, 22, 33, 47, 68, 100]), g: rng.pick([0.5, 0.25, 0.2, 0.1]) };
+    },
+
+    calc: function (p) {
+      var R1 = p.R1 * 1e3, R2 = p.R2 * 1e3, C = p.CuF * 1e-6, Vss = p.V0 * R2 / (R1 + R2);
+      return { R1: R1, R2: R2, C: C, i0: p.V0 / R1, Vss: Vss, Q: C * Vss, tauCh: par(R1, R2) * C, tauDis: R2 * C, tg: R2 * C * Math.log(1 / p.g), I2ss: Vss / R2 };
+    },
+
+    statement: function (p) {
+      return R`<p>In the circuit shown, a \(${g(p.V0)}\ \text{V}\) battery, a switch and \(R_1=${g(p.R1)}\ \text{k}\Omega\) are in series with a parallel pair: \(R_2=${g(p.R2)}\ \text{k}\Omega\) and an initially uncharged \(${g(p.CuF)}\ \mu\text{F}\) capacitor. The battery has no internal resistance.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a',
+        prompt: function () { return R`What is the current through the battery just after the switch is closed?`; },
+        unit: R`\text{mA}`, scale: 1e-3,
+        answer: function (p) { return this.__p.calc(p).i0; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: p.V0 / (c.R1 + c.R2), msg: 'That is the current long after closing. An uncharged capacitor has no voltage across it, so at first it acts like a wire and shorts out R₂.' },
+          { value: 0, msg: 'An uncharged capacitor does not block current at first; it has no voltage across it, so it acts like a wire.' }
+        ]; } },
+      { id: 'b', label: 'b',
+        prompt: function () { return R`Long after the switch is closed, what is the voltage across the capacitor?`; },
+        unit: R`\text{V}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).Vss; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: p.V0, msg: 'Current still flows through R₁ and R₂ in steady state, so part of the battery voltage drops across R₁. The capacitor shares R₂’s voltage.' },
+          { value: p.V0 * c.R1 / (c.R1 + c.R2), msg: 'That is the voltage across R₁. The capacitor is in parallel with R₂.' }
+        ]; } },
+      { id: 'c', label: 'c',
+        prompt: function () { return R`How much charge is then on the capacitor?`; },
+        unit: R`\mu\text{C}`, scale: 1e-6,
+        answer: function (p) { return this.__p.calc(p).Q; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.C * p.V0, msg: 'The capacitor’s voltage is not the full battery voltage; use your answer to (b).' }
+        ]; } },
+      { id: 'd', label: 'd', type: 'expr', vars: ['R1', 'R2', 'C'],
+        prompt: function () { return R`While it charges, the capacitor's voltage approaches its final value with a time constant \(\tau\). Find \(\tau\) in terms of \(R_1\), \(R_2\) and \(C\).`; },
+        answer: function () { return 'R1*R2*C/(R1+R2)'; },
+        traps: function () { return [
+          { expr: '(R1+R2)*C', msg: 'As seen by the capacitor, R₁ (through the battery) and R₂ both connect across it: they are in parallel, not series. Write the junction rule at the top of C to see it.' },
+          { expr: 'R1*C', msg: 'R₂ also drains charge from the capacitor while it charges. Write the junction rule at the top of C: (V₀ − V)/R₁ = V/R₂ + C dV/dt.' },
+          { expr: 'R2*C', msg: 'That is the discharge time constant, with the battery gone. While charging, R₁ also connects across C (through the battery).' }
+        ]; } },
+      { id: 'e', label: 'e',
+        prompt: function (p) { return R`After a long time the switch is opened. How long after that does the capacitor's voltage fall to \(${g(Math.round(p.g * 100))}\%\) of its value just before opening?`; },
+        unit: R`\text{ms}`, scale: 1e-3,
+        answer: function (p) { return this.__p.calc(p).tg; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.tauCh * Math.log(1 / p.g), msg: 'With the switch open, no current can flow through R₁ or the battery. The capacitor discharges through R₂ alone: τ = R₂C.' },
+          { value: (c.R1 + c.R2) * c.C * Math.log(1 / p.g), msg: 'With the switch open, R₁ is cut off. The capacitor discharges through R₂ alone.' },
+          { value: c.tauDis * (1 - p.g), msg: 'The voltage decays exponentially: V = V<sub>i</sub>e<sup>−t/R₂C</sup>. Solve e<sup>−t/τ</sup> = fraction.' },
+          { value: c.tauDis, msg: 'One time constant brings it to 1/e (37%). Solve e<sup>−t/τ</sup> = ' + p.g + '.' }
+        ]; } },
+      { id: 'f', label: 'f', type: 'choice',
+        prompt: function () { return R`Just after the switch is opened, compare the current through \(R_2\) with what it was just before.`; },
+        options: function () {
+          var why = 'A capacitor’s voltage cannot change instantly. Right after opening, what voltage is across R₂, and which way does the capacitor push current through it?';
+          return [
+            { id: 'same', text: 'Same size and same direction.' },
+            { id: 'reverse', text: 'Same size, but in the opposite direction.', why: why },
+            { id: 'zero', text: 'It drops to zero.', why: 'The battery is disconnected, but the capacitor is still charged. ' + why },
+            { id: 'bigger', text: 'It is larger, because the capacitor dumps its charge all at once.', why: why }
+          ];
+        },
+        answer: function () { return 'same'; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      return R`
+<p><b>(a)</b> At first the capacitor is uncharged, so \(V_C=0\): it acts like a wire and shorts out \(R_2\). The battery sees only \(R_1\): \(i=V_0/R_1=${tex(c.i0 * 1000)}\ \text{mA}\).</p>
+<p><b>(b)</b> Long after, no current flows into the capacitor; \(R_1\) and \(R_2\) are in series and the capacitor has \(R_2\)'s voltage:</p>
+\[V_C=V_0\frac{R_2}{R_1+R_2}=${tex(c.Vss)}\ \text{V}\]
+<p><b>(c)</b> \(Q=CV_C=${tex(c.Q * 1e6)}\ \mu\text{C}\).</p>
+<p><b>(d)</b> Junction rule at the top of the capacitor: \(\dfrac{V_0-V}{R_1}=\dfrac{V}{R_2}+C\dfrac{dV}{dt}\), so</p>
+\[C\frac{dV}{dt}=\frac{V_0}{R_1}-V\Big(\frac1{R_1}+\frac1{R_2}\Big)\ \Rightarrow\ \tau=\frac{R_1R_2}{R_1+R_2}C=${tex(c.tauCh * 1000)}\ \text{ms}\]
+<p>The capacitor charges through \(R_1\) and \(R_2\) in parallel.</p>
+<p><b>(e)</b> With the switch open, the only path is \(R_2\): \(V=V_C\,e^{-t/R_2C}\) with \(R_2C=${tex(c.tauDis * 1000)}\ \text{ms}\). Setting \(e^{-t/R_2C}=${g(p.g)}\):</p>
+\[t=R_2C\ln\frac1{${g(p.g)}}=${tex(c.tg * 1000)}\ \text{ms}\]
+<p><b>(f)</b> Just before opening, \(R_2\) carries \(V_C/R_2=${tex(c.I2ss * 1000)}\ \text{mA}\) downward. The capacitor's voltage cannot jump, so just after opening \(R_2\) still has \(V_C\) across it, with the capacitor's top plate positive: <b>the same current in the same direction</b>. It then dies away with \(\tau=R_2C\). The graph below shows \(V_C\) through both stages.</p>`;
+    },
+    solutionFigure: true
+  });
+
+  /* =====================================================================
+   * 11.6 Getting the most power from a battery   (internal resistance, P(R))
+   * ===================================================================== */
+  problems.push({
+    id: 'u11-power',
+    title: 'Getting the most power out of a battery',
+    topic: 'Electric power; internal resistance; maximum power transfer',
+    difficulty: 3,
+    minutes: 12,
+
+    generate: function (rng) {
+      var r = rng.step(0.5, 4, 0.5);
+      return { V0: rng.step(6, 24, 1.5), r: r, R0: +(r * rng.pick([0.2, 0.3, 0.4, 2.5, 3, 4, 5])).toFixed(2) };
+    },
+
+    calc: function (p) {
+      var P = function (R) { return p.V0 * p.V0 * R / Math.pow(R + p.r, 2); };
+      return { P: P, P0: P(p.R0), Pmax: p.V0 * p.V0 / (4 * p.r), Rtwin: p.r * p.r / p.R0, eff: p.R0 / (p.R0 + p.r) };
+    },
+
+    statement: function (p) {
+      return R`<p>A battery has emf \(\varepsilon=${g(p.V0)}\ \text{V}\) and internal resistance \(r=${g(p.r)}\ \Omega\). It is connected to an adjustable load resistor \(R\).</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a',
+        prompt: function (p) { return R`With \(R=${g(p.R0)}\ \Omega\), at what rate is energy delivered to the load?`; },
+        unit: R`\text{W}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).P0; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: p.V0 * p.V0 / p.R0, msg: 'The load does not get the full emf: part of it drops across the internal resistance. Find I = ε/(R + r) first.' },
+          { value: p.V0 * p.V0 / (p.R0 + p.r), msg: 'That is the total power from the emf, εI, including what is wasted inside the battery. The load gets I²R.' },
+          { value: p.V0 * p.V0 * p.r / Math.pow(p.R0 + p.r, 2), msg: 'That is the power wasted inside the battery, I²r. The load gets I²R.' }
+        ]; } },
+      { id: 'b', label: 'b', type: 'expr', vars: ['V0', 'r', 'R'],
+        prompt: function () { return R`Write the power delivered to the load, \(P(R)\), in terms of the emf (call it \(V_0\)), \(r\) and \(R\).`; },
+        answer: function () { return 'V0^2*R/(R+r)^2'; },
+        traps: function () { return [
+          { expr: 'V0^2/R', msg: 'That ignores the internal resistance. The current is ε/(R + r).' },
+          { expr: 'V0^2/(R+r)', msg: 'That is the total power εI. The load gets I²R with I = ε/(R + r).' },
+          { expr: 'V0^2*r/(R+r)^2', msg: 'That is the power wasted inside the battery. The load gets I²R.' }
+        ]; } },
+      { id: 'c', label: 'c',
+        prompt: function () { return R`What is the greatest power this battery can deliver to any load?`; },
+        unit: R`\text{W}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).Pmax; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: p.V0 * p.V0 / p.r, msg: 'That would need R = 0, but then no power reaches the load at all. Set dP/dR = 0.' },
+          { value: p.V0 * p.V0 / (2 * p.r), msg: 'That is the total power from the emf when R = r. Only half of it reaches the load.' }
+        ]; } },
+      { id: 'd', label: 'd',
+        prompt: function (p) { return R`There is a second load resistance that receives exactly the same power as \(R=${g(p.R0)}\ \Omega\). What is it?`; },
+        unit: R`\Omega`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).Rtwin; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: p.r, msg: 'R = r gives the <em>maximum</em> power, which is more than P(' + p.R0 + ' Ω). Set P(R) = P(' + p.R0 + ' Ω) and solve the quadratic.' },
+          { value: 2 * p.r - p.R0, msg: 'P(R) is not symmetric about R = r on a linear scale. Set P(R) equal to the power from (a) and solve the quadratic; the product of the two roots is r².' }
+        ]; } },
+      { id: 'e', label: 'e',
+        prompt: function (p) { return R`With \(R=${g(p.R0)}\ \Omega\), what percentage of the power produced by the emf reaches the load?`; },
+        unit: R`\%`, scale: 0.01,
+        answer: function (p) { return this.__p.calc(p).eff; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: 1 - c.eff, msg: 'That is the fraction wasted inside the battery. The load gets I²R out of I²(R + r).' },
+          { value: c.P0 / c.Pmax, msg: 'That compares with the maximum possible power, not with the power the emf actually produces, εI.' }
+        ]; } },
+      { id: 'f', label: 'f', type: 'choice',
+        prompt: function () { return R`When the load is adjusted for maximum power (\(R=r\)), what fraction of the power produced by the emf reaches the load?`; },
+        options: function () {
+          var why = 'With R = r the same current flows through both, so I²R and I²r are equal.';
+          return [
+            { id: 'half', text: 'One half.' },
+            { id: 'all', text: 'All of it.', why: 'Some is always wasted in the internal resistance while current flows. ' + why },
+            { id: 'quarter', text: 'One quarter.', why: why },
+            { id: 'most', text: 'Most of it; maximum power also means maximum efficiency.', why: 'Efficiency R/(R + r) keeps growing as R grows, while the power peaks at R = r. ' + why }
+          ];
+        },
+        answer: function () { return 'half'; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      return R`
+<p><b>(a)</b> \(I=\dfrac{\varepsilon}{R+r}=\dfrac{${g(p.V0)}}{${tex(p.R0 + p.r)}}=${tex(p.V0 / (p.R0 + p.r))}\ \text{A}\), so the load gets \(P=I^2R=${tex(c.P0)}\ \text{W}\).</p>
+<p><b>(b)</b> \(P(R)=I^2R=\dfrac{V_0^2R}{(R+r)^2}\).</p>
+<p><b>(c)</b> \(\dfrac{dP}{dR}=V_0^2\dfrac{(R+r)^2-2R(R+r)}{(R+r)^4}=0\Rightarrow R=r\), and then \(P_{max}=\dfrac{V_0^2}{4r}=${tex(c.Pmax)}\ \text{W}\).</p>
+<p><b>(d)</b> Setting \(\dfrac{V_0^2R}{(R+r)^2}=P\) gives the quadratic \(PR^2+(2Pr-V_0^2)R+Pr^2=0\). The product of its two roots is \(r^2\), so the other load is</p>
+\[R'=\frac{r^2}{R}=\frac{(${g(p.r)})^2}{${g(p.R0)}}=${tex(c.Rtwin)}\ \Omega\]
+<p><b>(e)</b> The load gets \(I^2R\) out of \(I^2(R+r)\): \(\dfrac{R}{R+r}=${tex(c.eff * 100)}\%\).</p>
+<p><b>(f)</b> At \(R=r\), the load and the internal resistance carry the same current and have equal resistance, so they get equal power: <b>one half</b>. Maximum power is not maximum efficiency. The graph below shows \(P(R)\).</p>`;
+    },
+    solutionFigure: true
+  });
+
   /* Give every part a back-reference so part.answer(p) can call its problem's calc(). */
   problems.forEach(function (pr) {
     pr.parts.forEach(function (pt) { pt.__p = pr; pt.__key = pr.id + '.' + pt.id; });
@@ -4067,6 +4649,164 @@ The components perpendicular to the ${axis}-axis cancel in pairs; only \(dE\cos\
     });
   }
 
+  /* #####################################################################
+   * UNIT 11 figures: circuit schematics
+   * ##################################################################### */
+  function wire(pts) { return '<path d="M' + pts.map(function (q) { return f1(q[0]) + ' ' + f1(q[1]); }).join('L') + '" class="fg-wire"/>'; }
+  function zig(n, len, amp) { var d = '', k; for (k = 1; k <= n; k++) d += 'L' + f1(len * (k - 0.5) / n) + ' ' + f1(k % 2 ? -amp : amp); return d + 'L' + f1(len) + ' 0'; }
+  /** horizontal resistor from x1 to x2 at y, zigzag 54 px long in the middle */
+  function resH(x1, x2, y, label, below) {
+    var m = (x1 + x2) / 2, z = 54, s = m - z / 2;
+    return '<path d="M' + f1(x1) + ' ' + f1(y) + 'H' + f1(s) + '" class="fg-wire"/><path d="M' + f1(s) + ' ' + f1(y) + zig(6, z, 9).replace(/L([-\d.]+) ([-\d.]+)/g, function (_, a, b) { return 'L' + f1(s + +a) + ' ' + f1(y + +b); }) + '" class="fg-res"/>' +
+      '<path d="M' + f1(s + z) + ' ' + f1(y) + 'H' + f1(x2) + '" class="fg-wire"/>' + (label ? T(m, y + (below ? 30 : -18), label, 'fg-txt sm', 'middle') : '');
+  }
+  /** vertical resistor from y1 to y2 at x */
+  function resV(x, y1, y2, label, left) {
+    var m = (y1 + y2) / 2, z = 54, s = m - z / 2;
+    return '<path d="M' + f1(x) + ' ' + f1(y1) + 'V' + f1(s) + '" class="fg-wire"/><path d="M' + f1(x) + ' ' + f1(s) + zig(6, z, 9).replace(/L([-\d.]+) ([-\d.]+)/g, function (_, a, b) { return 'L' + f1(x + +b) + ' ' + f1(s + +a); }) + '" class="fg-res"/>' +
+      '<path d="M' + f1(x) + ' ' + f1(s + z) + 'V' + f1(y2) + '" class="fg-wire"/>' + (label ? T(x + (left ? -18 : 18), m + 5, label, 'fg-txt sm', left ? 'end' : 'start') : '');
+  }
+  /** vertical battery from y1 (top) to y2; plusUp puts the long (+) plate on top */
+  function batV(x, y1, y2, plusUp, label, left) {
+    var m = (y1 + y2) / 2, top = m - 6, bot = m + 6, longY = plusUp ? top : bot, shortY = plusUp ? bot : top;
+    return '<path d="M' + f1(x) + ' ' + f1(y1) + 'V' + f1(top) + 'M' + f1(x) + ' ' + f1(bot) + 'V' + f1(y2) + '" class="fg-wire"/>' +
+      '<path d="M' + f1(x - 18) + ' ' + f1(longY) + 'H' + f1(x + 18) + '" class="fg-wire"/><path d="M' + f1(x - 9) + ' ' + f1(shortY) + 'H' + f1(x + 9) + '" class="fg-wire thick"/>' +
+      T(x + (left ? -24 : 24), longY + (plusUp ? -4 : 12), '+', 'fg-txt sm', left ? 'end' : 'start') +
+      (label ? T(x + (left ? -24 : 24), m + (plusUp ? 22 : -14), label, 'fg-txt sm', left ? 'end' : 'start') : '');
+  }
+  /** vertical capacitor from y1 to y2 at x */
+  function capV(x, y1, y2, label, left) {
+    var m = (y1 + y2) / 2;
+    return '<path d="M' + f1(x) + ' ' + f1(y1) + 'V' + f1(m - 6) + 'M' + f1(x) + ' ' + f1(m + 6) + 'V' + f1(y2) + '" class="fg-wire"/>' +
+      '<path d="M' + f1(x - 20) + ' ' + f1(m - 6) + 'H' + f1(x + 20) + 'M' + f1(x - 20) + ' ' + f1(m + 6) + 'H' + f1(x + 20) + '" class="fg-wire thick"/>' +
+      (label ? T(x + (left ? -28 : 28), m + 5, label, 'fg-txt sm', left ? 'end' : 'start') : '');
+  }
+  /** open switch on a horizontal wire */
+  function swH(x1, x2, y, label) {
+    var a = (x1 + x2) / 2 - 18, b = a + 36;
+    return '<path d="M' + f1(x1) + ' ' + f1(y) + 'H' + f1(a) + 'M' + f1(b) + ' ' + f1(y) + 'H' + f1(x2) + '" class="fg-wire"/>' +
+      '<path d="M' + f1(a) + ' ' + f1(y) + 'L' + f1(b - 2) + ' ' + f1(y - 18) + '" class="fg-wire"/>' + dot(a, y, 3.5) + dot(b, y, 3.5) +
+      (label ? T((a + b) / 2, y - 26, label, 'fg-txt sm', 'middle') : '');
+  }
+  function node(x, y, label, dx, dy) { return '<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="4" class="fg-ink-fill"/>' + (label ? T(x + (dx || 0), y + (dy || -10), label, 'fg-txt bold', 'middle') : ''); }
+  function arrowV(id, x, y, up, label) {
+    return '<line x1="' + f1(x) + '" y1="' + f1(y + (up ? 14 : -14)) + '" x2="' + f1(x) + '" y2="' + f1(y + (up ? -14 : 14)) + '" class="fg-vec" marker-end="url(#' + id + '-ah)"/>' + T(x + 10, y + 5, label, 'fg-txt sm', 'start');
+  }
+
+  /* 11.1 truncated cone */
+  function figTapered(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 350, cy = 150, x0 = 170, x1 = 560, g = '';
+    var s = 95 / p.bmm, ra = Math.max(10, p.amm * s), rb = p.bmm * s, ea = ra * 0.3, eb = rb * 0.3;
+    g += '<defs><linearGradient id="' + id + '-cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="stop-metal-a"/><stop offset=".5" class="stop-metal-b"/><stop offset="1" class="stop-metal-c"/></linearGradient></defs>';
+    g += '<path d="M' + x0 + ' ' + f1(cy - ra) + 'L' + x1 + ' ' + f1(cy - rb) + 'A' + f1(eb) + ' ' + f1(rb) + ' 0 0 1 ' + x1 + ' ' + f1(cy + rb) + 'L' + x0 + ' ' + f1(cy + ra) + 'A' + f1(ea) + ' ' + f1(ra) + ' 0 0 1 ' + x0 + ' ' + f1(cy - ra) + 'Z" fill="url(#' + id + '-cone)" class="fg-plate" opacity=".9"/>';
+    g += '<ellipse cx="' + x0 + '" cy="' + cy + '" rx="' + f1(ea) + '" ry="' + f1(ra) + '" class="fg-endcap"/>';
+    g += '<path d="M' + f1(x1) + ' ' + f1(cy - rb) + 'A' + f1(eb) + ' ' + f1(rb) + ' 0 0 0 ' + f1(x1) + ' ' + f1(cy + rb) + '" class="fg-ext dash"/>';
+    // leads to a battery below
+    var yb = cy + rb + 52;
+    g += wire([[x0 - ea, cy], [x0 - 60, cy], [x0 - 60, yb], [(x0 + x1) / 2 - 20, yb]]) + wire([[(x0 + x1) / 2 + 20, yb], [x1 + 60, yb], [x1 + 60, cy], [x1 + eb, cy]]);
+    var bx = (x0 + x1) / 2;
+    g += '<path d="M' + f1(bx - 6) + ' ' + f1(yb - 18) + 'V' + f1(yb + 18) + '" class="fg-wire"/><path d="M' + f1(bx + 6) + ' ' + f1(yb - 9) + 'V' + f1(yb + 9) + '" class="fg-wire thick"/>' +
+         wire([[bx - 20, yb], [bx - 6, yb]]) + wire([[bx + 6, yb], [bx + 20, yb]]) + T(bx, yb + 34, p.V0 + ' V', 'fg-txt sm', 'middle');
+    // dimensions
+    g += dim(id, x0, cy - rb - 30, x1, cy - rb - 30) + '<path d="M' + x0 + ' ' + f1(cy - ra - 4) + 'V' + f1(cy - rb - 36) + 'M' + x1 + ' ' + f1(cy - rb - 4) + 'V' + f1(cy - rb - 36) + '" class="fg-ext"/>' +
+         T((x0 + x1) / 2, cy - rb - 40, sym('L', '', ' = ' + p.Lcm + ' cm'), 'fg-txt sm', 'middle');
+    g += T(x0 - 18, cy - ra - 8, sym('a', '', ' = ' + p.amm + ' mm'), 'fg-txt sm', 'end') + T(x1 + 18, cy - rb - 2, sym('b', '', ' = ' + p.bmm + ' mm'), 'fg-txt sm', 'start');
+    g += T((x0 + x1) / 2, cy + 6, 'ρ = ' + p.rho + '×10⁻⁴ Ω·m', 'fg-txt sm', 'middle');
+    return frame(id, W, H, g, 'A truncated cone of resistive material, ' + p.Lcm + ' cm long, with end radii ' + p.amm + ' mm and ' + p.bmm + ' mm (not to scale), connected across a ' + p.V0 + ' V battery.');
+  }
+
+  /* 11.2 battery with internal resistance and a resistor network */
+  function figNetwork(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 360, yt = 70, yb = 300, xb = 110, xn = 420, xr = 620, g = '';
+    g += '<rect x="' + (xb - 52) + '" y="' + (yt + 40) + '" width="104" height="' + (yb - yt - 80) + '" rx="8" class="fg-ext dash" fill="none"/>' + T(xb, yt + 32, 'battery', 'fg-txt sm muted', 'middle');
+    g += batV(xb, yt, (yt + yb) / 2 + 10, true, 'ε = ' + p.emf + ' V', true) + resV(xb, (yt + yb) / 2 + 10, yb, sym('r', '', ' = ' + p.r + ' Ω'), true);
+    g += resH(xb, xn, yt, 'A: ' + p.RA + ' Ω');
+    g += wire([[xn, yt], [xr, yt]]) + node(xn, yt) + node(xn, yb);
+    g += resV(xn, yt, yb, 'B: ' + p.RB + ' Ω');
+    g += resV(xr, yt, (yt + yb) / 2, 'C: ' + p.RC + ' Ω') + resV(xr, (yt + yb) / 2, yb, 'D: ' + p.RD + ' Ω');
+    g += wire([[xr, yb], [xb, yb]]);
+    return frame(id, W, H, g, 'Circuit: a battery of emf ' + p.emf + ' V with internal resistance ' + p.r + ' ohms, in series with resistor A, then resistor B in parallel with resistors C and D in series.');
+  }
+
+  /* 11.3 two batteries, three branches */
+  function figKirchhoff(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 380, yt = 70, yb = 320, xs = [170, 380, 590], g = '';
+    g += wire([[xs[0], yt], [xs[2], yt]]) + wire([[xs[0], yb], [xs[2], yb]]);
+    var ym = (yt + yb) / 2;
+    g += batV(xs[0], yt, ym, p.s1 > 0, 'ε₁ = ' + p.e1 + ' V', true) + resV(xs[0], ym, yb, sym('R', '1', ' = ' + p.R1 + ' Ω'), true);
+    g += resV(xs[1], yt, yb, sym('R', '2', ' = ' + p.R2 + ' Ω'));
+    g += batV(xs[2], yt, ym, p.s2 > 0, 'ε₂ = ' + p.e2 + ' V') + resV(xs[2], ym, yb, sym('R', '3', ' = ' + p.R3 + ' Ω'));
+    g += node(xs[1], yt, 'a', 0, -14) + node(xs[1], yb, 'b', 0, 28);
+    g += arrowV(id, xs[0] + 50, ym + 70, true, sym('I', '1')) + arrowV(id, xs[1] + 50, ym - 70, false, sym('I', '2')) + arrowV(id, xs[2] - 70, ym + 70, true, sym('I', '3'));
+    g += T(W - 20, H - 14, 'arrows: directions counted as positive', 'fg-txt sm muted', 'end');
+    return frame(id, W, H, g, 'Three branches between junctions a (top) and b (bottom): left, a battery of ' + p.e1 + ' V and ' + p.R1 + ' ohms; middle, ' + p.R2 + ' ohms; right, a battery of ' + p.e2 + ' V and ' + p.R3 + ' ohms.');
+  }
+
+  /* 11.4 series RC with a switch */
+  function figRcCharge(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 330, xl = 200, xr = 560, yt = 80, yb = 270, g = '';
+    g += batV(xl, yt, yb, true, p.V0 + ' V', true);
+    g += swH(xl, xl + 150, yt, 'closes at t = 0') + resH(xl + 150, xr, yt, p.Rk + ' kΩ');
+    g += capV(xr, yt, yb, p.CuF + ' µF') + wire([[xr, yb], [xl, yb]]);
+    return frame(id, W, H, g, 'A ' + p.V0 + ' V battery, a switch, a ' + p.Rk + ' kilohm resistor and an uncharged ' + p.CuF + ' microfarad capacitor in series.');
+  }
+
+  /* 11.5 battery, switch, R1, then R2 parallel with C */
+  function figRcNetwork(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 340, xl = 140, xm = 450, xr = 610, yt = 80, yb = 280, g = '';
+    g += batV(xl, yt, yb, true, p.V0 + ' V', true);
+    g += swH(xl, xl + 120, yt, 'switch') + resH(xl + 120, xm, yt, sym('R', '1', ' = ' + p.R1 + ' kΩ'));
+    g += wire([[xm, yt], [xr, yt]]) + node(xm, yt) + node(xm, yb);
+    g += resV(xm, yt, yb, sym('R', '2', ' = ' + p.R2 + ' kΩ'), true) + capV(xr, yt, yb, p.CuF + ' µF');
+    g += wire([[xr, yb], [xl, yb]]);
+    return frame(id, W, H, g, 'A ' + p.V0 + ' V battery, a switch and resistor R1 in series with resistor R2 and a capacitor that are in parallel with each other.');
+  }
+
+  /* 11.6 battery with internal resistance and an adjustable load */
+  function figPower(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 330, xl = 200, xr = 520, yt = 80, yb = 270, g = '';
+    g += '<rect x="' + (xl - 60) + '" y="' + (yt + 20) + '" width="120" height="' + (yb - yt - 40) + '" rx="8" class="fg-ext dash" fill="none"/>' + T(xl, yt + 12, 'battery', 'fg-txt sm muted', 'middle');
+    g += batV(xl, yt, (yt + yb) / 2, true, 'ε = ' + p.V0 + ' V', true) + resV(xl, (yt + yb) / 2, yb, sym('r', '', ' = ' + p.r + ' Ω'), true);
+    g += wire([[xl, yt], [xr, yt]]) + wire([[xl, yb], [xr, yb]]);
+    g += resV(xr, yt, yb, sym('R', '', ' (adjustable)'));
+    var ym = (yt + yb) / 2;
+    g += '<line x1="' + (xr - 30) + '" y1="' + (ym + 34) + '" x2="' + (xr + 28) + '" y2="' + (ym - 34) + '" class="fg-vec" marker-end="url(#' + id + '-ah)"/>';
+    return frame(id, W, H, g, 'A battery of emf ' + p.V0 + ' V with internal resistance ' + p.r + ' ohms, connected to an adjustable load resistor R.');
+  }
+
+  /* ---------- unit 11 worked-solution graphs ---------- */
+  function solRcCharge(p, c, idp) {
+    var id = idp || ('f' + (++uid)), tmax = 5 * c.tau, ser = [];
+    for (var i = 0; i <= 160; i++) { var t = tmax * i / 160; ser.push([t * 1000, c.Vc(t)]); }
+    return plot(id, {
+      xmin: 0, xmax: tmax * 1000, ymin: 0, ymax: p.V0 * 1.15, xlabel: 't (ms)', ylabel: 'capacitor voltage (V)', series: [ser],
+      hlines: [{ y: p.V0, label: 'battery voltage', left: true }],
+      marks: [{ x: c.tau * 1000, y: c.Vc(c.tau), label: 't = RC: 63%', dy: 22 }, { x: c.tf * 1000, y: c.Vc(c.tf), label: Math.round(p.f * 100) + '%', dy: 22 }],
+      aria: 'Graph of the capacitor voltage rising from zero toward the battery voltage, reaching 63 percent at one time constant.'
+    });
+  }
+  function solRcNetwork(p, c, idp) {
+    var id = idp || ('f' + (++uid)), t1 = 5 * c.tauCh, t2 = 4 * c.tauDis, ser = [], i;
+    for (i = 0; i <= 100; i++) { var t = t1 * i / 100; ser.push([t * 1000, c.Vss * (1 - Math.exp(-t / c.tauCh))]); }
+    for (i = 0; i <= 120; i++) { var s = t2 * i / 120; ser.push([(t1 + s) * 1000, ser[100][1] * Math.exp(-s / c.tauDis)]); }
+    return plot(id, {
+      xmin: 0, xmax: (t1 + t2) * 1000, ymin: 0, ymax: c.Vss * 1.2, xlabel: 't (ms)', ylabel: 'capacitor voltage (V)', series: [ser],
+      vlabels: [{ x: t1 * 1000, label: 'switch opened' }],
+      marks: [{ x: (t1 + c.tg) * 1000, y: ser[100][1] * p.g, label: Math.round(p.g * 100) + '%', dy: -12 }],
+      aria: 'Graph of the capacitor voltage: rising quickly to its steady value while the switch is closed, then decaying more slowly after the switch is opened.'
+    });
+  }
+  function solPower(p, c, idp) {
+    var id = idp || ('f' + (++uid)), Rmax = Math.max(p.R0, c.Rtwin, p.r) * 2.2, ser = [];
+    for (var i = 0; i <= 200; i++) { var R = Rmax * i / 200; ser.push([R, c.P(R)]); }
+    return plot(id, {
+      xmin: 0, xmax: Rmax, ymin: 0, ymax: c.Pmax * 1.2, xlabel: 'R (Ω)', ylabel: 'P (W)', series: [ser],
+      hlines: [{ y: c.P0, label: 'P = ' + num(c.P0) + ' W' }],
+      marks: [{ x: p.r, y: c.Pmax, label: 'R = r', dy: -12 }, { x: p.R0, y: c.P0, label: num(p.R0) + ' Ω', dy: 22 }, { x: c.Rtwin, y: c.P0, label: num(c.Rtwin) + ' Ω', dy: 22 }],
+      aria: 'Graph of the power delivered to the load versus load resistance: rising from zero to a peak at R equal to r, then falling.'
+    });
+  }
+
   /* ---------- registry ---------- */
   var problem = {
     'u8-zero-field': figZeroField, 'u8-rod': figRod, 'u8-sphere': figSphere, 'u8-coax': figCoax, 'u8-flux-disk': figFluxDisk,
@@ -4074,11 +4814,14 @@ The components perpendicular to the ${axis}-axis cancel in pairs; only \(dE\cos\
     'u9-assemble': figAssemble, 'u9-ring-axis': figRingAxis, 'u9-rod-potential': figRodV, 'u9-v-graph': figVGraph,
     'u9-two-spheres': figTwoSpheres, 'u9-sphere-probe': figSphereProbe,
     'u10-two-spheres': figTwoSpheresWire, 'u10-sphere-shell': figSphereShell, 'u10-slab': figSlab, 'u10-coax': figCoax10,
-    'u10-battery-slab': figBatterySlab, 'u10-graded': figGraded
+    'u10-battery-slab': figBatterySlab, 'u10-graded': figGraded,
+    'u11-tapered': figTapered, 'u11-network': figNetwork, 'u11-kirchhoff': figKirchhoff, 'u11-rc-charge': figRcCharge,
+    'u11-rc-network': figRcNetwork, 'u11-power': figPower
   };
   var solution = { 'u8-sphere': solSphere, 'u8-coax': solCoax, 'u8-shell': solShell,
     'u9-ring-axis': solRingAxis, 'u9-v-graph': solVGraph, 'u9-sphere-probe': solSphereProbe,
-    'u10-sphere-shell': solSphereShell, 'u10-coax': solCoax10, 'u10-graded': solGraded };
+    'u10-sphere-shell': solSphereShell, 'u10-coax': solCoax10, 'u10-graded': solGraded,
+    'u11-rc-charge': solRcCharge, 'u11-rc-network': solRcNetwork, 'u11-power': solPower };
 
   /** Decorative figure for the sign-in screen: two charges and their field lines, nothing to solve. */
   function hero(seed) {

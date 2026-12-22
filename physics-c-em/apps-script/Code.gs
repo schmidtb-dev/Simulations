@@ -51,6 +51,10 @@ var ASSIGNMENTS = [
   {
     id: 'u10-ps1',
     title: 'Unit 10 problem set'
+  },
+  {
+    id: 'u11-ps1',
+    title: 'Unit 11 problem set'
   }
 ];
 var MANIFEST = [
@@ -279,6 +283,81 @@ var MANIFEST = [
       'c',
       'd',
       'e'
+    ]
+  },
+  {
+    id: 'u11-tapered',
+    assignment: 'u11-ps1',
+    title: 'A resistor shaped like a cone',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e'
+    ]
+  },
+  {
+    id: 'u11-network',
+    assignment: 'u11-ps1',
+    title: 'A real battery driving a resistor network',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e'
+    ]
+  },
+  {
+    id: 'u11-kirchhoff',
+    assignment: 'u11-ps1',
+    title: 'Two batteries, three branches',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e'
+    ]
+  },
+  {
+    id: 'u11-rc-charge',
+    assignment: 'u11-ps1',
+    title: 'Charging a capacitor through a resistor',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+      'f'
+    ]
+  },
+  {
+    id: 'u11-rc-network',
+    assignment: 'u11-ps1',
+    title: 'A capacitor in parallel with a resistor',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+      'f'
+    ]
+  },
+  {
+    id: 'u11-power',
+    assignment: 'u11-ps1',
+    title: 'Getting the most power out of a battery',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+      'f'
     ]
   }
 ];
