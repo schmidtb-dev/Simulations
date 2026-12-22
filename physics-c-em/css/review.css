@@ -7,6 +7,8 @@ body { background: var(--sheet); }
 .muted { color: var(--muted); } .small { font-size: 13px; } .good { color: var(--ok); font-weight: 600; } .bad { color: var(--bad); }
 .filters { display: flex; gap: 6px; flex-wrap: wrap; }
 .filters .btn[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
+.sets { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.sets .btn[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
 .filters .n:empty { display: none; }
 .filters .n { font-weight: 600; margin-left: 4px; }
 .r-main { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 16px; margin-top: 12px; align-items: start; }

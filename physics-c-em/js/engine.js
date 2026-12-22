@@ -145,7 +145,8 @@
     var traps = part.traps ? part.traps(params) : [];
     for (var i = 0; i < traps.length; i++) {
       var tv = traps[i].value / scale;
-      if (isFinite(tv) && close(v, tv, Math.max(tol, 0.02), absTol)) {
+      if (!isFinite(tv) || close(tv, expected, 2.5 * Math.max(tol, 0.02), absTol)) continue;   // for these numbers the mistake lands on the answer: say nothing
+      if (close(v, tv, Math.max(tol, 0.02), absTol)) {
         return { status: 'wrong', value: v, expected: expected, msg: traps[i].msg };
       }
     }

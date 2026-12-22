@@ -345,14 +345,14 @@
   function fmtTick(v) { return String(+v.toPrecision(3)); }
 
   function plot(id, o) {
-    var W = 760, H = 320, L = 76, Rm = 28, Tm = 24, B = 54, w = W - L - Rm, h = H - Tm - B;
+    var W = 760, H = o.H || 320, L = 76, Rm = 28, Tm = 24, B = 54, w = W - L - Rm, h = H - Tm - B;
     var X = function (x) { return L + (x - o.xmin) / (o.xmax - o.xmin) * w; };
     var Y = function (y) { return Tm + (o.ymax - y) / (o.ymax - o.ymin) * h; };
     var g = '';
-    niceTicks(o.ymin, o.ymax, 5).forEach(function (t) {
+    (o.yticks || niceTicks(o.ymin, o.ymax, 5)).forEach(function (t) {
       g += '<line x1="' + L + '" y1="' + f1(Y(t)) + '" x2="' + (L + w) + '" y2="' + f1(Y(t)) + '" class="fg-tickgrid' + (t === 0 ? ' zero' : '') + '"/>' + T(L - 10, Y(t) + 5, fmtTick(t), 'fg-txt sm', 'end');
     });
-    niceTicks(o.xmin, o.xmax, 7).forEach(function (t) {
+    (o.xticks || niceTicks(o.xmin, o.xmax, 7)).forEach(function (t) {
       g += '<path d="M' + f1(X(t)) + ' ' + (Tm + h) + 'v6" class="fg-ink"/>' + T(X(t), Tm + h + 24, fmtTick(t), 'fg-txt sm', 'middle');
     });
     g += '<path d="M' + L + ' ' + Tm + 'V' + (Tm + h) + 'H' + (L + w) + '" class="fg-axis"/>';
@@ -361,6 +361,9 @@
     (o.series || []).forEach(function (sr) {
       var d = ''; sr.forEach(function (pt, i) { d += (i ? 'L' : 'M') + f1(X(pt[0])) + ' ' + f1(Y(pt[1])); });
       g += '<path d="' + d + '" class="fg-fn"/>';
+    });
+    (o.hlines || []).forEach(function (hl) {
+      g += '<path d="M' + L + ' ' + f1(Y(hl.y)) + 'H' + (L + w) + '" class="fg-ray"/>' + (hl.left ? T(L + 8, Y(hl.y) + (hl.dy || -8), hl.label, 'fg-txt sm', 'start') : T(L + w - 6, Y(hl.y) + (hl.dy || -8), hl.label, 'fg-txt sm', 'end'));
     });
     (o.connectors || []).forEach(function (cn) { g += '<path d="M' + f1(X(cn[0])) + ' ' + f1(Y(cn[1])) + 'L' + f1(X(cn[0])) + ' ' + f1(Y(cn[2])) + '" class="fg-ext dash"/>'; });
     (o.marks || []).forEach(function (m) {
@@ -513,12 +516,230 @@
     return frame(id, W, H, g, 'A charged circular arc of radius ' + p.Rcm + ' cm subtending ' + 2 * p.deg + ' degrees, centered on the origin O and symmetric about the ' + p.side + ' axis.');
   }
 
+  /* #####################################################################
+   * UNIT 9 figures
+   * ##################################################################### */
+  function qtxt(x, unit) { return (x < 0 ? '−' : '+') + num(Math.abs(x)) + ' ' + unit; }
+  function scatterBall(rng, n) {                     // uniform points in a unit ball, back to front
+    var pts = [];
+    while (pts.length < n) {
+      var x = 2 * rng.next() - 1, y = 2 * rng.next() - 1, z = 2 * rng.next() - 1;
+      if (x * x + y * y + z * z <= 1) pts.push({ x: x, y: y, z: z });
+    }
+    return pts.sort(function (a, b) { return a.z - b.z; });
+  }
+
+  /* 9.1 three charges on a right triangle */
+  function figAssemble(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 400, x0 = 170, y0 = 300, g = '';
+    var s = Math.min(430 / p.acm, 230 / p.bcm), x2 = x0 + p.acm * s, y3 = y0 - p.bcm * s;
+    var M = [(x0 + x2) / 2, (y0 + y3) / 2];
+    // legs and hypotenuse
+    g += '<path d="M' + f1(x0) + ' ' + f1(y3) + 'L' + f1(x0) + ' ' + y0 + 'L' + f1(x2) + ' ' + y0 + 'Z" class="fg-ink" stroke-width="1.6"/>';
+    g += '<path d="M' + (x0 + 16) + ' ' + y0 + 'V' + (y0 - 16) + 'H' + x0 + '" class="fg-ink"/>';
+    // M and its lines to the corners
+    [[x0, y0], [x2, y0], [x0, y3]].forEach(function (q) { g += '<line x1="' + f1(M[0]) + '" y1="' + f1(M[1]) + '" x2="' + f1(q[0]) + '" y2="' + f1(q[1]) + '" class="fg-ray"/>'; });
+    var n = [p.bcm / Math.hypot(p.acm, p.bcm), -p.acm / Math.hypot(p.acm, p.bcm)];          // outward normal of the hypotenuse (screen)
+    g += dot(M[0], M[1], 5.5) + T(M[0] + n[0] * 22, M[1] + n[1] * 22 + 6, 'M', 'fg-txt lg bold', 'middle');
+    // charges
+    g += charge(id, x0, y0, p.q1, 15) + T(x0, y0 + 40, sym('q', '1'), 'fg-txt', 'middle');
+    g += charge(id, x2, y0, p.q2, 15) + T(x2, y0 + 40, sym('q', '2'), 'fg-txt', 'middle');
+    g += charge(id, x0, y3, p.q3, 15) + T(x0, y3 - 24, sym('q', '3'), 'fg-txt', 'middle');
+    // dimensions
+    var yd = y0 + 62;
+    g += dim(id, x0, yd, x2, yd) + '<path d="M' + x0 + ' ' + (y0 + 48) + 'V' + (yd + 6) + 'M' + f1(x2) + ' ' + (y0 + 48) + 'V' + (yd + 6) + '" class="fg-ext"/>';
+    g += T((x0 + x2) / 2, yd + 22, sym('a', '', ' = ' + p.acm + ' cm'), 'fg-txt', 'middle');
+    var xd = x0 - 46;
+    g += dim(id, xd, y3, xd, y0) + '<path d="M' + (x0 - 18) + ' ' + f1(y3) + 'H' + (xd - 6) + 'M' + (x0 - 18) + ' ' + y0 + 'H' + (xd - 6) + '" class="fg-ext"/>';
+    g += T(xd - 10, (y3 + y0) / 2 + 6, sym('b', '', ' = ' + p.bcm + ' cm'), 'fg-txt', 'end');
+    // legend, in the empty corner beyond the hypotenuse
+    var lx = Math.max(x2 - 170, 470), ly = 64;
+    g += T(lx, ly, sym('q', '1', ' = ' + qtxt(p.q1, 'µC')), 'fg-txt', 'start') + T(lx, ly + 28, sym('q', '2', ' = ' + qtxt(p.q2, 'µC')), 'fg-txt', 'start') +
+         T(lx, ly + 56, sym('q', '3', ' = ' + qtxt(p.q3, 'µC')), 'fg-txt', 'start');
+    return frame(id, W, H, g, 'A right triangle with legs ' + p.acm + ' cm and ' + p.bcm + ' cm. Charge q1 is at the right angle, q2 at the end of the ' + p.acm + ' cm leg, q3 at the end of the ' + p.bcm + ' cm leg. Point M is the midpoint of the hypotenuse, with dashed lines to all three corners.');
+  }
+
+  /* 9.2 ring of charge and a particle on its axis */
+  function figRingAxis(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 360, cx = 250, cy = 170, g = '';
+    var s = Math.min(118 / p.Rcm, 420 / p.z0cm), Rpx = p.Rcm * s, rx = Math.max(14, Rpx * 0.22), zpx = p.z0cm * s, pos = c.Q > 0, cls = pos ? 'pos' : 'neg';
+    function E(t) { return [cx + rx * Math.cos(t), cy - Rpx * Math.sin(t)]; }
+    function arcPath(t0, t1) { var d = '', N = 40; for (var i = 0; i <= N; i++) { var q = E(t0 + (t1 - t0) * i / N); d += (i ? 'L' : 'M') + f1(q[0]) + ' ' + f1(q[1]); } return d; }
+    // axis behind the ring
+    g += '<line x1="40" y1="' + cy + '" x2="' + f1(cx) + '" y2="' + cy + '" class="fg-axis faint"/>';
+    // back half of the ring (left side, t from 90 to 270 deg), faint
+    g += '<path d="' + arcPath(PI / 2, 3 * PI / 2) + '" class="fg-arcband ' + cls + '" opacity=".55"/><path d="' + arcPath(PI / 2, 3 * PI / 2) + '" class="fg-arcline ' + cls + '" opacity=".55"/>';
+    var N = 18, i, t;
+    for (i = 0; i < N; i++) { t = 2 * PI * (i + 0.5) / N; if (Math.cos(t) < 0) { var b = E(t); g += pm(b[0], b[1], pos, 3.4, 0.5); } }
+    // axis in front, then the front half of the ring
+    g += '<line x1="' + f1(cx) + '" y1="' + cy + '" x2="' + (W - 40) + '" y2="' + cy + '" class="fg-axis" marker-end="url(#' + id + '-ah)"/>' + T(W - 44, cy + 26, sym('z'), 'fg-txt lg', 'end');
+    g += '<path d="' + arcPath(-PI / 2, PI / 2) + '" class="fg-arcband ' + cls + '"/><path d="' + arcPath(-PI / 2, PI / 2) + '" class="fg-arcline ' + cls + '"/>';
+    for (i = 0; i < N; i++) { t = 2 * PI * (i + 0.5) / N; if (Math.cos(t) >= 0) { var f = E(t); g += pm(f[0], f[1], pos, 3.6, 1); } }
+    // center and R
+    g += dot(cx, cy, 4) + T(cx + 7, cy + 20, 'O', 'fg-txt bold', 'start');
+    var xr = cx - rx - 30;
+    g += dim(id, xr, cy, xr, cy - Rpx) + '<path d="M' + (cx - 6) + ' ' + f1(cy - Rpx) + 'H' + (xr - 6) + 'M' + (cx - 8) + ' ' + cy + 'H' + (xr - 6) + '" class="fg-ext"/>';
+    g += T(xr - 10, cy - Rpx / 2 + 6, sym('R'), 'fg-txt', 'end');
+    // the released particle
+    var xp = cx + zpx, partQ = c.att.q > 0 ? 1 : -1;
+    g += charge(id, xp, cy, partQ, 10) + T(xp, cy - 22, c.att.name, 'fg-txt sm', 'middle') + T(xp, cy + 30, 'at rest', 'fg-txt sm muted', 'middle');
+    // z0 dimension below the ring
+    var yd = cy + Rpx + 34;
+    g += dim(id, cx, yd, xp, yd) + '<path d="M' + cx + ' ' + (cy + 8) + 'V' + (yd + 6) + 'M' + f1(xp) + ' ' + (cy + 40) + 'V' + (yd + 6) + '" class="fg-ext"/>';
+    g += T((cx + xp) / 2, yd + 22, sym('z', '0', ' = ' + p.z0cm + ' cm'), 'fg-txt', 'middle');
+    // legend
+    var lx = Math.min(W - 220, Math.max(xp + 40, 520)), ly = 60;
+    g += T(lx, ly, sym('R', '', ' = ' + p.Rcm + ' cm'), 'fg-txt', 'start') + T(lx, ly + 28, sym('Q', '', ' = ' + qtxt(c.Q * 1e9, 'nC')), 'fg-txt', 'start');
+    return frame(id, W, H, g, 'A ring of radius ' + p.Rcm + ' cm with charge ' + (c.Q * 1e9).toFixed(1) + ' nanocoulombs, seen at an angle. The z-axis passes through its center. A ' + c.att.name + ' sits at rest on the axis ' + p.z0cm + ' cm from the center.');
+  }
+
+  /* 9.3 rod with lambda = alpha x, point P to its left */
+  function figRodV(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 330, y0 = 200;
+    var s = Math.min(600 / (p.Lcm + p.dcm), 11), total = (p.Lcm + p.dcm) * s, xP = (W - total) / 2 - 10, xa = xP + p.dcm * s, xb = xa + p.Lcm * s;
+    var pos = c.Q > 0, cls = pos ? 'pos' : 'neg', g = '';
+    g += '<defs><linearGradient id="' + id + '-rod" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="rod-' + cls + '" stop-opacity=".08"/><stop offset="1" class="rod-' + cls + '" stop-opacity="1"/></linearGradient></defs>';
+    g += '<line x1="20" y1="' + y0 + '" x2="' + (W - 20) + '" y2="' + y0 + '" class="fg-axis" marker-end="url(#' + id + '-ah)"/>' + T(W - 26, y0 + 24, sym('x'), 'fg-txt lg', 'end');
+    g += '<rect x="' + f1(xa) + '" y="' + (y0 - 15) + '" width="' + f1(p.Lcm * s) + '" height="30" rx="4" fill="url(#' + id + '-rod)" class="fg-rod ' + cls + '"/>';
+    for (var k = 0; k < 44; k++) { var u = (k + 0.5) / 44; g += pm(xa + p.Lcm * s * Math.sqrt(u), y0 + (k % 2 ? -5.5 : 5.5), pos, 3.4, 0.35 + 0.65 * Math.sqrt(u)); }
+    // a slice and its distance to P
+    var xs = xa + 0.62 * p.Lcm * s;
+    g += '<rect x="' + f1(xs - 4) + '" y="' + (y0 - 19) + '" width="8" height="38" rx="2" class="fg-slice"/>';
+    g += '<path d="M' + f1(xs) + ' ' + (y0 - 22) + 'L' + f1(xs) + ' ' + (y0 - 50) + '" class="fg-ext"/>' + T(xs, y0 - 58, sym('dq', '', ' = ') + '<tspan class="it">αx dx</tspan>', 'fg-txt', 'middle');
+    g += '<path d="M' + f1(xs - 5) + ' ' + (y0 - 24) + 'Q' + f1((xs + xP) / 2) + ' ' + (y0 - 74) + ' ' + f1(xP + 5) + ' ' + (y0 - 12) + '" class="fg-ray" marker-end="url(#' + id + '-ah)"/>';
+    g += T((xs + xP) / 2, y0 - 56, sym('r', '', ' = ') + '<tspan class="it">x + d</tspan>', 'fg-txt', 'middle');
+    g += dot(xP, y0, 6) + T(xP, y0 - 20, 'P', 'fg-txt lg bold', 'middle');
+    g += '<path d="M' + f1(xa) + ' ' + (y0 + 18) + 'V' + (y0 + 34) + '" class="fg-ext"/>' + T(xa, y0 + 50, '<tspan class="it">x</tspan> = 0', 'fg-txt sm', 'middle');
+    var yd = y0 + 84;
+    g += dim(id, xP, yd, xa, yd) + '<path d="M' + f1(xP) + ' ' + (y0 + 12) + 'V' + (yd + 6) + 'M' + f1(xa) + ' ' + (y0 + 56) + 'V' + (yd + 6) + '" class="fg-ext"/>';
+    g += T((xP + xa) / 2, yd + 22, sym('d', '', ' = ' + p.dcm + ' cm'), 'fg-txt', 'middle');
+    g += dim(id, xa, yd, xb, yd) + '<path d="M' + f1(xb) + ' ' + (y0 + 20) + 'V' + (yd + 6) + '" class="fg-ext"/>';
+    g += T((xa + xb) / 2, yd + 22, sym('L', '', ' = ' + p.Lcm + ' cm'), 'fg-txt', 'middle');
+    var ix = W - 230, iy = 28, iw = 170, ih = 78;
+    g += '<g transform="translate(' + ix + ' ' + iy + ')">' +
+      '<line x1="0" y1="' + ih + '" x2="' + iw + '" y2="' + ih + '" class="fg-axis" marker-end="url(#' + id + '-ah)"/><line x1="0" y1="' + ih + '" x2="0" y2="-6" class="fg-axis" marker-end="url(#' + id + '-ah)"/>' +
+      '<path d="M0 ' + ih + 'L' + (iw - 20) + ' 6" class="fg-fn"/><path d="M' + (iw - 20) + ' 6V' + ih + '" class="fg-ext dash"/>' +
+      T(iw + 4, ih + 16, sym('x'), 'fg-txt sm', 'end') + T(8, -2, 'λ', 'fg-txt sm it') +
+      T(iw - 20, ih + 16, sym('L'), 'fg-txt sm', 'middle') + T(iw - 4, ih - 14, 'λ(x) = αx', 'fg-txt sm', 'end') + '</g>';
+    return frame(id, W, H, g, 'A rod of length ' + p.Lcm + ' cm along the x-axis from x = 0, with charge density growing linearly to the right. Point P is on the axis ' + p.dcm + ' cm to the left of the rod.');
+  }
+
+  /* 9.4 the potential graph students read */
+  function vGraphTicks(c, p) {
+    var lo = Math.min.apply(null, c.Vk) - p.u, hi = Math.max.apply(null, c.Vk) + p.u, ys = [];
+    for (var v = lo; v <= hi + 1e-9; v += p.u) ys.push(v);
+    return { lo: lo, hi: hi, ys: ys, xs: [0, 1, 2, 3, 4].map(function (i) { return i * p.s; }) };
+  }
+  function figVGraph(p, c, idp) {
+    var id = idp || ('f' + (++uid)), t = vGraphTicks(c, p);
+    var series = [t.xs.map(function (x, i) { return [x, c.Vk[i]]; })];
+    var marks = ['A', 'B', 'C', 'D'].map(function (n, i) {
+      var slope = p.m[i];
+      return { x: c.xs[n] * 100, y: c.Vs[n], label: n, dx: slope > 0 ? -10 : 10, dy: -12, anchor: slope > 0 ? 'end' : 'start' };
+    });
+    return plot(id, {
+      H: 380, xmin: 0, xmax: 4 * p.s, ymin: t.lo, ymax: t.hi, xticks: t.xs, yticks: t.ys, xlabel: 'x (cm)', ylabel: 'V (V)',
+      series: series, marks: marks,
+      aria: 'Graph of electric potential versus position: straight segments joining the values ' + c.Vk.join(', ') + ' volts at x = ' + t.xs.join(', ') + ' cm. Points A to D sit at the middle of each segment.'
+    });
+  }
+
+  /* 9.5 two spheres about to be released */
+  function figTwoSpheres(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 300, cy = 140, g = '';
+    var r1 = 12 + 16 * Math.cbrt(p.m1 / 20), r2 = 12 + 16 * Math.cbrt(p.m2 / 20), dpx = Math.min(300, Math.max(150, p.dcm * 20));
+    var x1 = W / 2 - dpx / 2, x2 = W / 2 + dpx / 2;
+    // where they will be later: faint outlines with velocity arrows (lengths not to scale)
+    var g1 = Math.max(x1 - 150, 84 + r1), g2 = Math.min(x2 + 150, W - 84 - r2);
+    g += '<circle cx="' + f1(g1) + '" cy="' + cy + '" r="' + f1(r1) + '" class="fg-ghost"/><circle cx="' + f1(g2) + '" cy="' + cy + '" r="' + f1(r2) + '" class="fg-ghost"/>';
+    g += '<line x1="' + f1(g1 - r1 - 4) + '" y1="' + cy + '" x2="' + f1(g1 - r1 - 54) + '" y2="' + cy + '" class="fg-vec" marker-end="url(#' + id + '-ah)"/>' + T(g1 - r1 - 30, cy - 12, sym('v', '1'), 'fg-txt', 'middle');
+    g += '<line x1="' + f1(g2 + r2 + 4) + '" y1="' + cy + '" x2="' + f1(g2 + r2 + 54) + '" y2="' + cy + '" class="fg-vec" marker-end="url(#' + id + '-ah)"/>' + T(g2 + r2 + 30, cy - 12, sym('v', '2'), 'fg-txt', 'middle');
+    g += T(g1, cy + r1 + 24, 'later', 'fg-txt sm muted', 'middle') + T(g2, cy + r2 + 24, 'later', 'fg-txt sm muted', 'middle');
+    g += '<line x1="' + f1(x1) + '" y1="' + cy + '" x2="' + f1(x2) + '" y2="' + cy + '" class="fg-ray"/>';
+    g += charge(id, x1, cy, p.q1, r1) + charge(id, x2, cy, p.q2, r2);
+    g += T(x1, cy - r1 - 34, sym('m', '1', ' = ' + p.m1 + ' g'), 'fg-txt', 'middle') + T(x1, cy - r1 - 12, sym('q', '1', ' = ' + qtxt(p.q1, 'µC')), 'fg-txt', 'middle');
+    g += T(x2, cy - r2 - 34, sym('m', '2', ' = ' + p.m2 + ' g'), 'fg-txt', 'middle') + T(x2, cy - r2 - 12, sym('q', '2', ' = ' + qtxt(p.q2, 'µC')), 'fg-txt', 'middle');
+    var yd = cy + Math.max(r1, r2) + 54;
+    g += dim(id, x1, yd, x2, yd) + '<path d="M' + f1(x1) + ' ' + f1(cy + r1 + 4) + 'V' + (yd + 6) + 'M' + f1(x2) + ' ' + f1(cy + r2 + 4) + 'V' + (yd + 6) + '" class="fg-ext"/>';
+    g += T(W / 2, yd + 22, sym('d', '', ' = ' + p.dcm + ' cm'), 'fg-txt', 'middle');
+    return frame(id, W, H, g, 'Two charged spheres, ' + p.m1 + ' g and ' + p.m2 + ' g, held ' + p.dcm + ' cm apart. Faint outlines show them later, moving apart.');
+  }
+
+  /* 9.6 a proton heading for a charged sphere with a tunnel */
+  function figSphereProbe(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 340, cx = 500, cy = 170, Rpx = 112, g = '';
+    var rng = Engine.makeRng('probe' + p.Rcm + '|' + p.Q);
+    g += '<defs><radialGradient id="' + id + '-body" cx="40%" cy="35%" r="70%"><stop offset="0" class="rod-pos" stop-opacity=".34"/><stop offset="1" class="rod-pos" stop-opacity=".12"/></radialGradient></defs>';
+    g += '<line x1="30" y1="' + cy + '" x2="' + (W - 30) + '" y2="' + cy + '" class="fg-axis faint"/>';
+    g += '<circle cx="' + cx + '" cy="' + cy + '" r="' + Rpx + '" fill="url(#' + id + '-body)" class="fg-sphere pos"/>';
+    scatterBall(rng, 150).forEach(function (q) {
+      if (Math.abs(q.y * Rpx) < 9) return;                                 // keep the tunnel clear
+      g += pm(cx + q.x * Rpx, cy - q.y * Rpx, true, 3.1, 0.3 + 0.6 * (q.z + 1) / 2);
+    });
+    g += '<rect x="' + (cx - Rpx) + '" y="' + (cy - 5) + '" width="' + 2 * Rpx + '" height="10" class="fg-tunnel"/>';
+    g += dot(cx, cy, 3);
+    var a = -40 * PI / 180;
+    g += '<line x1="' + cx + '" y1="' + cy + '" x2="' + f1(cx + (Rpx - 3) * Math.cos(a)) + '" y2="' + f1(cy - (Rpx - 3) * Math.sin(a)) + '" class="fg-dim" marker-end="url(#' + id + '-ah)"/>';
+    g += T(cx + Rpx * 0.55 * Math.cos(a) + 12, cy - Rpx * 0.55 * Math.sin(a) + 4, sym('R'), 'fg-txt', 'start');
+    g += T(cx, cy - Rpx - 16, sym('Q', '', ' = +' + p.Q + ' nC, uniform'), 'fg-txt', 'middle');
+    g += T(cx + Rpx + 16, cy + Rpx - 10, sym('R', '', ' = ' + p.Rcm + ' cm'), 'fg-txt', 'start');
+    // the proton, far away (not to scale)
+    var xp = 96;
+    g += charge(id, xp, cy, 1, 10) + T(xp, cy + 32, 'proton', 'fg-txt sm', 'middle');
+    g += '<line x1="' + (xp + 14) + '" y1="' + (cy - 26) + '" x2="' + (xp + 84) + '" y2="' + (cy - 26) + '" class="fg-vec" marker-end="url(#' + id + '-ah)"/>' + T(xp + 50, cy - 38, sym('v', '0', ' = ' + p.v0 + ' km/s'), 'fg-txt', 'middle');
+    g += '<path d="M' + (xp + 150) + ' ' + (cy - 12) + 'l10 24M' + (xp + 160) + ' ' + (cy - 12) + 'l10 24" class="fg-ink"/>';
+    g += T(xp + 160, cy + 44, 'very far away', 'fg-txt sm muted', 'middle');
+    return frame(id, W, H, g, 'A uniformly charged sphere of radius ' + p.Rcm + ' cm with a narrow tunnel along a diameter. A proton far to the left moves straight toward its center at ' + p.v0 + ' km/s.');
+  }
+
+  /* ---------- unit 9 worked-solution graphs ---------- */
+  function solRingAxis(p, c, idp) {
+    var id = idp || ('f' + (++uid)), zmax = Math.max(1.35 * p.z0cm, 2.5 * p.Rcm), ser = [];
+    for (var i = 0; i <= 160; i++) { var z = -zmax + 2 * zmax * i / 160; ser.push([z, c.V(z / 100)]); }
+    var lo = Math.min(0, c.V0), hi = Math.max(0, c.V0), pad = (hi - lo) * 0.14;
+    return plot(id, {
+      xmin: -zmax, xmax: zmax, ymin: lo - (lo < 0 ? pad : 0), ymax: hi + (hi > 0 ? pad : 0), xlabel: 'z (cm)', ylabel: 'V (V)',
+      series: [ser],
+      marks: [{ x: 0, y: c.V0, label: 'center', dy: c.Q > 0 ? -12 : 22 }, { x: p.z0cm, y: c.Vz0, label: 'released at z₀', dx: -10, anchor: 'end', dy: c.Q > 0 ? 22 : -12 }],
+      aria: 'Graph of the potential on the ring’s axis versus z: largest in size at the center and falling off on both sides.'
+    });
+  }
+  function solVGraph(p, c, idp) {
+    var id = idp || ('f' + (++uid)), t = vGraphTicks(c, p), segs = [], conn = [], vals = [0];
+    for (var i = 0; i < 4; i++) { segs.push([[t.xs[i], c.Es[['A', 'B', 'C', 'D'][i]]], [t.xs[i + 1], c.Es[['A', 'B', 'C', 'D'][i]]]]); vals.push(c.Es[['A', 'B', 'C', 'D'][i]]); }
+    for (i = 1; i < 4; i++) conn.push([t.xs[i], segs[i - 1][0][1], segs[i][0][1]]);
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), pad = Math.max(hi - lo, 1) * 0.16;
+    return plot(id, {
+      xmin: 0, xmax: 4 * p.s, ymin: lo - pad, ymax: hi + pad, xticks: t.xs, xlabel: 'x (cm)', ylabel: 'Eₓ (V/m)',
+      series: segs, connectors: conn,
+      marks: ['A', 'B', 'C', 'D'].map(function (n) { return { x: c.xs[n] * 100, y: c.Es[n], label: n, dy: c.Es[n] >= 0 ? -12 : 22 }; }),
+      aria: 'Graph of the x-component of the field versus position: a constant value in each region, equal to minus the slope of V there.'
+    });
+  }
+  function solSphereProbe(p, c, idp) {
+    var id = idp || ('f' + (++uid)), rmax = Math.max(1.35 * c.rmin, 3 * c.R) * 100, ser = [];
+    for (var i = 0; i <= 200; i++) { var r = rmax * i / 200; ser.push([r, c.V(Math.max(r, 1e-6) / 100) / 1e3]); }
+    var top = c.Vc / 1e3;
+    return plot(id, {
+      xmin: 0, xmax: rmax, ymin: 0, ymax: top * 1.14, xlabel: 'r (cm)', ylabel: 'V (kV)',
+      series: [ser], hlines: [{ y: c.K0 / QE_ / 1e3, label: 'proton’s starting kinetic energy ÷ e', left: true }],
+      marks: [{ x: c.rmin * 100, y: c.K0 / QE_ / 1e3, label: 'turns around', dy: -12 }, { x: 0, y: top, label: 'center: 3kQ/2R', dx: 12, dy: -8 },
+              { x: c.R * 100, y: c.VR / 1e3, label: 'surface: kQ/R', dy: -12 }],
+      vlabels: [{ x: c.R * 100, label: 'R' }],
+      aria: 'Graph of the potential versus distance from the center: a downward parabola inside the sphere, then kQ over r outside. A horizontal line at the proton’s energy meets the curve where it turns around.'
+    });
+  }
+  var QE_ = Engine.CONST.E;
+
   /* ---------- registry ---------- */
   var problem = {
     'u8-zero-field': figZeroField, 'u8-rod': figRod, 'u8-sphere': figSphere, 'u8-coax': figCoax, 'u8-flux-disk': figFluxDisk,
-    'u8-shell': figShell, 'u8-arc': figArc
+    'u8-shell': figShell, 'u8-arc': figArc,
+    'u9-assemble': figAssemble, 'u9-ring-axis': figRingAxis, 'u9-rod-potential': figRodV, 'u9-v-graph': figVGraph,
+    'u9-two-spheres': figTwoSpheres, 'u9-sphere-probe': figSphereProbe
   };
-  var solution = { 'u8-sphere': solSphere, 'u8-coax': solCoax, 'u8-shell': solShell };
+  var solution = { 'u8-sphere': solSphere, 'u8-coax': solCoax, 'u8-shell': solShell,
+    'u9-ring-axis': solRingAxis, 'u9-v-graph': solVGraph, 'u9-sphere-probe': solSphereProbe };
 
   /** Decorative figure for the sign-in screen: two charges and their field lines, nothing to solve. */
   function hero(seed) {

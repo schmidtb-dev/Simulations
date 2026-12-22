@@ -8,7 +8,7 @@
  *   - Records every attempt in "Attempts", and each photo of handwritten work in a Drive folder
  *     you own, with a row in "Work". Students can upload from the page or from a phone via a QR code.
  *   - Builds live-formula report tabs:
- *       Students       one row per student: score, score counted with work, tries, time, flags
+ *       Students       one row per student, a block of columns per problem set: score, score counted with work, tries, time, flags
  *       Gradebook      one column per part: 1 = correct
  *       Tries          one column per part: how many graded tries (green = got it, red = tried but not yet right)
  *       Item analysis  one row per part: how many students got it, and how many tries it took
@@ -39,9 +39,20 @@ var WORK_HEADERS = ['Timestamp', 'Email', 'Name', 'Assignment', 'Problem', 'Phot
 
 /* Problems and parts, used to lay out the Gradebook. Regenerate with:  node tools/make-manifest.js  */
 /* MANIFEST:BEGIN */
+var ASSIGNMENTS = [
+  {
+    id: 'u8-ps1',
+    title: 'Unit 8 problem set'
+  },
+  {
+    id: 'u9-ps1',
+    title: 'Unit 9 problem set'
+  }
+];
 var MANIFEST = [
   {
     id: 'u8-zero-field',
+    assignment: 'u8-ps1',
     title: 'Where the field vanishes',
     parts: [
       'a',
@@ -52,6 +63,7 @@ var MANIFEST = [
   },
   {
     id: 'u8-rod',
+    assignment: 'u8-ps1',
     title: 'A rod that is charged more at one end',
     parts: [
       'a',
@@ -62,6 +74,7 @@ var MANIFEST = [
   },
   {
     id: 'u8-sphere',
+    assignment: 'u8-ps1',
     title: 'A sphere that thins out toward the surface',
     parts: [
       'a',
@@ -73,6 +86,7 @@ var MANIFEST = [
   },
   {
     id: 'u8-coax',
+    assignment: 'u8-ps1',
     title: 'A charged cylinder inside a conducting shell',
     parts: [
       'a',
@@ -85,6 +99,7 @@ var MANIFEST = [
   },
   {
     id: 'u8-flux-disk',
+    assignment: 'u8-ps1',
     title: 'Flux through a disk that is not a closed surface',
     parts: [
       'a',
@@ -94,6 +109,7 @@ var MANIFEST = [
   },
   {
     id: 'u8-shell',
+    assignment: 'u8-ps1',
     title: 'A charged sphere inside a conducting shell',
     parts: [
       'a',
@@ -106,7 +122,78 @@ var MANIFEST = [
   },
   {
     id: 'u8-arc',
+    assignment: 'u8-ps1',
     title: 'The field at the center of a charged arc',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e'
+    ]
+  },
+  {
+    id: 'u9-assemble',
+    assignment: 'u9-ps1',
+    title: 'Three charges on a right triangle',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd'
+    ]
+  },
+  {
+    id: 'u9-ring-axis',
+    assignment: 'u9-ps1',
+    title: 'A charged ring and two particles',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e'
+    ]
+  },
+  {
+    id: 'u9-rod-potential',
+    assignment: 'u9-ps1',
+    title: 'Potential beyond the thin end of a rod',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd'
+    ]
+  },
+  {
+    id: 'u9-v-graph',
+    assignment: 'u9-ps1',
+    title: 'Reading a graph of the potential',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e'
+    ]
+  },
+  {
+    id: 'u9-two-spheres',
+    assignment: 'u9-ps1',
+    title: 'Two charged spheres fly apart',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e'
+    ]
+  },
+  {
+    id: 'u9-sphere-probe',
+    assignment: 'u9-ps1',
+    title: 'A proton fired at a charged sphere',
     parts: [
       'a',
       'b',
@@ -347,7 +434,7 @@ function sitePage_(p) {
   var email = activeEmail_(), roster = getRoster_();
   var boot = {
     mode: 'gas', email: email, name: roster.byEmail[email] || '', onRoster: !!roster.byEmail[email],
-    teacher: !!email && email === ownerEmail_(), params: { teacher: p.teacher || '', as: p.as || '' },
+    teacher: !!email && email === ownerEmail_(), params: { teacher: p.teacher || '', as: p.as || '', a: p.a || '' },
     url: ScriptApp.getService().getUrl()
   };
   var html = siteFile_('app.html').replace('<!--BOOT-->', '<script>window.__BOOT__=' + JSON.stringify(boot).replace(/</g, '\\u003c') + ';</script>');
@@ -428,10 +515,15 @@ function showStudentLink() {
   teacherOnly_();
   var url = '';
   try { url = ScriptApp.getService().getUrl() || ''; } catch (e) { url = ''; }
+  var links = ASSIGNMENTS.map(function (a) {
+    var u = url + '?a=' + encodeURIComponent(a.id);
+    return '<p style="font:15px sans-serif;margin:12px 0 2px"><b>' + escHtml_(a.title) + '</b></p><p style="font:14px monospace;word-break:break-all;margin:0"><a href="' + escHtml_(u) + '" target="_blank">' + escHtml_(u) + '</a></p>';
+  }).join('');
   var body = url
-    ? '<p style="font:15px sans-serif">Give students this link (it also works for you, with your answer-key preview at the end):</p><p style="font:15px monospace;word-break:break-all"><a href="' + escHtml_(url) + '" target="_blank">' + escHtml_(url) + '</a></p><p style="font:15px sans-serif">Teacher preview of a student: add <code>?teacher=1&amp;as=their.email@school</code> to the end.</p>'
+    ? '<p style="font:15px sans-serif">Give students the link for each problem set. They also work for you, with your answer-key preview at the end.</p>' + links +
+      '<p style="font:15px sans-serif;margin-top:14px">Teacher preview of a student: add <code>&amp;teacher=1&amp;as=their.email@school</code> to the end of a link.</p>'
     : '<p style="font:15px sans-serif">Not deployed yet. In Apps Script choose Deploy &gt; New deployment &gt; Web app, then run this again.</p>';
-  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(body).setWidth(560).setHeight(240), 'Student link');
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(body).setWidth(600).setHeight(140 + 64 * ASSIGNMENTS.length), 'Student links');
 }
 
 /** Physics C tools > Refresh site from GitHub */
@@ -631,62 +723,76 @@ function buildTries_() {
   tr.setColumnWidth(1, 190); tr.setColumnWidth(2, 250);
 }
 
-/** One row per student: the at-a-glance report. */
+/** One row per student, with a block of columns for each problem set: the at-a-glance report. */
+var STUDENT_COLS = ['Score (parts correct)', 'Out of', 'Percent', 'Problems with work uploaded', 'Score counted (problems with work)', 'Percent counted',
+  'Parts attempted', 'Total tries', 'Solutions viewed', 'Pastes into answer boxes', 'Flagged tries', 'Work marked follow up', 'Late attempts',
+  'Minutes on task (approx.)', 'Last activity'];
 function buildStudents_() {
   var st = sheet_(SHEET_STUDENTS, true);
   st.clear();
-  var cols = partColumns_(), roster = rosterList_(), A = SHEET_ATTEMPTS, n = roster.length;
-  var head = ['Name', 'Email', 'Score (parts correct)', 'Out of', 'Percent', 'Parts attempted', 'Total tries', 'Tries per correct part',
-    'Solutions viewed', 'Late attempts', 'Minutes on task (approx.)', 'First activity', 'Last activity',
-    'Problems with work uploaded', 'Score counted (problems with work)', 'Percent counted', 'Pastes into answer boxes', 'Flagged tries', 'Work marked follow up'];
-  st.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
+  var roster = rosterList_(), A = SHEET_ATTEMPTS, E = SHEET_EVENTS, W = SHEET_WORK, GB = SHEET_GRADEBOOK, TR = SHEET_TRIES, n = roster.length, w = STUDENT_COLS.length;
+  // where each problem's parts sit in the Gradebook and Tries tabs (both start at column F)
+  var at = {}, col = 6;
+  MANIFEST.forEach(function (pr) { at[pr.id] = { from: col, to: col + pr.parts.length - 1 }; col += pr.parts.length; });
+  var sets = ASSIGNMENTS.map(function (a) {
+    var probs = MANIFEST.filter(function (pr) { return pr.assignment === a.id; });
+    var parts = probs.reduce(function (k, pr) { return k + pr.parts.length; }, 0);
+    return { id: a.id, title: a.title, probs: probs, parts: parts };
+  }).filter(function (x) { return x.probs.length; });
+  var head1 = ['', ''], head2 = ['Name', 'Email'];
+  sets.forEach(function (x) { STUDENT_COLS.forEach(function (h, k) { head1.push(k ? '' : x.title); head2.push(h); }); });
+  st.getRange(1, 1, 2, head2.length).setValues([head1, head2]).setFontWeight('bold');
   if (n) {
     var names = [], formulas = [];
     for (var i = 0; i < n; i++) {
-      var r = i + 2, g = i + 3, me = A + '!$B:$B,$B' + r, any = 'COUNTIF(' + A + '!$B:$B,$B' + r + ')=0';
-      // time: the longest a problem was open before a try, summed over problems
-      var mins = MANIFEST.map(function (pr) { return 'MAXIFS(' + A + '!$N:$N,' + me + ',' + A + '!$E:$E,"' + pr.id + '")'; }).join('+');
-      var W = SHEET_WORK, gb = SHEET_GRADEBOOK, col = 6, hasWork = [], counted = [];
-      MANIFEST.forEach(function (pr) {
-        var w = 'COUNTIFS(' + W + '!$B:$B,$B' + r + ',' + W + '!$E:$E,"' + pr.id + '")>0';
-        hasWork.push('(' + w + ')');
-        counted.push('IF(' + w + ',SUM(' + gb + '!' + a1_(g, col) + ':' + a1_(g, col + pr.parts.length - 1) + '),0)');
-        col += pr.parts.length;
-      });
+      var r = i + 3, me = A + '!$B:$B,$B' + r, row = [];
       names.push([roster[i].name, roster[i].email]);
-      formulas.push([
-        '=' + SHEET_GRADEBOOK + '!C' + g, cols.length, '=IF(D' + r + '=0,"",C' + r + '/D' + r + ')',
-        '=' + SHEET_TRIES + '!D' + g, '=' + SHEET_TRIES + '!C' + g, '=IF(C' + r + '=0,"",G' + r + '/C' + r + ')',
-        '=COUNTIFS(' + SHEET_EVENTS + '!$B:$B,$B' + r + ',' + SHEET_EVENTS + '!$F:$F,"solution_view")',
-        '=COUNTIFS(' + me + ',' + A + '!$M:$M,TRUE)',
-        '=IF(' + any + ',"",ROUND((' + (mins || '0') + ')/60,0))',
-        '=IF(' + any + ',"",MINIFS(' + A + '!$A:$A,' + me + '))',
-        '=IF(' + any + ',"",MAXIFS(' + A + '!$A:$A,' + me + '))',
-        '=' + (hasWork.join('+') || '0'),
-        '=' + (counted.join('+') || '0'),
-        '=IF(D' + r + '=0,"",O' + r + '/D' + r + ')',
-        '=COUNTIFS(' + SHEET_EVENTS + '!$B:$B,$B' + r + ',' + SHEET_EVENTS + '!$F:$F,"paste")',
-        '=COUNTIFS(' + me + ',' + A + '!$Q:$Q,"?*")',
-        '=COUNTIFS(' + W + '!$B:$B,$B' + r + ',' + W + '!$J:$J,"Follow up")'
-      ]);
+      sets.forEach(function (x, b) {
+        var c0 = 3 + b * w, L = function (k) { return a1_(r, c0 + k); };      // k = index into STUDENT_COLS
+        var inSet = A + '!$D:$D,"' + x.id + '"', none = 'COUNTIFS(' + me + ',' + inSet + ')=0';
+        var first = at[x.probs[0].id].from, last = at[x.probs[x.probs.length - 1].id].to;
+        var gbSpan = GB + '!' + a1_(r, first) + ':' + a1_(r, last), trSpan = TR + '!' + a1_(r, first) + ':' + a1_(r, last);
+        var hasWork = [], counted = [], mins = [];
+        x.probs.forEach(function (pr) {
+          var wk = 'COUNTIFS(' + W + '!$B:$B,$B' + r + ',' + W + '!$E:$E,"' + pr.id + '")>0';
+          hasWork.push('(' + wk + ')');
+          counted.push('IF(' + wk + ',SUM(' + GB + '!' + a1_(r, at[pr.id].from) + ':' + a1_(r, at[pr.id].to) + '),0)');
+          mins.push('MAXIFS(' + A + '!$N:$N,' + me + ',' + A + '!$E:$E,"' + pr.id + '")');
+        });
+        row.push(
+          '=SUM(' + gbSpan + ')', x.parts, '=IF(' + L(1) + '=0,"",' + L(0) + '/' + L(1) + ')',
+          '=' + hasWork.join('+'), '=' + counted.join('+'), '=IF(' + L(1) + '=0,"",' + L(4) + '/' + L(1) + ')',
+          '=COUNTIF(' + trSpan + ',">0")', '=SUM(' + trSpan + ')',
+          '=COUNTIFS(' + E + '!$B:$B,$B' + r + ',' + E + '!$D:$D,"' + x.id + '",' + E + '!$F:$F,"solution_view")',
+          '=COUNTIFS(' + E + '!$B:$B,$B' + r + ',' + E + '!$D:$D,"' + x.id + '",' + E + '!$F:$F,"paste")',
+          '=COUNTIFS(' + me + ',' + inSet + ',' + A + '!$Q:$Q,"?*")',
+          '=COUNTIFS(' + W + '!$B:$B,$B' + r + ',' + W + '!$D:$D,"' + x.id + '",' + W + '!$J:$J,"Follow up")',
+          '=COUNTIFS(' + me + ',' + inSet + ',' + A + '!$M:$M,TRUE)',
+          '=IF(' + none + ',"",ROUND((' + mins.join('+') + ')/60,0))',
+          '=IF(' + none + ',"",MAXIFS(' + A + '!$A:$A,' + me + ',' + inSet + '))'
+        );
+      });
+      formulas.push(row);
     }
-    st.getRange(2, 1, n, 2).setValues(names);
-    st.getRange(2, 3, n, 17).setFormulas(formulas);
-    st.getRange(2, 16, n, 1).setNumberFormat('0%');
-    st.getRange(2, 5, n, 1).setNumberFormat('0%');
-    st.getRange(2, 8, n, 1).setNumberFormat('0.0');
-    st.getRange(2, 12, n, 2).setNumberFormat('yyyy-mm-dd hh:mm');
-    var sr = n + 3;
+    st.getRange(3, 1, n, 2).setValues(names);
+    if (sets.length) st.getRange(3, 3, n, sets.length * w).setFormulas(formulas);
+    var sr = n + 4, rules = [];
     st.getRange(sr, 1).setValue('Class average');
-    [3, 5, 6, 7, 8, 9, 10, 11, 14, 15, 16, 17, 18].forEach(function (c) {
-      st.getRange(sr, c).setFormula('=IFERROR(AVERAGE(' + a1_(2, c) + ':' + a1_(n + 1, c) + '),"")').setNumberFormat(c === 5 || c === 16 ? '0%' : '0.0');
+    sets.forEach(function (x, b) {
+      var c0 = 3 + b * w;
+      [2, 5].forEach(function (k) { st.getRange(3, c0 + k, n, 1).setNumberFormat('0%'); });
+      st.getRange(3, c0 + 14, n, 1).setNumberFormat('yyyy-mm-dd hh:mm');
+      for (var k = 0; k < 14; k++) {
+        if (k === 1) continue;
+        st.getRange(sr, c0 + k).setFormula('=IFERROR(AVERAGE(' + a1_(3, c0 + k) + ':' + a1_(n + 2, c0 + k) + '),"")').setNumberFormat(k === 2 || k === 5 ? '0%' : '0.0');
+      }
+      st.getRange(1, c0, 2, 1).setBackground('#eef2f7');
+      rules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberEqualTo(0).setFontColor('#b0b7c3').setRanges([st.getRange(3, c0 + 6, n, 1)]).build());
     });
-    st.getRange(sr, 1, 1, head.length).setFontWeight('bold');
-    st.setConditionalFormatRules([
-      SpreadsheetApp.newConditionalFormatRule().whenNumberEqualTo(0).setFontColor('#b0b7c3').setRanges([st.getRange(2, 6, n, 1)]).build()
-    ]);
+    st.getRange(sr, 1, 1, head2.length).setFontWeight('bold');
+    st.setConditionalFormatRules(rules);
   }
-  st.setFrozenRows(1); st.setFrozenColumns(2);
+  st.setFrozenRows(2); st.setFrozenColumns(2);
   st.setColumnWidth(1, 190); st.setColumnWidth(2, 250);
 }
 
