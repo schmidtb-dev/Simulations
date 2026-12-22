@@ -73,8 +73,7 @@
   /* ---------- state ---------- */
   var state = { student: null, progress: {}, active: null, solutionOpen: {}, openedAt: {}, lastAct: {}, inst: {}, work: {}, thumbs: {} };
   var WORK = CFG.work || 'off';                          // 'required' | 'optional' | 'off'
-  var list = Problems.list.filter(function (p) { return !CFG.problems || CFG.problems.indexOf(p.id) > -1; });
-  if (CFG.problems) list.sort(function (a, b) { return CFG.problems.indexOf(a.id) - CFG.problems.indexOf(b.id); });
+  var list = Problems.forAssignment(CFG);
 
   function progKey() { return 'pcem:progress:' + CFG.assignmentId + ':' + state.student.email; }
   function getPart(pid, part) {
@@ -215,7 +214,7 @@
       '<button class="icon-btn" id="theme" aria-label="Switch light or dark theme">' + ICON.sun + '</button>' +
       '<button class="icon-btn has-label" id="signout" title="Signed in as ' + h(state.student.email) + '">' + ICON.out + '<span class="txt">' + h(state.student.name.split(' ')[0]) + '</span></button></div></div></header>' +
       '<div class="shell"><nav class="rail" aria-label="Problems"><h2>Problems</h2><ol id="rail"></ol>' +
-      '<div class="rail-foot">Numbers are checked to within ' + Math.round((CFG.tolerance || 0.02) * 100) + '%. Numerical and symbolic parts allow ' + MAX + ' tries; multiple-choice and ranking parts allow fewer.</div></nav>' +
+      '<div class="rail-foot">Numbers are checked to within ' + Math.round((CFG.tolerance || 0.02) * 100) + '%. Numerical and symbolic parts allow ' + MAX + ' tries; multiple-choice and ranking parts allow fewer.</div>' + setLinks() + '</nav>' +
       '<main id="main"></main></div>' + refDialog() + outDialog() + cameraDialog() + phoneDialog();
     $('#theme').onclick = toggleTheme;
     $('#signout').onclick = function () { $('#outd').showModal(); };
@@ -226,6 +225,16 @@
     if ($('#keyck')) $('#keyck').onchange = function () { state.showKey = this.checked; renderProblem(state.active, true); };
     typeset($('#ref'));
     renderRail(); renderProblem(state.active, true); updateTop(); Reporter.paint();
+    // Demo mode has no gradebook to reload from, so switch problem sets in place (this also works where the page can't navigate)
+    if (!Net.enabled) $$('.sets a').forEach(function (a) {
+      a.onclick = function (ev) {
+        ev.preventDefault();
+        CFG.use(a.getAttribute('data-a')); list = Problems.forAssignment(CFG);
+        try { history.replaceState(null, '', location.pathname + '?a=' + encodeURIComponent(CFG.assignmentId) + (TEACHER ? '&teacher=1' : '')); } catch (e) { /* sandboxed frame */ }
+        beginSession(state.student, [], []);
+        window.scrollTo(0, 0);
+      };
+    });
   }
 
   function outDialog() {
@@ -233,6 +242,20 @@
       '<div class="row"><button class="btn small close" type="button">Close</button><button class="btn small go" type="button" hidden>Sign out</button></div></div></dialog>';
     return '<dialog id="outd" aria-labelledby="outt"><div class="d-in"><h2 id="outt">Sign out?</h2><p>You are signed in as <b>' + h(state.student.email) + '</b>. Your answers are saved' + (Reporter.enabled() ? ' in the gradebook' : ' on this device') + ', and signing back in with the same email restores them.</p>' +
       '<div class="row"><button class="btn secondary small close" type="button">Stay signed in</button><button class="btn small go" type="button">Sign out</button></div></div></dialog>';
+  }
+
+  /* Links to the other problem sets. In Apps Script the page sits in a frame, so the link must replace the whole tab. */
+  function setLink(id) {
+    var base = BOOT && BOOT.url ? BOOT.url : location.pathname, extra = TEACHER ? '&teacher=1' + (param('as') ? '&as=' + encodeURIComponent(param('as')) : '') : '';
+    return base + '?a=' + encodeURIComponent(id) + extra;
+  }
+  function setLinks() {
+    var ids = Object.keys(CFG.assignments || {});
+    if (ids.length < 2) return '';
+    return '<div class="sets"><h2>Problem sets</h2><ul>' + ids.map(function (id) {
+      var A = CFG.assignments[id], cur = id === CFG.assignmentId;
+      return '<li>' + (cur ? '<span aria-current="page">' + h(A.title) + '</span>' : '<a href="' + h(setLink(id)) + '" target="_top" data-a="' + h(id) + '">' + h(A.title) + '</a>') + '</li>';
+    }).join('') + '</ul></div>';
   }
 
   function refDialog() {

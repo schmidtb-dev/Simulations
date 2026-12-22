@@ -16,8 +16,8 @@
     perfect: 'every part right on the first try', nowork: 'no photo uploaded', late: 'answered after the due date'
   };
 
-  var list = Problems.list.filter(function (p) { return !CFG.problems || CFG.problems.indexOf(p.id) > -1; });
-  var D = null, sel = null, filter = 'all', photoCache = {};
+  var list = Problems.forAssignment(CFG);
+  var RAW = null, D = null, sel = null, filter = 'all', photoCache = {};
 
   /* ---------- fold the raw rows into one record per student and problem ---------- */
   function build(raw) {
@@ -145,10 +145,26 @@
     }
   }
 
+  /* ---------- which problem set ---------- */
+  function setButtons() {
+    var ids = Object.keys(CFG.assignments || {});
+    if (ids.length < 2) return '';
+    return '<div id="sets" class="sets" role="group" aria-label="Problem set">' + ids.map(function (id) {
+      return '<button class="btn secondary small" data-a="' + h(id) + '" aria-pressed="' + (id === CFG.assignmentId) + '">' + h(CFG.assignments[id].title) + '</button>';
+    }).join('') + '</div>';
+  }
+  function useSet(id) {
+    CFG.use(id); list = Problems.forAssignment(CFG); sel = null;
+    $('#rtitle').textContent = CFG.assignmentTitle + ': student work';
+    $$('#sets button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-a') === CFG.assignmentId ? 'true' : 'false'); });
+    $('#detail').innerHTML = '<div class="empty"><p>Choose a student and problem on the left.</p></div>';
+    if (RAW) { D = build(RAW); renderGrid(); }
+  }
+
   /* ---------- start ---------- */
   var root = $('#review');
   root.innerHTML =
-    '<header class="r-top"><div><h1>' + h(CFG.assignmentTitle) + ': student work</h1><p class="muted">Each photo sits beside that student\u2019s own numbers and answers. Choose a cell to review it.</p></div>' +
+    '<header class="r-top"><div><h1 id="rtitle">' + h(CFG.assignmentTitle) + ': student work</h1><p class="muted">Each photo sits beside that student\u2019s own numbers and answers. Choose a cell to review it.</p>' + setButtons() + '</div>' +
     '<div id="filters" class="filters" role="group" aria-label="Show">' +
     '<button data-f="all" class="btn secondary small">Everyone</button>' +
     '<button data-f="new" class="btn secondary small">Not reviewed <span class="n"></span></button>' +
@@ -158,6 +174,7 @@
     '<div class="r-main"><div class="grid" id="grid"><p class="muted">Loading the gradebook\u2026</p></div><section class="detail" id="detail" aria-live="polite">' +
     '<div class="empty"><p>Choose a student and problem on the left.</p><p class="legend"><span class="cell st-new"></span> photo, not reviewed <span class="cell st-ok"></span> looks good <span class="cell st-follow"></span> follow up <span class="cell st-missing"></span> started, no photo <i class="flagdot"></i> flagged</p></div></section></div>';
   $$('#filters button').forEach(function (b) { b.onclick = function () { filter = b.getAttribute('data-f'); renderGrid(); }; });
-  run('reviewData').then(function (raw) { D = build(raw); renderGrid(); },
+  $$('#sets button').forEach(function (b) { b.onclick = function () { useSet(b.getAttribute('data-a')); }; });
+  run('reviewData').then(function (raw) { RAW = raw; D = build(raw); renderGrid(); },
     function (e) { $('#grid').innerHTML = '<p class="bad">Could not load the gradebook: ' + h(e.message || e) + '</p>'; });
 })();
