@@ -1,4 +1,4 @@
-/* problems.js — Unit 8: Electric Charges, Fields, and Gauss's Law; Unit 9: Electric Potential Energy, Electric Potential, and Conservation of Energy
+/* problems.js — Unit 8: Electric Charges, Fields, and Gauss's Law; Unit 9: Electric Potential Energy, Electric Potential, and Conservation of Energy; Unit 10: Conductors and Capacitors
  *
  * Each problem:
  *   generate(rng)  -> small object of the random choices (this is what gets logged to the Sheet)
@@ -1366,6 +1366,616 @@ The components perpendicular to the ${axis}-axis cancel in pairs; only \(dE\cos\
 \[V(r)=V(R)-\int_R^r\frac{kQr'}{R^3}\,dr'=\frac{kQ}{R}+\frac{kQ}{2R^3}(R^2-r^2)=\frac{Q\,(3R^2-r^2)}{8\pi\varepsilon_0R^3}\]
 <p><b>(d)</b> At the center \(V(0)=\dfrac{3kQ}{2R}=${tex(c.Vc)}\ \text{V}\), half again as large as at the surface (see the graph). So \(\tfrac12m_pv^2=eV(0)\) gives \(v=${tex(c.vc / 1e3)}\ \text{km/s}\), which is \(\sqrt{3/2}\) times the answer to (b).</p>
 <p><b>(e)</b> At the turning point the proton is at rest for an instant, but the electric force \(kQe/r_{min}^2\) still acts on it, pointing away from the sphere. Its acceleration is <b>away from the sphere</b>, with size \(${tex(c.amin)}\ \text{m/s}^2\). That is why it turns around.</p>`;
+    },
+    solutionFigure: true
+  });
+
+  /* #####################################################################
+   * UNIT 10: Conductors and capacitors
+   * ##################################################################### */
+  function pF(x) { return x * 1e12; }
+
+  /* =====================================================================
+   * 10.1 Two distant spheres joined by a wire   (redistribution of charge)
+   * ===================================================================== */
+  problems.push({
+    id: 'u10-two-spheres',
+    title: 'Two conducting spheres joined by a wire',
+    topic: 'Redistribution of charge between conductors',
+    difficulty: 3,
+    minutes: 12,
+
+    generate: function (rng) {
+      for (;;) {
+        var R1 = rng.step(2, 15, 1), R2 = rng.step(2, 15, 1);
+        var Q1 = rng.step(2, 20, 1) * rng.sign(), Q2 = rng.step(2, 20, 1) * rng.sign();
+        var v1 = Q1 / R1, v2 = Q2 / R2;
+        if (Math.max(R1, R2) < 1.5 * Math.min(R1, R2) || abs(Q1 + Q2) < 3) continue;
+        if (abs(v1 - v2) < 0.3 * Math.max(abs(v1), abs(v2))) continue;
+        // keep "energy before" and "energy after" clearly different from "energy lost"
+        var Ui = Q1 * Q1 / R1 + Q2 * Q2 / R2, Uf = (Q1 + Q2) * (Q1 + Q2) / (R1 + R2), lost = Ui - Uf;
+        if (Uf < 0.15 * lost || abs(Uf - lost) < 0.15 * lost) continue;
+        return { R1: R1, R2: R2, Q1: Q1, Q2: Q2 };
+      }
+    },
+
+    calc: function (p) {
+      var R1 = p.R1 / 100, R2 = p.R2 / 100, Q1 = p.Q1 * 1e-9, Q2 = p.Q2 * 1e-9, Q = Q1 + Q2;
+      var Q1f = Q * R1 / (R1 + R2), Q2f = Q * R2 / (R1 + R2);
+      var Ui = K * Q1 * Q1 / (2 * R1) + K * Q2 * Q2 / (2 * R2), Uf = K * Q * Q / (2 * (R1 + R2));
+      return { R1: R1, R2: R2, Q1: Q1, Q2: Q2, Q: Q, Q1f: Q1f, Q2f: Q2f, V: K * Q / (R1 + R2), V1: K * Q1 / R1, V2: K * Q2 / R2,
+               ratio: R2 / R1, Ui: Ui, Uf: Uf, dU: Ui - Uf, E1: K * Q1f / (R1 * R1), E2: K * Q2f / (R2 * R2) };
+    },
+
+    statement: function (p) {
+      return R`<p>Two conducting spheres are very far apart. Sphere 1 has radius \(R_1=${g(p.R1)}\ \text{cm}\) and charge \(Q_1=${signed(p.Q1)}\ \text{nC}\); sphere 2 has radius \(R_2=${g(p.R2)}\ \text{cm}\) and charge \(Q_2=${signed(p.Q2)}\ \text{nC}\).
+        They are then connected by a long, thin conducting wire, and charge flows until nothing more changes. Treat each sphere as isolated (the other is too far away to affect it), ignore the charge on the wire, and take \(V=0\) infinitely far away.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a',
+        prompt: function () { return R`What is the final charge on sphere 1?`; },
+        unit: R`\text{nC}`, scale: 1e-9,
+        answer: function (p) { return this.__p.calc(p).Q1f; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.Q / 2, msg: 'The charge does not split evenly. Charge flows until the two spheres are at the same <em>potential</em>, kQ₁/R₁ = kQ₂/R₂.' },
+          { value: c.Q2f, msg: 'That is sphere 2’s share. The larger sphere ends up with more of the charge: Q ∝ R at equal potential.' },
+          { value: c.Q1, msg: 'Charge flows through the wire until both spheres are at the same potential, so sphere 1’s charge changes.' }
+        ]; } },
+      { id: 'b', label: 'b',
+        prompt: function () { return R`What is the final potential of the two spheres?`; },
+        unit: R`\text{V}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).V; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: (c.V1 + c.V2) / 2, msg: 'Averaging the two starting potentials only works for equal spheres. Use conservation of charge together with equal final potentials.' },
+          { value: K * c.Q / c.R1, msg: 'The total charge is shared between both spheres, not all on sphere 1. Use either sphere’s own final charge and radius.' },
+          { value: K * c.Q / c.R2, msg: 'The total charge is shared between both spheres, not all on sphere 2. Use either sphere’s own final charge and radius.' }
+        ]; } },
+      { id: 'c', label: 'c',
+        prompt: function () { return R`Find the ratio \(\sigma_1/\sigma_2\) of the final surface charge densities on the two spheres.`; },
+        unit: R`\text{(no unit)}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).ratio; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: 1 / c.ratio, msg: 'That is upside down. σ = Q/(4πR²) and Q ∝ R, so σ ∝ 1/R: the smaller sphere has the larger density.' },
+          { value: 1, msg: 'The spheres share a potential, not a charge density. σ = Q/(4πR²) with Q ∝ R gives σ ∝ 1/R.' },
+          { value: c.ratio * c.ratio, msg: 'Q itself grows with R, so σ = Q/(4πR²) goes as 1/R, not 1/R².' }
+        ]; } },
+      { id: 'd', label: 'd',
+        prompt: function () { return R`How much electrostatic energy is converted to other forms (heat in the wire, radiation) while the charge redistributes?`; },
+        unit: R`\mu\text{J}`, scale: 1e-6,
+        answer: function (p) { return this.__p.calc(p).dU; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.Ui, msg: 'That is the energy before the connection. Some energy is still stored afterward; find the difference.' },
+          { value: c.Uf, msg: 'That is the energy stored afterward. Find how much was lost: U<sub>before</sub> − U<sub>after</sub>.' },
+          { value: 2 * c.dU, msg: 'The energy of a charged sphere is ½QV = kQ²/(2R). Check the factor of ½.' }
+        ]; } },
+      { id: 'e', label: 'e', type: 'choice',
+        prompt: function () { return R`After the charge has redistributed, where is the electric field strongest: just outside the surface of sphere 1 or of sphere 2?`; },
+        options: function () {
+          var why = 'Just outside a conductor E = σ/ε₀. Which sphere ended with the larger surface charge density?';
+          return [
+            { id: 's1', text: 'Just outside sphere 1.', why: why },
+            { id: 's2', text: 'Just outside sphere 2.', why: why },
+            { id: 'same', text: 'It is the same at both, because they are at the same potential.', why: 'Equal potentials do not mean equal fields. ' + why },
+            { id: 'zero', text: 'It is zero just outside both, because they are conductors.', why: 'The field is zero <em>inside</em> a conductor in equilibrium. Just outside, it is σ/ε₀.' }
+          ];
+        },
+        answer: function (p) { return p.R1 < p.R2 ? 's1' : 's2'; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p), small = p.R1 < p.R2 ? 1 : 2;
+      return R`
+<p><b>(a)</b> Charge is conserved, \(Q_1'+Q_2'=Q_1+Q_2=${tex(c.Q * 1e9)}\ \text{nC}\), and in equilibrium the connected spheres are one conductor, at one potential: \(kQ_1'/R_1=kQ_2'/R_2\). So each sphere's share is proportional to its radius:</p>
+\[Q_1'=(Q_1+Q_2)\frac{R_1}{R_1+R_2}=${tex(c.Q1f * 1e9)}\ \text{nC},\qquad Q_2'=${tex(c.Q2f * 1e9)}\ \text{nC}\]
+<p><b>(b)</b> \(V=\dfrac{kQ_1'}{R_1}=\dfrac{k(Q_1+Q_2)}{R_1+R_2}=${tex(c.V)}\ \text{V}\). Before the connection the spheres were at \(${tex(c.V1)}\ \text{V}\) and \(${tex(c.V2)}\ \text{V}\).</p>
+<p><b>(c)</b> \(\sigma=Q/(4\pi R^2)\) and \(Q\propto R\), so \(\sigma\propto1/R\):</p>
+\[\frac{\sigma_1}{\sigma_2}=\frac{Q_1'/R_1^2}{Q_2'/R_2^2}=\frac{R_2}{R_1}=${tex(c.ratio)}\]
+<p><b>(d)</b> An isolated sphere stores \(U=\tfrac12QV=kQ^2/(2R)\).</p>
+\[U_{before}=\frac{kQ_1^2}{2R_1}+\frac{kQ_2^2}{2R_2}=${tex(c.Ui * 1e6)}\ \mu\text{J},\qquad U_{after}=\frac{k(Q_1+Q_2)^2}{2(R_1+R_2)}=${tex(c.Uf * 1e6)}\ \mu\text{J}\]
+<p>so \(${tex(c.dU * 1e6)}\ \mu\text{J}\) is converted. It is always positive: charge only flows downhill in potential energy.</p>
+<p><b>(e)</b> Just outside a conductor \(E=\sigma/\varepsilon_0\), and the smaller sphere has the larger \(\sigma\). The field is strongest <b>just outside sphere ${small}</b>: \(${tex(c.E1 / 1e3)}\) versus \(${tex(c.E2 / 1e3)}\ \text{kN/C}\) for spheres 1 and 2. This is why charge crowds onto sharp points of a conductor.</p>`;
+    }
+  });
+
+  /* =====================================================================
+   * 10.2 Sphere inside a conducting shell   (induced charge, potential, capacitance)
+   * ===================================================================== */
+  problems.push({
+    id: 'u10-sphere-shell',
+    title: 'A metal sphere inside a metal shell',
+    topic: 'Induced charge; potential of conductors; spherical capacitor',
+    difficulty: 4,
+    minutes: 15,
+
+    generate: function (rng) {
+      var a = rng.step(2, 6, 0.5), b = a + rng.step(2, 6, 0.5), c = b + rng.step(1, 4, 0.5);
+      for (;;) {
+        var q = rng.step(2, 12, 1) * rng.sign(), Qs = rng.step(2, 15, 1) * rng.sign();
+        if (abs(q + Qs) >= 2 && Qs !== q) return { acm: a, bcm: b, ccm: c, q: q, Qs: Qs };
+      }
+    },
+
+    calc: function (p) {
+      var a = p.acm / 100, b = p.bcm / 100, cc = p.ccm / 100, q = p.q * 1e-9, Qs = p.Qs * 1e-9, qOut = q + Qs;
+      var Vshell = K * qOut / cc, dV = K * q * (1 / a - 1 / b);
+      var V = function (r) { return r >= cc ? K * qOut / r : r >= b ? Vshell : r >= a ? Vshell + K * q * (1 / r - 1 / b) : Vshell + dV; };
+      return { a: a, b: b, c: cc, q: q, Qs: Qs, qIn: -q, qOut: qOut, Vshell: Vshell, dV: dV, Va: Vshell + dV, V: V,
+               C: 4 * PI * EPS0 * a * b / (b - a), Vwire: Vshell };
+    },
+
+    statement: function (p) {
+      return R`<p>A solid metal sphere of radius \(a=${g(p.acm)}\ \text{cm}\) carries a charge \(q=${signed(p.q)}\ \text{nC}\). It sits at the center of a thick, concentric metal shell with inner radius \(b=${g(p.bcm)}\ \text{cm}\) and outer radius \(c=${g(p.ccm)}\ \text{cm}\).
+        The shell carries a net charge \(Q_s=${signed(p.Qs)}\ \text{nC}\). Everything is in electrostatic equilibrium, and \(V=0\) infinitely far away.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a',
+        prompt: function () { return R`What is the charge on the <i>outer</i> surface of the shell (at \(r=c\))?`; },
+        unit: R`\text{nC}`, scale: 1e-9,
+        answer: function (p) { return this.__p.calc(p).qOut; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.Qs, msg: 'Not all of the shell’s charge is on its outer surface. The inner surface holds −q (so E = 0 inside the metal); the outer surface holds the rest.' },
+          { value: c.Qs - c.q, msg: 'Check the sign: the inner surface holds −q, so the outer surface holds Q<sub>s</sub> − (−q).' },
+          { value: -c.q, msg: 'That is the charge on the <em>inner</em> surface. The outer surface holds the rest of the shell’s net charge.' }
+        ]; } },
+      { id: 'b', label: 'b',
+        prompt: function () { return R`What is the potential of the inner sphere?`; },
+        unit: R`\text{V}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).Va; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: K * c.q / c.a, msg: 'The shell’s surface charges also contribute to the potential at the sphere. Add k q<sub>surface</sub>/R for each surface (inside a uniform shell of charge, its potential is constant).' },
+          { value: c.Vshell, msg: 'That is the potential of the shell. Between the sphere and the shell the field is not zero, so the sphere is at a different potential.' },
+          { value: K * c.q / c.a + K * c.Qs / c.c, msg: 'Include the induced charges: −q on the inner surface (at r = b) and q + Q<sub>s</sub> on the outer surface (at r = c).' },
+          { value: c.dV, msg: 'That is the potential difference between the sphere and the shell. The shell itself is not at V = 0.' }
+        ]; } },
+      { id: 'c', label: 'c',
+        prompt: function () { return R`What is the potential difference \(V_{sphere}-V_{shell}\)?`; },
+        unit: R`\text{V}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).dV; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: K * c.q * (1 / c.a - 1 / c.c), msg: 'The field is zero inside the metal of the shell, so integrate E only from a to b, not out to c.' },
+          { value: K * (c.q + c.Qs) * (1 / c.a - 1 / c.b), msg: 'Between a and b the field comes only from the charge enclosed, q. The shell’s charge does not contribute there.' }
+        ]; } },
+      { id: 'd', label: 'd', type: 'expr', vars: ['a', 'b', 'eps0'],
+        prompt: function () { return R`The sphere and the inner surface of the shell form a capacitor. Find its capacitance in terms of \(a\), \(b\) and \(\varepsilon_0\).`; },
+        answer: function () { return '4*pi*eps0*a*b/(b-a)'; },
+        traps: function () { return [
+          { expr: '4*pi*eps0*a', msg: 'That is the capacitance of an isolated sphere. Here the other “plate” is the shell’s inner surface at r = b.' },
+          { expr: '4*pi*eps0*(b-a)/(a*b)', msg: 'You have it upside down. C = q/ΔV, and ΔV = kq(1/a − 1/b).' },
+          { expr: '4*pi*eps0*a*b/(a-b)', msg: 'Check the sign: C must be positive, and b > a.' },
+          { expr: 'eps0*4*pi*a^2/(b-a)', msg: 'That treats the gap like a parallel-plate capacitor with the sphere’s area. The field falls off as 1/r², so integrate it from a to b.' }
+        ]; } },
+      { id: 'e', label: 'e',
+        prompt: function () { return R`A thin wire is now passed through a tiny hole in the shell to connect the sphere to the shell. When equilibrium returns, what is the potential of the sphere?`; },
+        unit: R`\text{V}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).Vwire; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.Va, msg: 'Connecting the sphere to the shell makes them one conductor. All of the charge moves to the outer surface; what is the potential there?' },
+          { value: K * c.Qs / c.c, msg: 'The sphere’s charge does not vanish: it joins the shell’s, and all of it, q + Q<sub>s</sub>, ends up on the outer surface.' },
+          { value: 0, msg: 'Only a connection to the ground brings a conductor to V = 0. Here the charge q + Q<sub>s</sub> stays on the system.' }
+        ]; } },
+      { id: 'f', label: 'f', type: 'choice',
+        prompt: function () { return R`Go back to the original arrangement (no wire). If instead the shell is connected to the ground, what happens to the charge on the shell's outer surface?`; },
+        options: function () {
+          return [
+            { id: 'zero', text: 'It becomes zero.' },
+            { id: 'same', text: 'It does not change.', why: 'Grounding holds the shell at V = 0. With charge left on the outer surface, the shell would be at kq<sub>outer</sub>/c, not zero.' },
+            { id: 'negq', text: 'It becomes −q.', why: 'The −q sits on the <em>inner</em> surface, held there by the sphere. What does V = 0 for the shell require of the outer surface?' },
+            { id: 'all', text: 'All of the shell’s charge, including the inner surface’s, drains away.', why: 'The inner surface’s −q is held by the sphere’s field; a Gaussian surface inside the metal must still enclose zero charge.' }
+          ];
+        },
+        answer: function () { return 'zero'; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      return R`
+<p><b>(a)</b> Inside the metal of the shell \(E=0\), so a Gaussian sphere drawn there encloses zero charge: the inner surface holds \(-q=${tex(-c.q * 1e9)}\ \text{nC}\). The rest of the shell's charge is on its outer surface:</p>
+\[q_{outer}=Q_s-(-q)=q+Q_s=${tex(c.qOut * 1e9)}\ \text{nC}\]
+<p><b>(b)</b> Add the potentials of the three spherical layers of charge. Inside a uniform spherical layer, its potential is the constant \(kq/R\):</p>
+\[V_{sphere}=\frac{kq}{a}+\Big(-\frac{kq}{b}\Big)+\frac{k(q+Q_s)}{c}=(${tex(K * c.q / c.a)})+(${tex(-K * c.q / c.b)})+(${tex(c.Vshell)})=${tex(c.Va)}\ \text{V}\]
+<p><b>(c)</b> Between \(a\) and \(b\), \(E=kq/r^2\), so</p>
+\[V_{sphere}-V_{shell}=\int_a^b\frac{kq}{r^2}\,dr=kq\Big(\frac1a-\frac1b\Big)=${tex(c.dV)}\ \text{V}\]
+<p>(The shell itself is at \(k(q+Q_s)/c=${tex(c.Vshell)}\ \text{V}\).)</p>
+<p><b>(d)</b> \(C=\dfrac{q}{\Delta V}=\dfrac{q}{kq(1/a-1/b)}=\dfrac{4\pi\varepsilon_0ab}{b-a}=${tex(pF(c.C))}\ \text{pF}\). It depends only on the geometry.</p>
+<p><b>(e)</b> Joined, the sphere and shell are one conductor, and all excess charge of a conductor lives on its outer surface. The total \(q+Q_s\) sits at \(r=c\), so \(V=\dfrac{k(q+Q_s)}{c}=${tex(c.Vwire)}\ \text{V}\). Nothing outside changed, so the shell's potential is the same as before; the sphere's potential dropped by the \(${tex(c.dV)}\ \text{V}\) found in (c).</p>
+<p><b>(f)</b> Grounding fixes the shell at \(V=0\). The inner surface keeps \(-q\) (the sphere still holds \(q\)), and the shell can be at zero potential only if its outer surface carries <b>no charge</b>; charge flows to or from the ground until it does. The graph below shows \(V(r)\) before any connection.</p>`;
+    },
+    solutionFigure: true
+  });
+
+  /* =====================================================================
+   * 10.3 Slab in an isolated capacitor   (C with a slab, fixed Q, energy, bound charge)
+   * ===================================================================== */
+  problems.push({
+    id: 'u10-slab',
+    title: 'A dielectric slab in a charged capacitor',
+    topic: 'Dielectrics; isolated capacitor (fixed charge)',
+    difficulty: 4,
+    minutes: 15,
+
+    generate: function (rng) {
+      var dmm = rng.step(2, 6, 0.5), f = rng.pick([0.25, 0.4, 0.5, 0.6, 0.75]);
+      return { A: rng.step(100, 400, 25), dmm: dmm, tmm: +(dmm * f).toFixed(2), kappa: rng.pick([2.1, 2.6, 3.2, 3.7, 4.5, 5.6]), V0: rng.step(50, 300, 10) };
+    },
+
+    calc: function (p) {
+      var A = p.A * 1e-4, d = p.dmm / 1000, t = p.tmm / 1000, k = p.kappa;
+      var C0 = EPS0 * A / d, Q = C0 * p.V0, C = EPS0 * A / (d - t + t / k), V = Q / C;
+      return { A: A, d: d, t: t, k: k, C0: C0, Q: Q, C: C, V: V, U0: 0.5 * Q * p.V0, U: 0.5 * Q * V, dU: 0.5 * Q * (V - p.V0),
+               Qb: Q * (1 - 1 / k), Eair: Q / (EPS0 * A), Ediel: Q / (EPS0 * A * k) };
+    },
+
+    statement: function (p) {
+      return R`<p>A parallel-plate capacitor has plates of area \(A=${g(p.A)}\ \text{cm}^2\) separated by \(d=${g(p.dmm)}\ \text{mm}\) of air. It is charged by a \(${g(p.V0)}\ \text{V}\) battery, and then the battery is <b>disconnected</b>.
+        A slab of dielectric with \(\kappa=${g(p.kappa)}\) and thickness \(t=${g(p.tmm)}\ \text{mm}\), with the same area as the plates, is then slid into the gap parallel to the plates. Ignore edge effects.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a',
+        prompt: function () { return R`How much charge is on the positive plate?`; },
+        unit: R`\text{nC}`, scale: 1e-9,
+        answer: function (p) { return this.__p.calc(p).Q; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.Q * 1e4, msg: 'Convert the area to square meters: 1 cm² = 10⁻⁴ m².' },
+          { value: c.Q / 1e3, msg: 'Convert the separation to meters: 1 mm = 10⁻³ m.' },
+          { value: c.Q * 10, msg: 'Convert both the area (1 cm² = 10⁻⁴ m²) and the separation (1 mm = 10⁻³ m) to SI units.' }
+        ]; } },
+      { id: 'b', label: 'b', type: 'expr', vars: ['A', 'd', 't', 'kappa', 'eps0'],
+        prompt: function () { return R`Find the capacitance with the slab in place, in terms of \(A\), \(d\), \(t\), \(\kappa\) and \(\varepsilon_0\).`; },
+        answer: function () { return 'eps0*A/(d-t+t/kappa)'; },
+        traps: function () { return [
+          { expr: 'kappa*eps0*A/d', msg: 'That would be true if the dielectric filled the whole gap. Here an air layer of thickness d − t remains.' },
+          { expr: 'eps0*A/(d-t)', msg: 'That treats the slab as a metal (E = 0 inside). A dielectric only reduces the field, to E/κ.' },
+          { expr: 'eps0*A/(d-t+kappa*t)', msg: 'Inside the dielectric the field is smaller, E/κ, so the slab contributes t/κ to the effective gap, not κt.' },
+          { expr: 'eps0*A/d+kappa*eps0*A/t', msg: 'The air layer and the slab are stacked between the plates, so they act in <em>series</em>: add 1/C’s, or add up E·(thickness) for the voltage.' }
+        ]; } },
+      { id: 'c', label: 'c',
+        prompt: function () { return R`What is the potential difference between the plates with the slab in place?`; },
+        unit: R`\text{V}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).V; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: p.V0, msg: 'The battery was disconnected, so the voltage is not held fixed; the charge is. V = Q/C with the new C.' },
+          { value: p.V0 / c.k, msg: 'Dividing by κ would be right only if the dielectric filled the whole gap.' },
+          { value: p.V0 * c.C / c.C0, msg: 'With Q fixed, V = Q/C goes <em>down</em> when C goes up. You have the ratio upside down.' }
+        ]; } },
+      { id: 'd', label: 'd',
+        prompt: function () { return R`By how much does the energy stored in the capacitor change as the slab goes in? (A decrease is negative.)`; },
+        unit: R`\text{nJ}`, scale: 1e-9,
+        answer: function (p) { return this.__p.calc(p).dU; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.U, msg: 'That is the energy stored afterward. The question asks for the change, U<sub>after</sub> − U<sub>before</sub>.' },
+          { value: 0.5 * (c.C - c.C0) * p.V0 * p.V0, msg: 'That would be the change with the battery still connected (V fixed). Here Q is fixed: use U = Q²/(2C).' },
+          { value: c.Q * (c.V - p.V0), msg: 'The stored energy is ½QV, not QV.' }
+        ]; } },
+      { id: 'e', label: 'e',
+        prompt: function () { return R`What is the magnitude of the bound (induced) charge on the face of the slab nearest the positive plate?`; },
+        unit: R`\text{nC}`, scale: 1e-9, signless: true,
+        answer: function (p) { return this.__p.calc(p).Qb; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.Q / c.k, msg: 'Q/κ is the <em>net</em> charge (free plus bound) that sets the field inside the slab. The bound charge is the part that cancels the rest: Q − Q/κ.' },
+          { value: c.Q, msg: 'The bound charge only partly cancels the plate’s charge; otherwise the field inside the slab would be zero, as in a metal.' },
+          { value: c.Q * (c.k - 1), msg: 'The bound charge cannot be larger than the free charge. The field in the slab is E₀/κ, so the bound charge is Q(1 − 1/κ).' }
+        ]; } },
+      { id: 'f', label: 'f', type: 'choice',
+        prompt: function () { return R`As the slab is slid into the gap (the battery still disconnected), what does the electric field of the plates do to the slab?`; },
+        options: function () {
+          var why = 'With Q fixed, the stored energy Q²/(2C) drops as the slab goes in. A system’s forces push it toward lower energy.';
+          return [
+            { id: 'in', text: 'It pulls the slab into the gap.' },
+            { id: 'out', text: 'It pushes the slab back out of the gap.', why: why },
+            { id: 'none', text: 'Nothing, because the field between the plates is uniform.', why: 'Near the edge of the plates the field is not uniform, and it acts on the slab’s bound charges. ' + why },
+            { id: 'sign', text: 'It depends on which plate is positive.', why: 'Reversing the plates reverses the bound charges too, so the force does not change. ' + why }
+          ];
+        },
+        answer: function () { return 'in'; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      return R`
+<p><b>(a)</b> \(C_0=\dfrac{\varepsilon_0A}{d}=\dfrac{(8.85\times10^{-12})(${tex(c.A)})}{${tex(c.d)}}=${tex(pF(c.C0))}\ \text{pF}\), so \(Q=C_0V_0=${tex(c.Q * 1e9)}\ \text{nC}\). With the battery gone, this charge stays.</p>
+<p><b>(b)</b> With charge \(Q\) the field is \(E_0=Q/(\varepsilon_0A)\) in the air and \(E_0/\kappa\) in the slab. Add up field × thickness:</p>
+\[V=E_0(d-t)+\frac{E_0}{\kappa}t\ \Rightarrow\ C=\frac{Q}{V}=\frac{\varepsilon_0A}{d-t+t/\kappa}=${tex(pF(c.C))}\ \text{pF}\]
+<p>(Equivalently, an air capacitor and a dielectric capacitor in series.)</p>
+<p><b>(c)</b> \(V=Q/C=${tex(c.V)}\ \text{V}\), down from \(${g(p.V0)}\ \text{V}\).</p>
+<p><b>(d)</b> \(U=\tfrac12QV\): \(U_{before}=${tex(c.U0 * 1e9)}\ \text{nJ}\), \(U_{after}=${tex(c.U * 1e9)}\ \text{nJ}\), so \(\Delta U=${tex(c.dU * 1e9)}\ \text{nJ}\).</p>
+<p><b>(e)</b> Inside the slab the field is \(E_0/\kappa\), as if only \(Q/\kappa\) were on the plates. The slab's surface carries the opposite charge that makes up the difference:</p>
+\[|Q_b|=Q\Big(1-\frac1\kappa\Big)=${tex(c.Qb * 1e9)}\ \text{nC}\]
+<p><b>(f)</b> The stored energy falls as the slab enters, so the field does positive work on it: it is <b>pulled in</b>. The fringing field at the plate edges acts on the slab's bound charges, and that is where the pull comes from.</p>`;
+    }
+  });
+
+  /* =====================================================================
+   * 10.4 Coaxial capacitor with a dielectric layer   (integration, field at interfaces)
+   * ===================================================================== */
+  problems.push({
+    id: 'u10-coax',
+    title: 'A coaxial cable with a dielectric layer',
+    topic: 'Cylindrical capacitor; dielectric layers; maximum field',
+    difficulty: 5,
+    minutes: 18,
+
+    generate: function (rng) {
+      for (;;) {
+        var a = rng.step(0.5, 2, 0.25), c = +(a * rng.step(1.5, 3, 0.25)).toFixed(3), b = +(c * rng.step(1.5, 3, 0.25)).toFixed(3);
+        var k = rng.pick([2.1, 2.3, 3.0, 4.0, 5.0, 6.0]);
+        if (abs(k * a / c - 1) > 0.15) return { amm: a, cmm: c, bmm: b, kappa: k, L: rng.step(1, 20, 1), V0: rng.step(100, 1000, 50) };
+      }
+    },
+
+    calc: function (p) {
+      var a = p.amm / 1000, b = p.bmm / 1000, cc = p.cmm / 1000, k = p.kappa, L = p.L;
+      var S = Math.log(cc / a) / k + Math.log(b / cc), C = 2 * PI * EPS0 * L / S, lam = C * p.V0 / L;
+      var E = function (r) { return r < cc ? lam / (2 * PI * EPS0 * k * r) : lam / (2 * PI * EPS0 * r); };
+      return { a: a, b: b, c: cc, k: k, L: L, C: C, lam: lam, E: E, Ea: E(a), Ec: lam / (2 * PI * EPS0 * cc), EcIn: lam / (2 * PI * EPS0 * k * cc),
+               where: k * a > cc ? 'edge' : 'inner' };
+    },
+
+    statement: function (p) {
+      return R`<p>A coaxial cable of length \(L=${g(p.L)}\ \text{m}\) has a solid inner conductor of radius \(a=${g(p.amm)}\ \text{mm}\) and a thin outer conducting sheath of radius \(b=${g(p.bmm)}\ \text{mm}\).
+        From \(r=a\) out to \(r=c=${g(p.cmm)}\ \text{mm}\) the space is filled with a dielectric of constant \(\kappa=${g(p.kappa)}\); from \(c\) to \(b\) it is air. A potential difference \(V_0=${g(p.V0)}\ \text{V}\) is applied between the conductors. Ignore end effects.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a', type: 'expr', vars: ['L', 'a', 'b', 'c', 'kappa', 'eps0'],
+        prompt: function () { return R`Find the capacitance of the cable in terms of \(L\), \(a\), \(b\), \(c\), \(\kappa\) and \(\varepsilon_0\).`; },
+        answer: function () { return '2*pi*eps0*L/(ln(c/a)/kappa+ln(b/c))'; },
+        traps: function () { return [
+          { expr: '2*pi*eps0*kappa*L/ln(b/a)', msg: 'That would be true if the dielectric filled the whole gap. It only fills a < r < c; the rest is air.' },
+          { expr: '2*pi*eps0*L/ln(b/a)', msg: 'That ignores the dielectric. In a < r < c the field is reduced by κ.' },
+          { expr: '2*pi*eps0*L/(kappa*ln(c/a)+ln(b/c))', msg: 'In the dielectric the field is E/κ, so that layer contributes ln(c/a)/κ to the voltage integral, not κ·ln(c/a).' },
+          { expr: '2*pi*eps0*L*(kappa/ln(c/a)+1/ln(b/c))', msg: 'The two layers are nested one inside the other, so the same charge sits on each: they are in <em>series</em>. Add the voltages (or 1/C’s), not the capacitances.' }
+        ]; } },
+      { id: 'b', label: 'b',
+        prompt: function () { return R`Use your numbers to find the capacitance.`; },
+        unit: R`\text{pF}`, scale: 1e-12,
+        answer: function (p) { return this.__p.calc(p).C; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: 2 * PI * EPS0 * c.k * c.L / Math.log(c.b / c.a), msg: 'That fills the whole gap with dielectric. Only a < r < c is filled.' },
+          { value: 2 * PI * EPS0 * c.L / Math.log(c.b / c.a), msg: 'That ignores the dielectric layer.' },
+          { value: 2 * PI * EPS0 * c.L * (c.k / Math.log(c.c / c.a) + 1 / Math.log(c.b / c.c)), msg: 'The layers are in series (one inside the other), not in parallel.' }
+        ]; } },
+      { id: 'c', label: 'c',
+        prompt: function () { return R`What is the magnitude of the electric field just outside the inner conductor (at \(r=a\), in the dielectric)?`; },
+        unit: R`\text{kV/m}`, scale: 1e3,
+        answer: function (p) { return this.__p.calc(p).Ea; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.Ea * c.k, msg: 'Inside the dielectric the field is reduced by κ: E = λ/(2πε₀κr).' },
+          { value: p.V0 / (c.b - c.a), msg: 'The field in a coaxial cable is not uniform; it falls off as 1/r. Find λ from C, then use Gauss’s law.' },
+          { value: p.V0 / (c.a * Math.log(c.b / c.a)), msg: 'That is the field for a cable with no dielectric. Find the charge per length from your capacitance first.' }
+        ]; } },
+      { id: 'd', label: 'd',
+        prompt: function () { return R`What is the magnitude of the electric field just outside the dielectric, in the air at \(r=c\)?`; },
+        unit: R`\text{kV/m}`, scale: 1e3,
+        answer: function (p) { return this.__p.calc(p).Ec; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.EcIn, msg: 'That is the field just <em>inside</em> the dielectric at r = c. Just outside, in the air, there is no factor of κ.' },
+          { value: p.V0 / (c.b - c.a), msg: 'The field is not uniform; it falls off as 1/r. Use E = λ/(2πε₀r).' }
+        ]; } },
+      { id: 'e', label: 'e', type: 'choice',
+        prompt: function () { return R`If the voltage is raised until something breaks down, where between the conductors is the field strongest?`; },
+        options: function () {
+          var why = 'Compare the field at r = a, λ/(2πε₀κa), with the field just outside the dielectric, λ/(2πε₀c). Which is larger for your κ, a and c?';
+          return [
+            { id: 'inner', text: 'At the surface of the inner conductor, in the dielectric.', why: why },
+            { id: 'edge', text: 'Just outside the dielectric, in the air at r = c.', why: why },
+            { id: 'outer', text: 'At the outer sheath.', why: 'The field falls off as 1/r, so it is weakest at the outer sheath. ' + why },
+            { id: 'same', text: 'Nowhere in particular: the field is the same everywhere between the conductors.', why: 'The field falls off as 1/r and jumps by a factor of κ at r = c. ' + why }
+          ];
+        },
+        answer: function (p) { return this.__p.calc(p).where; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      return R`
+<p><b>(a)</b> Give the inner conductor charge \(\lambda\) per length. Gauss's law (with the field reduced by \(\kappa\) in the dielectric) gives \(E=\dfrac{\lambda}{2\pi\varepsilon_0\kappa r}\) for \(a\lt r\lt c\) and \(E=\dfrac{\lambda}{2\pi\varepsilon_0r}\) for \(c\lt r\lt b\). Integrate across both layers:</p>
+\[V_0=\frac{\lambda}{2\pi\varepsilon_0}\Big[\frac1\kappa\ln\frac ca+\ln\frac bc\Big]\ \Rightarrow\ C=\frac{\lambda L}{V_0}=\frac{2\pi\varepsilon_0L}{\frac1\kappa\ln(c/a)+\ln(b/c)}\]
+<p>The layers act like two capacitors in series.</p>
+<p><b>(b)</b> \(\tfrac1\kappa\ln(c/a)+\ln(b/c)=${tex(Math.log(c.c / c.a) / c.k)}+${tex(Math.log(c.b / c.c))}\), so \(C=${tex(pF(c.C))}\ \text{pF}\).</p>
+<p><b>(c)</b> \(\lambda=CV_0/L=${tex(c.lam)}\ \text{C/m}\), and at \(r=a\): \(E=\dfrac{\lambda}{2\pi\varepsilon_0\kappa a}=${tex(c.Ea / 1e3)}\ \text{kV/m}\).</p>
+<p><b>(d)</b> Just outside the dielectric: \(E=\dfrac{\lambda}{2\pi\varepsilon_0c}=${tex(c.Ec / 1e3)}\ \text{kV/m}\). The field jumps up by a factor of \(\kappa\) as it leaves the dielectric (just inside it is \(${tex(c.EcIn / 1e3)}\ \text{kV/m}\)).</p>
+<p><b>(e)</b> The ratio is \(\dfrac{E(c^+)}{E(a)}=\dfrac{\kappa a}{c}=${tex(c.k * c.a / c.c)}\). So the field is strongest <b>${c.where === 'inner' ? 'at the surface of the inner conductor, in the dielectric' : 'just outside the dielectric, in the air at r = c'}</b>. A dielectric layer that is too thin can move the weak spot into the air, which is why cable designers choose \(c\) with care.</p>`;
+    },
+    solutionFigure: true
+  });
+
+  /* =====================================================================
+   * 10.5 Battery stays connected; slab fills part of the area   (fixed V, energy bookkeeping)
+   * ===================================================================== */
+  problems.push({
+    id: 'u10-battery-slab',
+    title: 'Sliding a dielectric in with the battery connected',
+    topic: 'Dielectrics; connected capacitor (fixed voltage); energy',
+    difficulty: 4,
+    minutes: 12,
+
+    generate: function (rng) {
+      return { A: rng.step(100, 400, 25), dmm: rng.step(1, 5, 0.5), kappa: rng.pick([2.1, 2.6, 3.2, 3.7, 4.5, 5.6]),
+               f: rng.pick([0.25, 0.4, 0.5, 0.6, 0.75]), V0: rng.step(50, 300, 10) };
+    },
+
+    calc: function (p) {
+      var A = p.A * 1e-4, d = p.dmm / 1000, k = p.kappa, C0 = EPS0 * A / d, C = C0 * (1 + (k - 1) * p.f);
+      var dQ = (C - C0) * p.V0;
+      return { A: A, d: d, k: k, C0: C0, C: C, Q0: C0 * p.V0, Q: C * p.V0, dQ: dQ, Wb: p.V0 * dQ, dU: 0.5 * p.V0 * dQ, E: p.V0 / d,
+               sigAir: EPS0 * p.V0 / d, sigDiel: k * EPS0 * p.V0 / d };
+    },
+
+    statement: function (p) {
+      return R`<p>A parallel-plate capacitor with plate area \(A=${g(p.A)}\ \text{cm}^2\) and separation \(d=${g(p.dmm)}\ \text{mm}\) stays connected to a \(${g(p.V0)}\ \text{V}\) battery.
+        A slab of dielectric with \(\kappa=${g(p.kappa)}\), exactly as thick as the gap, is slid in until it covers a fraction \(f=${g(p.f)}\) of the plate area; the rest of the gap is still air. Ignore edge effects.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a',
+        prompt: function () { return R`What is the capacitance with the slab in place?`; },
+        unit: R`\text{pF}`, scale: 1e-12,
+        answer: function (p) { return this.__p.calc(p).C; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.k * c.C0, msg: 'The slab covers only part of the area. The covered and uncovered parts are side by side: two capacitors in parallel.' },
+          { value: c.C0 / (1 - p.f + p.f / c.k), msg: 'That stacks the slab and the air in layers (series). Here the slab fills the full gap over part of the area, so the parts are in parallel: C = κε₀fA/d + ε₀(1 − f)A/d.' },
+          { value: c.C0, msg: 'That is the capacitance without the slab.' }
+        ]; } },
+      { id: 'b', label: 'b',
+        prompt: function () { return R`How much charge flows from the battery onto the positive plate while the slab is slid in?`; },
+        unit: R`\text{nC}`, scale: 1e-9,
+        answer: function (p) { return this.__p.calc(p).dQ; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.Q, msg: 'That is the total charge with the slab in. The question asks how much is <em>added</em> during insertion.' },
+          { value: (c.k - 1) * c.Q0, msg: 'That would be right if the slab filled the whole area. It covers only the fraction f.' },
+          { value: 0, msg: 'With the battery connected, V is fixed; C grows, so Q = CV grows too.' }
+        ]; } },
+      { id: 'c', label: 'c',
+        prompt: function () { return R`How much work does the battery do during the insertion?`; },
+        unit: R`\text{nJ}`, scale: 1e-9,
+        answer: function (p) { return this.__p.calc(p).Wb; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.dU, msg: 'That is the change in stored energy. The battery pushes ΔQ through its full voltage: W = V₀ΔQ.' },
+          { value: p.V0 * c.Q, msg: 'Only the charge that moves during the insertion counts: W = V₀ΔQ.' }
+        ]; } },
+      { id: 'd', label: 'd',
+        prompt: function () { return R`By how much does the energy stored in the capacitor change?`; },
+        unit: R`\text{nJ}`, scale: 1e-9,
+        answer: function (p) { return this.__p.calc(p).dU; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.Wb, msg: 'Not all of the battery’s work ends up stored. With V fixed, U = ½CV², so ΔU = ½V₀²ΔC = ½V₀ΔQ.' },
+          { value: 0.5 * c.C * p.V0 * p.V0, msg: 'That is the energy stored afterward. Find the change.' },
+          { value: 0.5 * c.Q0 * c.Q0 * (1 / c.C - 1 / c.C0), msg: 'That holds Q fixed. Here the battery holds V fixed, so use ½CV².' }
+        ]; } },
+      { id: 'e', label: 'e', type: 'choice',
+        prompt: function () { return R`The battery's work is larger than the increase in stored energy. Where does the rest go?`; },
+        options: function () {
+          return [
+            { id: 'slab', text: 'Into work done on the slab: the field pulls it in, so whoever holds the slab back absorbs it (or the slab speeds up).' },
+            { id: 'heat', text: 'Into heat in the wires, even if they have no resistance.', why: 'With the slab moved slowly, no current flows fast enough to heat anything. Think about the force the field exerts on the slab as it enters.' },
+            { id: 'nowhere', text: 'Nowhere: energy is not conserved when a dielectric is inserted.', why: 'Energy is always conserved. Is anything besides the battery and the capacitor exchanging energy here?' },
+            { id: 'bound', text: 'Into the bound charges, which store it permanently in the slab.', why: 'The bound charges are part of the capacitor’s stored energy already. Think about the force the field exerts on the slab as it enters.' }
+          ];
+        },
+        answer: function () { return 'slab'; } },
+      { id: 'f', label: 'f', type: 'choice',
+        prompt: function () { return R`Compare the electric field in the part of the gap with the slab to the field in the air part.`; },
+        options: function () {
+          return [
+            { id: 'same', text: 'They are equal; the plates hold more free charge where the slab is.' },
+            { id: 'less', text: 'The field is smaller in the slab, by a factor of κ.', why: 'That holds when the free charge is the same. Here both regions span the same plates, so they share the same voltage across the same distance d.' },
+            { id: 'more', text: 'The field is larger in the slab, by a factor of κ.', why: 'Both regions span the same plates at the same voltage V₀ across the same distance d. What does that say about E?' },
+            { id: 'zero', text: 'The field is zero in the slab.', why: 'That would be true for a metal, not a dielectric. Both regions have the same voltage across the same distance d.' }
+          ];
+        },
+        answer: function () { return 'same'; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      return R`
+<p><b>(a)</b> The covered and uncovered regions sit side by side between the same plates, so they are in parallel:</p>
+\[C=\frac{\kappa\varepsilon_0(fA)}{d}+\frac{\varepsilon_0(1-f)A}{d}=C_0\big[1+(\kappa-1)f\big]=${tex(pF(c.C0))}\ \text{pF}\times${tex(1 + (c.k - 1) * p.f)}=${tex(pF(c.C))}\ \text{pF}\]
+<p><b>(b)</b> The battery holds \(V_0\) fixed: \(\Delta Q=(C-C_0)V_0=${tex(c.dQ * 1e9)}\ \text{nC}\).</p>
+<p><b>(c)</b> The battery moves \(\Delta Q\) through \(V_0\): \(W_{batt}=V_0\Delta Q=${tex(c.Wb * 1e9)}\ \text{nJ}\).</p>
+<p><b>(d)</b> \(\Delta U=\tfrac12(C-C_0)V_0^2=\tfrac12V_0\Delta Q=${tex(c.dU * 1e9)}\ \text{nJ}\): exactly half of the battery's work.</p>
+<p><b>(e)</b> The other half, \(${tex((c.Wb - c.dU) * 1e9)}\ \text{nJ}\), is work done by the electric field <b>on the slab</b>, which is pulled into the gap. If the slab is eased in slowly, the hand holding it back absorbs that energy.</p>
+<p><b>(f)</b> Both regions have \(V_0\) across the same gap \(d\), so \(E=V_0/d=${tex(c.E / 1e3)}\ \text{kV/m}\) in both: the fields are <b>equal</b>. What differs is the free charge on the plates: \(\sigma=\varepsilon_0E=${tex(c.sigAir * 1e6)}\ \mu\text{C/m}^2\) over the air and \(\kappa\varepsilon_0E=${tex(c.sigDiel * 1e6)}\ \mu\text{C/m}^2\) over the slab.</p>`;
+    }
+  });
+
+  /* =====================================================================
+   * 10.6 Graded dielectric   (integration of dx/kappa)
+   * ===================================================================== */
+  problems.push({
+    id: 'u10-graded',
+    title: 'A capacitor with a graded dielectric',
+    topic: 'Non-uniform dielectric by integration',
+    difficulty: 5,
+    minutes: 15,
+
+    generate: function (rng) {
+      var lo = rng.pick([1.5, 2, 2.5]), hi = rng.pick([6, 7, 8, 9, 10]), flip = rng.sign() > 0;
+      return { A: rng.step(50, 300, 25), dmm: rng.step(1, 5, 0.5), k1: flip ? hi : lo, k2: flip ? lo : hi, V0: rng.step(20, 200, 10) };
+    },
+
+    calc: function (p) {
+      var A = p.A * 1e-4, d = p.dmm / 1000, k1 = p.k1, k2 = p.k2;
+      var C = EPS0 * A * (k2 - k1) / (d * Math.log(k2 / k1)), Q = C * p.V0, sig = Q / A;
+      var kap = function (x) { return k1 + (k2 - k1) * x / d; };
+      var Vhalf = sig * d / (EPS0 * (k2 - k1)) * Math.log(((k1 + k2) / 2) / k1);
+      return { A: A, d: d, k1: k1, k2: k2, kap: kap, C: C, Q: Q, sig: sig, E1: sig / (EPS0 * k1), E2: sig / (EPS0 * k2), Vhalf: Vhalf,
+               Cavg: EPS0 * A * (k1 + k2) / (2 * d), strong: k1 < k2 ? 'p1' : 'p2' };
+    },
+
+    statement: function (p) {
+      return R`<p>The gap of a parallel-plate capacitor (plate area \(A=${g(p.A)}\ \text{cm}^2\), separation \(d=${g(p.dmm)}\ \text{mm}\)) is filled with a dielectric whose constant changes steadily across the gap.
+        Measuring \(x\) from plate 1 toward plate 2,
+        \[\kappa(x)=\kappa_1+(\kappa_2-\kappa_1)\frac xd,\qquad \kappa_1=${g(p.k1)},\ \ \kappa_2=${g(p.k2)}.\]
+        The capacitor is connected to a \(${g(p.V0)}\ \text{V}\) battery. Ignore edge effects.</p>`;
+    },
+
+    parts: [
+      { id: 'a', label: 'a', type: 'expr', vars: ['A', 'd', 'kappa1', 'kappa2', 'eps0'],
+        prompt: function () { return R`Find the capacitance in terms of \(A\), \(d\), \(\kappa_1\), \(\kappa_2\) and \(\varepsilon_0\).`; },
+        answer: function () { return 'eps0*A*(kappa2-kappa1)/(d*ln(kappa2/kappa1))'; },
+        traps: function () { return [
+          { expr: 'eps0*A*(kappa1+kappa2)/(2*d)', msg: 'Using the average κ is only an approximation. The thin layers are stacked in series: add up dx/κ across the gap.' },
+          { expr: 'eps0*A*ln(kappa2/kappa1)/(d*(kappa2-kappa1))', msg: 'You have it upside down. V = (σ/ε₀)∫dx/κ, and C = σA/V.' },
+          { expr: 'eps0*A*(kappa2-kappa1)/d', msg: 'Your integral is missing the logarithm. ∫dx/(κ₁ + βx) = (1/β) ln(κ₁ + βx).' },
+          { expr: '2*eps0*A*kappa1*kappa2/(d*(kappa1+kappa2))', msg: 'That treats the gap as two halves with κ₁ and κ₂. κ changes continuously, so integrate dx/κ(x).' }
+        ]; } },
+      { id: 'b', label: 'b',
+        prompt: function () { return R`Use your numbers to find the capacitance.`; },
+        unit: R`\text{pF}`, scale: 1e-12,
+        answer: function (p) { return this.__p.calc(p).C; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: c.Cavg, msg: 'Using the average κ overestimates C: the low-κ layers count for more, because they hold more of the voltage. Integrate dx/κ.' },
+          { value: 2 * EPS0 * c.A * c.k1 * c.k2 / (c.d * (c.k1 + c.k2)), msg: 'That treats the gap as two uniform halves. κ changes continuously, so integrate dx/κ(x).' },
+          { value: c.C * 1e4, msg: 'Convert the area to square meters: 1 cm² = 10⁻⁴ m².' }
+        ]; } },
+      { id: 'c', label: 'c',
+        prompt: function () { return R`What is the magnitude of the electric field in the dielectric right next to plate 1?`; },
+        unit: R`\text{kV/m}`, scale: 1e3,
+        answer: function (p) { return this.__p.calc(p).E1; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: p.V0 / c.d, msg: 'The field is not uniform here: E = σ/(ε₀κ) changes as κ changes. Find σ = Q/A first.' },
+          { value: c.sig / EPS0, msg: 'That is the field without the dielectric. In the dielectric it is reduced by the local κ.' },
+          { value: c.E2, msg: 'That is the field next to plate 2, where κ = κ₂.' },
+          { value: p.V0 / (c.d * c.k1), msg: 'V/d is the average field without a dielectric; it is not the field anywhere in particular here. Use E = σ/(ε₀κ₁) with σ = Q/A.' }
+        ]; } },
+      { id: 'd', label: 'd',
+        prompt: function () { return R`What is the potential difference across the half of the gap next to plate 1 (from \(x=0\) to \(x=d/2\))?`; },
+        unit: R`\text{V}`, scale: 1,
+        answer: function (p) { return this.__p.calc(p).Vhalf; },
+        traps: function (p) { var c = this.__p.calc(p); return [
+          { value: p.V0 / 2, msg: 'The field is not uniform, so the voltage does not split evenly. Integrate E = σ/(ε₀κ(x)) from 0 to d/2.' },
+          { value: p.V0 - c.Vhalf, msg: 'That is the voltage across the <em>other</em> half, next to plate 2.' }
+        ]; } },
+      { id: 'e', label: 'e', type: 'choice',
+        prompt: function () { return R`Where in the gap is the electric field strongest?`; },
+        options: function () {
+          var why = 'With the free charge σ the same across the gap, E = σ/(ε₀κ). Where is κ smallest?';
+          return [
+            { id: 'p1', text: 'Next to plate 1.', why: why },
+            { id: 'p2', text: 'Next to plate 2.', why: why },
+            { id: 'same', text: 'Nowhere in particular: it is V/d everywhere.', why: 'V/d is only the average field. ' + why },
+            { id: 'mid', text: 'In the middle of the gap.', why: 'κ changes steadily from one plate to the other, so the field does too. ' + why }
+          ];
+        },
+        answer: function (p) { return this.__p.calc(p).strong; } }
+    ],
+
+    solution: function (p) {
+      var c = this.calc(p);
+      return R`
+<p><b>(a)</b> The free charge density \(\sigma\) on the plates sets \(D\), so in the dielectric \(E(x)=\dfrac{\sigma}{\varepsilon_0\kappa(x)}\). Stack thin layers in series by adding up \(E\,dx\):</p>
+\[V=\frac{\sigma}{\varepsilon_0}\int_0^d\frac{dx}{\kappa_1+(\kappa_2-\kappa_1)x/d}=\frac{\sigma d}{\varepsilon_0(\kappa_2-\kappa_1)}\ln\frac{\kappa_2}{\kappa_1}\ \Rightarrow\ C=\frac{\sigma A}{V}=\frac{\varepsilon_0A(\kappa_2-\kappa_1)}{d\ln(\kappa_2/\kappa_1)}\]
+<p><b>(b)</b> \(C=${tex(pF(c.C))}\ \text{pF}\). Using the average \(\kappa\) would give \(${tex(pF(c.Cavg))}\ \text{pF}\), too large: the low-\(\kappa\) layers hold more of the voltage.</p>
+<p><b>(c)</b> \(Q=CV_0=${tex(c.Q * 1e9)}\ \text{nC}\), \(\sigma=Q/A=${tex(c.sig * 1e6)}\ \mu\text{C/m}^2\), so next to plate 1</p>
+\[E=\frac{\sigma}{\varepsilon_0\kappa_1}=${tex(c.E1 / 1e3)}\ \text{kV/m}\qquad(\text{next to plate 2: }${tex(c.E2 / 1e3)}\ \text{kV/m})\]
+<p><b>(d)</b> Integrate the same way from 0 to \(d/2\), where \(\kappa=(\kappa_1+\kappa_2)/2\):</p>
+\[V_{half}=\frac{\sigma d}{\varepsilon_0(\kappa_2-\kappa_1)}\ln\frac{(\kappa_1+\kappa_2)/2}{\kappa_1}=${tex(c.Vhalf)}\ \text{V}\]
+<p>out of \(${g(p.V0)}\ \text{V}\) in all.</p>
+<p><b>(e)</b> \(E=\sigma/(\varepsilon_0\kappa)\) is largest where \(\kappa\) is smallest: <b>next to plate ${c.strong === 'p1' ? 1 : 2}</b>. The graph below shows \(E(x)\) across the gap.</p>`;
     },
     solutionFigure: true
   });

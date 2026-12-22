@@ -357,7 +357,7 @@
       }).join('') + '</fieldset><div class="answer-row">' + check + '</div>';
     } else if (pt.type === 'expr') {
       var help = pt.vars.map(function (v) { return Engine.varNice(v) === v ? '<b>' + h(v) + '</b>' : '<b>' + h(Engine.varTyped(v)) + '</b> for ' + Engine.varNice(v); });
-      if (pt.vars.indexOf('eps0') >= 0) help.push('<b>k</b>');
+      if (pt.vars.indexOf('eps0') >= 0 && !pt.vars.some(function (v) { return /^kappa/.test(v); })) help.push('<b>k</b>');
       help.push('<b>pi</b> for π');
       field = '<div class="answer-row"><input class="answer-input expr" id="in-' + pt.id + '" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"' + aria + ' placeholder="Type an expression">' + check + '</div>' +
         '<div class="expr-preview" id="pv-' + pt.id + '" aria-live="polite"></div>' +
