@@ -287,6 +287,12 @@ dialog .row { display: flex; justify-content: flex-end; margin-top: 14px; }
 .fg-ivec { stroke: var(--pos-deep); stroke-width: 2.4; fill: none; }
 .fg-path { stroke: var(--pos-deep); stroke-width: 2.2; fill: none; } .fg-path.back { opacity: .3; }
 .fg-winding { stroke: var(--pos-deep); stroke-width: 1.6; opacity: .8; }
+.fg-winding.thick { stroke-width: 3; opacity: 1; }
+.fg-coil { stroke: var(--pos-deep); stroke-width: 2.4; fill: none; }
+.fg-wire.faint { opacity: .35; }
+.fg-fn.alt { stroke: var(--pos); stroke-dasharray: 7 5; }
+.fg-pole { stroke: var(--ink); stroke-width: 1.4; } .fg-pole.n { fill: color-mix(in srgb, var(--pos) 30%, var(--sheet)); } .fg-pole.s { fill: color-mix(in srgb, var(--neg) 30%, var(--sheet)); }
+.fg-txt.big { font-size: 26px; font-weight: 700; }
 .stop-cur { stop-color: var(--pos); }
 .fg-airgap { fill: var(--sheet); stroke: none; }
 .fg-tunnel { fill: var(--sheet); stroke: var(--ink); stroke-width: 1; opacity: .9; }

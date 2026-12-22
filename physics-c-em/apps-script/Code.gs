@@ -59,6 +59,10 @@ var ASSIGNMENTS = [
   {
     id: 'u12-ps1',
     title: 'Unit 12 problem set'
+  },
+  {
+    id: 'u13-ps1',
+    title: 'Unit 13 problem set'
   }
 ];
 var MANIFEST = [
@@ -435,6 +439,84 @@ var MANIFEST = [
       'c',
       'd',
       'e'
+    ]
+  },
+  {
+    id: 'u13-loop-wire',
+    assignment: 'u13-ps1',
+    title: 'A loop pulled away from a long wire',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+      'f'
+    ]
+  },
+  {
+    id: 'u13-rail',
+    assignment: 'u13-ps1',
+    title: 'Magnetic braking of a sliding bar',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+      'f'
+    ]
+  },
+  {
+    id: 'u13-generator',
+    assignment: 'u13-ps1',
+    title: 'A coil turning in a magnetic field',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+      'f'
+    ]
+  },
+  {
+    id: 'u13-solenoid',
+    assignment: 'u13-ps1',
+    title: 'The electric field around a changing solenoid',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+      'f'
+    ]
+  },
+  {
+    id: 'u13-lr',
+    assignment: 'u13-ps1',
+    title: 'An inductor in parallel with a resistor',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+      'f'
+    ]
+  },
+  {
+    id: 'u13-lc',
+    assignment: 'u13-ps1',
+    title: 'Energy sloshing in an LC circuit',
+    parts: [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+      'f'
     ]
   }
 ];

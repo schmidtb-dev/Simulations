@@ -17,7 +17,8 @@ window.CONFIG = {
     'u9-ps1': { title: 'Unit 9 problem set', subtitle: 'Electric potential energy, electric potential, and conservation of energy', unit: 'u9', seedSalt: 'u9-2026', dueDate: '' },
     'u10-ps1': { title: 'Unit 10 problem set', subtitle: 'Conductors and capacitors', unit: 'u10', seedSalt: 'u10-2026', dueDate: '' },
     'u11-ps1': { title: 'Unit 11 problem set', subtitle: 'Electric circuits', unit: 'u11', seedSalt: 'u11-2026', dueDate: '' },
-    'u12-ps1': { title: 'Unit 12 problem set', subtitle: 'Magnetic fields and electromagnetism', unit: 'u12', seedSalt: 'u12-2026', dueDate: '' }
+    'u12-ps1': { title: 'Unit 12 problem set', subtitle: 'Magnetic fields and electromagnetism', unit: 'u12', seedSalt: 'u12-2026', dueDate: '' },
+    'u13-ps1': { title: 'Unit 13 problem set', subtitle: 'Electromagnetic induction', unit: 'u13', seedSalt: 'u13-2026', dueDate: '' }
   },
   defaultAssignment: 'u8-ps1',
 
