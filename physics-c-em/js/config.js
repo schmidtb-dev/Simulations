@@ -15,7 +15,8 @@ window.CONFIG = {
   assignments: {
     'u8-ps1': { title: 'Unit 8 problem set', subtitle: 'Electric charges, fields, and Gauss’s law', unit: 'u8', seedSalt: 'u8-2026', dueDate: '' },
     'u9-ps1': { title: 'Unit 9 problem set', subtitle: 'Electric potential energy, electric potential, and conservation of energy', unit: 'u9', seedSalt: 'u9-2026', dueDate: '' },
-    'u10-ps1': { title: 'Unit 10 problem set', subtitle: 'Conductors and capacitors', unit: 'u10', seedSalt: 'u10-2026', dueDate: '' }
+    'u10-ps1': { title: 'Unit 10 problem set', subtitle: 'Conductors and capacitors', unit: 'u10', seedSalt: 'u10-2026', dueDate: '' },
+    'u11-ps1': { title: 'Unit 11 problem set', subtitle: 'Electric circuits', unit: 'u11', seedSalt: 'u11-2026', dueDate: '' }
   },
   defaultAssignment: 'u8-ps1',
 
