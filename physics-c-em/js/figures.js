@@ -1070,6 +1070,168 @@
     });
   }
 
+  /* #####################################################################
+   * UNIT 12 figures
+   * ##################################################################### */
+  function deg(x) { return x * PI / 180; }
+  function bMark(x, y, into, r) {                       // ⊗ (into the page) or ⊙ (out of the page)
+    r = r || 5;
+    return into ? '<path d="M' + f1(x - r) + ' ' + f1(y - r) + 'L' + f1(x + r) + ' ' + f1(y + r) + 'M' + f1(x + r) + ' ' + f1(y - r) + 'L' + f1(x - r) + ' ' + f1(y + r) + '" class="fg-bmark"/>'
+                : '<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="' + f1(r * 0.45) + '" class="fg-bmark-dot"/>';
+  }
+  function bGrid(x0, y0, x1, y1, step, into) { var g = ''; for (var x = x0 + step / 2; x < x1; x += step) for (var y = y0 + step / 2; y < y1; y += step) g += bMark(x, y, into, 4); return g; }
+  function wireEnd(id, x, y, out, r) {                  // a wire seen end-on, current out (⊙) or in (⊗)
+    r = r || 13;
+    return '<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="' + r + '" fill="url(#' + id + '-metal)" class="fg-plate"/>' + (out ? '<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="3.2" class="fg-ink-fill"/>' :
+      '<path d="M' + f1(x - 6) + ' ' + f1(y - 6) + 'L' + f1(x + 6) + ' ' + f1(y + 6) + 'M' + f1(x + 6) + ' ' + f1(y - 6) + 'L' + f1(x - 6) + ' ' + f1(y + 6) + '" class="fg-wire"/>');
+  }
+
+  /* 12.1 velocity selector and mass spectrometer (paths not drawn: that is a question) */
+  function figMassSpec(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 360, y0 = 180, g = '';
+    // velocity selector
+    g += '<rect x="90" y="' + (y0 - 60) + '" width="220" height="120" class="fg-region"/>' + bGrid(90, y0 - 60, 310, y0 + 60, 24, p.s1 > 0);
+    g += '<rect x="90" y="' + (y0 - 66) + '" width="220" height="8" rx="2" fill="url(#' + id + '-metal)" class="fg-plate"/><rect x="90" y="' + (y0 + 58) + '" width="220" height="8" rx="2" fill="url(#' + id + '-metal)" class="fg-plate"/>';
+    g += T(200, y0 - 80, 'velocity selector', 'fg-txt sm', 'middle') + T(200, y0 + 92, sym('B', '1', ' = ' + p.B1 + ' T, ' + (p.s1 > 0 ? 'into' : 'out of') + ' page'), 'fg-txt sm', 'middle') +
+         T(200, y0 + 114, sym('E', '', ' = ' + p.E + ' kV/m (direction: part b)'), 'fg-txt sm', 'middle');
+    // the beam
+    g += '<line x1="30" y1="' + y0 + '" x2="400" y2="' + y0 + '" class="fg-vec" marker-end="url(#' + id + '-ah)"/>' + T(40, y0 - 10, 'ions', 'fg-txt sm', 'start');
+    // spectrometer region and detector plate with a slit
+    var xs = 420;
+    g += '<rect x="' + xs + '" y="30" width="300" height="300" class="fg-region"/>' + bGrid(xs, 30, xs + 300, 330, 30, p.s2 > 0);
+    g += '<rect x="' + (xs - 8) + '" y="30" width="8" height="' + (y0 - 38) + '" fill="url(#' + id + '-metal)" class="fg-plate"/><rect x="' + (xs - 8) + '" y="' + (y0 + 8) + '" width="8" height="' + (330 - y0 - 8) + '" fill="url(#' + id + '-metal)" class="fg-plate"/>';
+    g += T(xs - 14, 46, 'detector', 'fg-txt sm', 'end') + T(xs + 150, 22, sym('B', '2', ' = ' + p.B2 + ' T, ' + (p.s2 > 0 ? 'into' : 'out of') + ' page'), 'fg-txt sm', 'middle');
+    return frame(id, W, H, g, 'Ions move right through a velocity selector with magnetic field ' + (p.s1 > 0 ? 'into' : 'out of') + ' the page, then through a slit in a detector plate into a region of field ' + (p.s2 > 0 ? 'into' : 'out of') + ' the page.');
+  }
+
+  /* 12.2 helix along B */
+  function figHelix(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 320, y0 = 170, g = '';
+    for (var k = -2; k <= 2; k++) g += '<line x1="40" y1="' + (y0 + k * 52) + '" x2="' + (W - 40) + '" y2="' + (y0 + k * 52) + '" class="fg-bline" marker-end="url(#' + id + '-ah)"/>';
+    g += T(W - 46, y0 - 2 * 52 - 10, sym('B', '', ' = ' + p.B + ' mT'), 'fg-txt', 'end');
+    // a helix in perspective: radius R px, pitch P px (only the shape, not to scale)
+    var R = 46, P = 46 + 70 * Math.cos(deg(p.th)) / Math.max(0.2, Math.sin(deg(p.th))) * 0.6, x0 = 180, front = '', back = '', turns = 3.2, n = 360;
+    for (var i = 0; i < n; i++) {
+      var t0 = 2 * PI * turns * i / n, t1 = 2 * PI * turns * (i + 1) / n;
+      var seg = 'M' + f1(x0 + P * t0 / (2 * PI)) + ' ' + f1(y0 - R * Math.cos(t0)) + 'L' + f1(x0 + P * t1 / (2 * PI)) + ' ' + f1(y0 - R * Math.cos(t1));
+      if (Math.sin((t0 + t1) / 2) > 0) front += seg; else back += seg;
+    }
+    g += '<path d="' + back + '" class="fg-path back"/><path d="' + front + '" class="fg-path"/>';
+    // entry velocity at angle theta
+    var vx = Math.cos(deg(p.th)), vy = Math.sin(deg(p.th)), sx = x0, sy = y0 - R;
+    g += '<line x1="' + f1(sx - 110 * vx) + '" y1="' + f1(sy - 110 * vy + 0) + '" x2="' + f1(sx) + '" y2="' + f1(sy) + '" class="fg-ray"/>';
+    g += charge(id, sx, sy, p.el ? -1 : 1, 9) + '<line x1="' + f1(sx) + '" y1="' + f1(sy) + '" x2="' + f1(sx + 70 * vx) + '" y2="' + f1(sy - 70 * vy) + '" class="fg-vec" marker-end="url(#' + id + '-ah)"/>' +
+         T(sx + 76 * vx + 6, sy - 76 * vy, sym('v'), 'fg-txt', 'start');
+    g += '<path d="M' + f1(sx + 40) + ' ' + f1(sy) + 'A40 40 0 0 0 ' + f1(sx + 40 * vx) + ' ' + f1(sy - 40 * vy) + '" class="fg-ink"/>' + T(sx + 48, sy - 12, 'θ = ' + p.th + '°', 'fg-txt sm', 'start');
+    g += T(sx - 14, sy + 30, c.name, 'fg-txt sm', 'end');
+    return frame(id, W, H, g, 'A ' + c.name + ' enters a uniform field at ' + p.th + ' degrees to the field and spirals along it (not to scale).');
+  }
+
+  /* 12.3 sector loop */
+  function figSector(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 380, g = '', th = deg(p.th);
+    var s = 150 / p.b, a = p.a * s, b = p.b * s, cx = 300, cy = p.th <= 180 ? 262 : 195, t0 = PI / 2 - th / 2, t1 = t0 + th;
+    function P2(r, t) { return [cx + r * Math.cos(t), cy - r * Math.sin(t)]; }
+    var A0 = P2(a, t0), A1 = P2(a, t1), B0 = P2(b, t0), B1 = P2(b, t1), large = th > PI ? 1 : 0;
+    var d = 'M' + f1(A0[0]) + ' ' + f1(A0[1]) + 'L' + f1(B0[0]) + ' ' + f1(B0[1]) + 'A' + f1(b) + ' ' + f1(b) + ' 0 ' + large + ' 0 ' + f1(B1[0]) + ' ' + f1(B1[1]) +
+            'L' + f1(A1[0]) + ' ' + f1(A1[1]) + 'A' + f1(a) + ' ' + f1(a) + ' 0 ' + large + ' 1 ' + f1(A0[0]) + ' ' + f1(A0[1]) + 'Z';
+    g += '<path d="' + d + '" class="fg-loopfill"/><path d="' + d + '" class="fg-wire thickish"/>';
+    // current arrows: ccw around the loop means outward along the start radius, ccw along the outer arc
+    var dir = p.ccw ? 1 : -1;
+    function arcArrow(r, sense) {
+      var tm = (t0 + t1) / 2, dt = Math.min(0.3, th / 5) * sense, q0 = P2(r, tm - dt), q1 = P2(r, tm + dt);
+      return '<path d="M' + f1(q0[0]) + ' ' + f1(q0[1]) + 'A' + f1(r) + ' ' + f1(r) + ' 0 0 ' + (sense > 0 ? 0 : 1) + ' ' + f1(q1[0]) + ' ' + f1(q1[1]) + '" class="fg-ivec" marker-end="url(#' + id + '-ah)"/>';
+    }
+    g += arcArrow(b, dir) + arcArrow(a, -dir) + T(P2(b + 22, (t0 + t1) / 2)[0], P2(b + 22, (t0 + t1) / 2)[1] + 5, sym('I', '', ' = ' + p.I + ' A'), 'fg-txt sm', 'middle');
+    g += dot(cx, cy, 4.5) + T(cx, cy + 22, 'P', 'fg-txt bold', 'middle');
+    g += '<line x1="' + cx + '" y1="' + cy + '" x2="' + f1(A0[0]) + '" y2="' + f1(A0[1]) + '" class="fg-ext dash"/><line x1="' + cx + '" y1="' + cy + '" x2="' + f1(A1[0]) + '" y2="' + f1(A1[1]) + '" class="fg-ext dash"/>';
+    var ra = Math.min(a * 0.6, 34), Q0 = P2(ra, t0), Q1 = P2(ra, t1);
+    g += '<path d="M' + f1(Q0[0]) + ' ' + f1(Q0[1]) + 'A' + f1(ra) + ' ' + f1(ra) + ' 0 ' + large + ' 0 ' + f1(Q1[0]) + ' ' + f1(Q1[1]) + '" class="fg-ink"/>';
+    g += T(P2(ra + 16, (t0 + t1) / 2)[0], P2(ra + 16, (t0 + t1) / 2)[1] + 5, 'θ', 'fg-txt sm it', 'middle');
+    var lx = 540, ly = 90;
+    g += T(lx, ly, sym('a', '', ' = ' + p.a + ' cm') + ' (inner arc)', 'fg-txt', 'start') + T(lx, ly + 28, sym('b', '', ' = ' + p.b + ' cm') + ' (outer arc)', 'fg-txt', 'start') +
+         T(lx, ly + 56, 'θ = ' + p.th + '°', 'fg-txt', 'start') + T(lx, ly + 84, p.ccw ? 'counterclockwise' : 'clockwise', 'fg-txt sm muted', 'start');
+    return frame(id, W, H, g, 'A loop shaped like a sector of a ring, with arcs of radius ' + p.a + ' cm and ' + p.b + ' cm around point P spanning ' + p.th + ' degrees; current ' + (p.ccw ? 'counterclockwise' : 'clockwise') + '.');
+  }
+
+  /* 12.4 two wires end-on */
+  function figTwoWires(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 380, g = '';
+    var s = Math.min(380 / p.d, 250 / p.h), x0 = 200, y0 = 300, x2 = x0 + p.d * s, yp = y0 - p.h * s;
+    g += '<line x1="60" y1="' + y0 + '" x2="' + (W - 60) + '" y2="' + y0 + '" class="fg-axis" marker-end="url(#' + id + '-ah)"/>' + T(W - 64, y0 + 24, sym('x'), 'fg-txt', 'end');
+    g += '<line x1="' + x0 + '" y1="' + (y0 + 50) + '" x2="' + x0 + '" y2="30" class="fg-axis faint" marker-end="url(#' + id + '-ah)"/>' + T(x0 + 10, 40, sym('y'), 'fg-txt', 'start');
+    g += '<line x1="' + f1(x2) + '" y1="' + y0 + '" x2="' + x0 + '" y2="' + f1(yp) + '" class="fg-ray"/>';
+    g += wireEnd(id, x0, y0, p.s1 > 0) + wireEnd(id, x2, y0, p.s2 > 0);
+    g += T(x0 - 20, y0 + 32, 'wire 1: ' + p.I1 + ' A ' + (p.s1 > 0 ? 'out' : 'in'), 'fg-txt sm', 'end') + T(x2 + 20, y0 + 32, 'wire 2: ' + p.I2 + ' A ' + (p.s2 > 0 ? 'out' : 'in'), 'fg-txt sm', 'start');
+    g += dot(x0, yp, 5) + T(x0 + 12, yp - 8, 'P', 'fg-txt bold', 'start');
+    g += dim(id, x0 + 34, y0 - 16, x0 + 34, yp) + T(x0 + 44, (y0 + yp) / 2, sym('h', '', ' = ' + p.h + ' cm'), 'fg-txt sm', 'start');
+    g += dim(id, x0, y0 + 56, x2, y0 + 56) + T((x0 + x2) / 2, y0 + 76, sym('d', '', ' = ' + p.d + ' cm'), 'fg-txt sm', 'middle');
+    return frame(id, W, H, g, 'Two long wires seen end-on: wire 1 at the origin with ' + p.I1 + ' A ' + (p.s1 > 0 ? 'out of' : 'into') + ' the page, wire 2 at x = ' + p.d + ' cm with ' + p.I2 + ' A ' + (p.s2 > 0 ? 'out of' : 'into') + ' the page. Point P is ' + p.h + ' cm above wire 1.');
+  }
+
+  /* 12.5 coax cross-section with J growing outward */
+  function figCoax12(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 400, cx = 240, cy = 200, g = '';
+    var s = 165 / p.c, a = p.a * s, b = p.b * s, cc = p.c * s;
+    g += '<defs><radialGradient id="' + id + '-J"><stop offset="0" class="stop-cur" stop-opacity=".05"/><stop offset="1" class="stop-cur" stop-opacity=".75"/></radialGradient></defs>';
+    g += ring(cx, cy, cc, b, 'url(#' + id + '-metal)', 'fg-plate');
+    g += '<circle cx="' + cx + '" cy="' + cy + '" r="' + f1(a) + '" fill="url(#' + id + '-metal)" class="fg-plate"/><circle cx="' + cx + '" cy="' + cy + '" r="' + f1(a) + '" fill="url(#' + id + '-J)"/>';
+    for (var k = 0; k < 10; k++) { var t = 2 * PI * k / 10, rr = (b + cc) / 2; g += bMark(cx + rr * Math.cos(t), cy - rr * Math.sin(t), true, 4.5); }
+    g += bMark(cx + a * 0.7, cy, false, 9) + bMark(cx - a * 0.7, cy, false, 9) + bMark(cx, cy - a * 0.7, false, 9) + bMark(cx, cy + a * 0.7, false, 9);
+    g += radial(id, cx, cy, a, 135, cc + 26, sym('a')) + radial(id, cx, cy, b, 215, cc + 26, sym('b')) + radial(id, cx, cy, cc, 300, cc + 26, sym('c'));
+    var lx = 500, ly = 96;
+    g += T(lx, ly, sym('a', '', ' = ' + p.a + ' mm'), 'fg-txt', 'start') + T(lx, ly + 28, sym('b', '', ' = ' + p.b + ' mm'), 'fg-txt', 'start') + T(lx, ly + 56, sym('c', '', ' = ' + p.c + ' mm'), 'fg-txt', 'start') +
+         T(lx, ly + 100, 'inner: ' + p.I + ' A out of page,', 'fg-txt sm', 'start') + T(lx, ly + 122, sym('J', '', ' = ') + sym('J', '0') + ' r/a (darker = denser)', 'fg-txt sm', 'start') +
+         T(lx, ly + 150, 'shell: ' + p.I + ' A into page, uniform', 'fg-txt sm', 'start');
+    return frame(id, W, H, g, 'Cross-section of a coaxial cable: the inner conductor of radius ' + p.a + ' mm carries current out of the page, densest at its edge; the shell from ' + p.b + ' to ' + p.c + ' mm carries it back.');
+  }
+
+  /* 12.6 toroid: top view and cross-section */
+  function figToroid(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 380, cx = 220, cy = 190, g = '';
+    var s = 160 / p.b, a = p.a * s, b = p.b * s;
+    g += ring(cx, cy, b, a, null, 'fg-core tor');
+    var n = 48;
+    for (var k = 0; k < n; k++) { var t = 2 * PI * k / n, ct = Math.cos(t), st = Math.sin(t); g += '<line x1="' + f1(cx + (a - 3) * ct) + '" y1="' + f1(cy - (a - 3) * st) + '" x2="' + f1(cx + (b + 3) * ct) + '" y2="' + f1(cy - (b + 3) * st) + '" class="fg-winding"/>'; }
+    g += radial(id, cx, cy, a, 200, b + 24, sym('a')) + radial(id, cx, cy, b, 330, b + 24, sym('b'));
+    g += T(cx, cy - 16, 'hole', 'fg-txt sm muted', 'middle');
+    // cross-section, to the right
+    var x0 = 470, w = 180, hh = Math.max(24, Math.min(150, w * p.h / (p.b - p.a))), y0 = cy - hh / 2;
+    g += '<rect x="' + x0 + '" y="' + f1(y0) + '" width="' + w + '" height="' + f1(hh) + '" class="fg-core tor"/>';
+    g += dim(id, x0, y0 + hh + 24, x0 + w, y0 + hh + 24) + T(x0 + w / 2, y0 + hh + 46, sym('b', '', ' − ') + sym('a'), 'fg-txt sm', 'middle');
+    g += dim(id, x0 + w + 20, y0, x0 + w + 20, y0 + hh) + T(x0 + w + 30, cy + 5, sym('h', '', ' = ' + p.h + ' cm'), 'fg-txt sm', 'start');
+    g += T(x0 + w / 2, y0 - 14, 'cross-section of the core', 'fg-txt sm muted', 'middle');
+    g += T(x0, 50, sym('N', '', ' = ' + p.N + ' turns, ') + sym('I', '', ' = ' + p.I + ' A'), 'fg-txt sm', 'start') + T(x0, 74, sym('a', '', ' = ' + p.a + ' cm, ') + sym('b', '', ' = ' + p.b + ' cm'), 'fg-txt sm', 'start');
+    return frame(id, W, H, g, 'Top view of a toroid wound with ' + p.N + ' turns on a core from radius ' + p.a + ' cm to ' + p.b + ' cm, and its rectangular cross-section of height ' + p.h + ' cm.');
+  }
+
+  /* ---------- unit 12 worked-solution figures ---------- */
+  function solMassSpec(p, c, idp) {
+    var id = idp || ('f' + (++uid)), W = 760, H = 380, xs = 300, up = c.curve === 'up' ? -1 : 1, y0 = up < 0 ? 345 : 35, g = '';
+    var s = 150 / c.r2;
+    g += '<rect x="' + xs + '" y="20" width="400" height="340" class="fg-region"/>';
+    g += '<line x1="' + xs + '" y1="20" x2="' + xs + '" y2="360" class="fg-wire thickish"/>';
+    g += '<line x1="80" y1="' + y0 + '" x2="' + xs + '" y2="' + y0 + '" class="fg-vec" marker-end="url(#' + id + '-ah)"/>';
+    [c.r1, c.r2].forEach(function (r, k) {
+      var R = r * s;
+      g += '<path d="M' + xs + ' ' + y0 + 'A' + f1(R) + ' ' + f1(R) + ' 0 0 ' + (up < 0 ? 0 : 1) + ' ' + xs + ' ' + f1(y0 + 2 * R * up) + '" class="fg-path"/>';
+      var sep = 2 * (c.r2 - c.r1) * s < 22 ? (k ? 9 : -9) * up : 0;
+      g += dot(xs, y0 + 2 * R * up, 4) + T(xs - 10, y0 + 2 * R * up + 5 + sep, (k ? c.iso.m[1] : c.iso.m[0]) + ' u', 'fg-txt sm', 'end');
+    });
+    g += T(xs - 60, y0 + (c.r1 + c.r2) * s * up + 5, '2Δr = ' + num(c.dx * 1000) + ' mm apart', 'fg-txt sm', 'end');
+    return frame(id, W, H, g, 'The two isotopes follow half circles of radius ' + num(c.r1 * 100) + ' cm and ' + num(c.r2 * 100) + ' cm and land ' + num(c.dx * 1000) + ' mm apart.');
+  }
+  function solCoax12(p, c, idp) {
+    var id = idp || ('f' + (++uid)), rmax = p.c * 1.3, ser = [];
+    for (var i = 0; i <= 260; i++) { var r = rmax * i / 260; ser.push([r, c.B(r / 1000) * 1e6]); }
+    return plot(id, {
+      xmin: 0, xmax: rmax, ymin: 0, ymax: c.Ba * 1e6 * 1.18, xlabel: 'r (mm)', ylabel: 'B (µT)', series: [ser],
+      regions: [[0, p.a], [p.b, p.c]], vlabels: [{ x: p.a, label: 'a' }, { x: p.b, label: 'b' }, { x: p.c, label: 'c' }],
+      marks: [{ x: p.r1, y: c.B1 * 1e6, label: 'b)', dy: -12 }, { x: p.r2, y: c.B2 * 1e6, label: 'c)', dy: -12 }, { x: p.r3, y: c.B3 * 1e6, label: 'd)', dy: -12 }],
+      aria: 'Graph of field magnitude versus radius: rising as r squared inside the inner conductor, falling as one over r between the conductors, dropping to zero across the shell, and zero outside.'
+    });
+  }
+
   /* ---------- registry ---------- */
   var problem = {
     'u8-zero-field': figZeroField, 'u8-rod': figRod, 'u8-sphere': figSphere, 'u8-coax': figCoax, 'u8-flux-disk': figFluxDisk,
@@ -1079,12 +1241,15 @@
     'u10-two-spheres': figTwoSpheresWire, 'u10-sphere-shell': figSphereShell, 'u10-slab': figSlab, 'u10-coax': figCoax10,
     'u10-battery-slab': figBatterySlab, 'u10-graded': figGraded,
     'u11-tapered': figTapered, 'u11-network': figNetwork, 'u11-kirchhoff': figKirchhoff, 'u11-rc-charge': figRcCharge,
-    'u11-rc-network': figRcNetwork, 'u11-power': figPower
+    'u11-rc-network': figRcNetwork, 'u11-power': figPower,
+    'u12-mass-spec': figMassSpec, 'u12-helix': figHelix, 'u12-sector': figSector, 'u12-two-wires': figTwoWires,
+    'u12-coax': figCoax12, 'u12-toroid': figToroid
   };
   var solution = { 'u8-sphere': solSphere, 'u8-coax': solCoax, 'u8-shell': solShell,
     'u9-ring-axis': solRingAxis, 'u9-v-graph': solVGraph, 'u9-sphere-probe': solSphereProbe,
     'u10-sphere-shell': solSphereShell, 'u10-coax': solCoax10, 'u10-graded': solGraded,
-    'u11-rc-charge': solRcCharge, 'u11-rc-network': solRcNetwork, 'u11-power': solPower };
+    'u11-rc-charge': solRcCharge, 'u11-rc-network': solRcNetwork, 'u11-power': solPower,
+    'u12-mass-spec': solMassSpec, 'u12-coax': solCoax12 };
 
   /** Decorative figure for the sign-in screen: two charges and their field lines, nothing to solve. */
   function hero(seed) {

@@ -265,7 +265,9 @@
       '<tr><td>Permittivity of free space \\(\\varepsilon_0\\)</td><td>\\(8.85\\times10^{-12}\\ \\text{C}^2/\\text{N\\,m}^2\\)</td></tr>' +
       '<tr><td>Elementary charge \\(e\\)</td><td>\\(1.60\\times10^{-19}\\ \\text{C}\\)</td></tr>' +
       '<tr><td>Electron mass \\(m_e\\)</td><td>\\(9.11\\times10^{-31}\\ \\text{kg}\\)</td></tr>' +
-      '<tr><td>Proton mass \\(m_p\\)</td><td>\\(1.67\\times10^{-27}\\ \\text{kg}\\)</td></tr></table>' +
+      '<tr><td>Proton mass \\(m_p\\)</td><td>\\(1.67\\times10^{-27}\\ \\text{kg}\\)</td></tr>' +
+      '<tr><td>Atomic mass unit \\(u\\)</td><td>\\(1.66\\times10^{-27}\\ \\text{kg}\\)</td></tr>' +
+      '<tr><td>Permeability of free space \\(\\mu_0\\)</td><td>\\(4\\pi\\times10^{-7}\\ \\text{T\\,m/A}\\)</td></tr></table>' +
       '<ul><li>Enter a number only. The unit is printed beside each box.</li><li>Scientific notation works: <b>3.2e-6</b> or <b>3.2x10^-6</b>.</li>' +
       '<li>For an expression, type symbols such as <b>Q r/(4 pi eps0 a^3)</b> or <b>k Q r/a^3</b>. Check the preview under the box: it shows how your entry was read. Put a whole denominator in parentheses.</li>' +
       '<li>For a ranking, list the greatest first with &gt; and use = for ties, like <b>C &gt; A = D &gt; B</b>.</li>' +
